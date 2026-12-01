@@ -1,17 +1,17 @@
 import {
-  ATTACKS, DAMAGE_RULES, GAME_OVER_DELAY, POWERUPS, TURN_START_DELAY, TURN_STEP_DELAY,
+  DAMAGE_RULES, GAME_OVER_DELAY, POWERUPS, TURN_START_DELAY, TURN_STEP_DELAY,
 } from "../config/battle.js";
 import { EVENTS, MAX_FRAME_MS } from "../config/constants.js";
 import { HUD_ACTIONS } from "../config/hud.js";
 import { PLAYER_IDS } from "../config/players.js";
-import { TYPE_BEATS } from "../config/teachers.js";
+import { TYPE_BEATS, attacksOf } from "../config/teachers.js";
 import { canSendOut } from "../domain/battle.js";
 import {
   ACTION_KINDS, SWITCH_CHOICE, TurnChoices, applyTurnAction, finishTurn, isTeamDefeated, performAction, planTurn,
 } from "../domain/turn.js";
 
 const TURN_RULES = Object.freeze({
-  attacks: ATTACKS, powerups: POWERUPS, typeBeats: TYPE_BEATS, rules: DAMAGE_RULES,
+  attacks: attacksOf, powerups: POWERUPS, typeBeats: TYPE_BEATS, rules: DAMAGE_RULES,
 });
 
 // ----------------------------------------------------------------------
@@ -173,7 +173,7 @@ AFRAME.registerSystem("battle", {
   /** PP restante do ataque `attackId` do PokeProf em campo (ou null). */
   ppLeft(player, attackId) {
     const prof = this.activeProf(player)?.prof;
-    const move = ATTACKS.find((item) => item.id === attackId);
+    const move = attacksOf(prof?.name).find((item) => item.id === attackId);
     return prof && move ? prof.ppLeft(move) : null;
   },
 
@@ -183,7 +183,7 @@ AFRAME.registerSystem("battle", {
    * @param {{kind: string, id: string}} choice ACTION_KINDS + id do ataque/power-up
    */
   choose(player, choice) {
-    const list = choice.kind === ACTION_KINDS.ATTACK ? ATTACKS
+    const list = choice.kind === ACTION_KINDS.ATTACK ? attacksOf(this.activeProf(player)?.prof?.name)
       : choice.kind === ACTION_KINDS.POWERUP ? POWERUPS : [];
     if (!this.canChoose(player) || !list.some((item) => item.id === choice.id)) {
       return false;

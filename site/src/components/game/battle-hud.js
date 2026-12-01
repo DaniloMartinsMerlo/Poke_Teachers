@@ -1,6 +1,6 @@
 import { EVENTS, HUD_BUTTON_CLASS } from "../../config/constants.js";
-import { ATTACKS, DAMAGE_RULES, POWERUPS } from "../../config/battle.js";
-import { TYPE_BEATS } from "../../config/teachers.js";
+import { DAMAGE_RULES, POWERUPS } from "../../config/battle.js";
+import { TYPE_BEATS, attacksOf } from "../../config/teachers.js";
 import { calculateDamage } from "../../domain/combat.js";
 import { fighter } from "../../domain/turn.js";
 import {
@@ -347,7 +347,11 @@ AFRAME.registerComponent("battle-hud", {
   },
 
   optionsOf(page) {
-    if (page === HUD_PAGES.ATTACK) return [...ATTACKS, BACK_OPTION];
+    if (page === HUD_PAGES.ATTACK) {
+      // Golpes do PokeProf em campo (os próprios dele ou os padrão).
+      const name = this.el.sceneEl.systems.battle?.activeProf(this.data.player)?.prof?.name;
+      return [...attacksOf(name), BACK_OPTION];
+    }
     if (page === HUD_PAGES.POWERUP) return [...POWERUPS, BACK_OPTION];
     if (page === HUD_PAGES.GAME_OVER) return GAME_OVER_OPTIONS;
     return MAIN_OPTIONS;

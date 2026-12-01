@@ -756,3 +756,100 @@ test("protocolo: ação calculada no anfitrião reproduz o mesmo estado no convi
   applyTurnAction(buildTurnActionMessage(healDetail), guestP2, guestP1, RULES);
   assert.equal(guestP2.hp, hostP2.hp);
 });
+
+// ---------------------------------------------------------------------
+// Animação do modelo 3D em resposta à ação do turno (domain/animation.js)
+import { reactionFor } from "../site/src/domain/animation.js";
+import { TEACHER_MODELS, MODEL_CLIPS } from "../site/src/config/teacher-models.js";
+
+const CLIPS = { attacks: { "prova-surpresa": "Canetada" }, hit: "Dano", faint: "Desmaio", hitDelay: 500 };
+const attackAction = (extra) => ({ kind: "attack", player: "p1", target: "p2", id: "prova-surpresa", damage: 20, missed: false, fainted: false, ...extra });
+
+test("animação: quem ataca toca a animação do golpe na hora", () => {
+  assert.deepEqual(reactionFor(attackAction(), "p1", CLIPS), { clip: "Canetada", delay: 0 });
+});
+
+test("animação: golpe sem animação no modelo não toca nada", () => {
+  assert.equal(reactionFor(attackAction({ id: "chamada-oral" }), "p1", CLIPS), null);
+});
+
+test("animação: o alvo reage com Dano depois do impacto", () => {
+  assert.deepEqual(reactionFor(attackAction(), "p2", CLIPS), { clip: "Dano", delay: 500 });
+});
+
+test("animação: o alvo que desmaia toca Desmaio", () => {
+  assert.deepEqual(reactionFor(attackAction({ fainted: true }), "p2", CLIPS), { clip: "Desmaio", delay: 500 });
+});
+
+test("animação: golpe que erra não faz o alvo reagir", () => {
+  assert.equal(reactionFor(attackAction({ missed: true, damage: 0 }), "p2", CLIPS), null);
+});
+
+test("animação: power-up e troca não animam", () => {
+  assert.equal(reactionFor({ kind: "powerup", player: "p1", target: "p2", id: "intervalo" }, "p1", CLIPS), null);
+  assert.equal(reactionFor({ kind: "switch", player: "p1", target: "p2" }, "p2", CLIPS), null);
+});
+
+test("animação: todo golpe de cada professor com modelo tem animação", () => {
+  for (const [name, model] of Object.entries(TEACHER_MODELS)) {
+    for (const { id } of attacksOf(name)) {
+      assert.ok(model.attacks[id], `${name} sem animação para ${id}`);
+    }
+  }
+  assert.deepEqual(Object.keys(MODEL_CLIPS).sort(), ["faint", "hit", "idle"]);
+});
+
+test("animação: o alvo reage no impacto do efeito do golpe (hitDelay por golpe)", () => {
+  const clips = { ...CLIPS, hitDelay: (id) => impactDelay(id) ?? 500 };
+  assert.deepEqual(reactionFor(attackAction({ id: "canetada" }), "p2", clips), { clip: "Dano", delay: impactDelay("canetada") });
+  assert.deepEqual(reactionFor(attackAction({ id: "chamada-oral" }), "p2", clips), { clip: "Dano", delay: 500 });
+});
+
+// ---------------------------------------------------------------------
+// Golpes por professor (config/teachers.js → attacks, attacksOf)
+import { attacksOf, ALL_ATTACKS } from "../site/src/config/teachers.js";
+import { ATTACK_FX, impactDelay } from "../site/src/config/vfx.js";
+import { performAction as performTurnAction, movesOf } from "../site/src/domain/turn.js";
+import { Pokeprof as Prof } from "../site/src/domain/pokeprof.js";
+
+test("golpes: Rodinha tem os golpes próprios; quem não tem lista usa os padrão", () => {
+  assert.deepEqual(attacksOf("Rodinha").map((a) => a.label), ["Canetada", "Bigodada", "Fumaca Neles", "Reprovar"]);
+  assert.equal(attacksOf("Fabi"), ATTACKS);
+  assert.equal(attacksOf("Ninguem"), ATTACKS);
+});
+
+test("golpes: ids únicos entre todos os professores", () => {
+  const ids = [ATTACKS, ...TEACHER_NAMES.map((n) => attacksOf(n))].flat().map((a) => a.id);
+  assert.equal(new Set(ids).size, ALL_ATTACKS.length);
+  for (const name of TEACHER_NAMES) {
+    const own = attacksOf(name);
+    if (own !== ATTACKS) {
+      own.forEach((a) => assert.ok(!ATTACKS.some((d) => d.id === a.id), `${name}: ${a.id} repete um golpe padrão`));
+    }
+  }
+});
+
+test("golpes: textos sem acento (fonte do A-Frame)", () => {
+  ALL_ATTACKS.forEach((a) => assert.match(a.label, /^[\x20-\x7e]+$/, a.label));
+});
+
+test("golpes: todo golpe próprio do Rodinha tem efeito visual com impacto", () => {
+  for (const { id } of attacksOf("Rodinha")) {
+    assert.ok(ATTACK_FX[id], `sem efeito: ${id}`);
+    assert.ok(impactDelay(id) > 0);
+  }
+  assert.equal(impactDelay("chamada-oral"), null);
+});
+
+test("golpes: o turno usa os golpes do professor que age", () => {
+  const rules = { attacks: attacksOf, powerups: [], typeBeats: TYPE_BEATS, rules: DAMAGE_RULES };
+  const rodinha = new Prof("Rodinha", teacherStats("Rodinha"), "fogo");
+  const fabi = new Prof("Fabi", teacherStats("Fabi"), "grama");
+  assert.equal(movesOf(rules, rodinha), attacksOf("Rodinha"));
+  const side = (prof, player, id) => ({ player, prof, choice: { kind: "attack", id } });
+  const hit = performTurnAction(side(rodinha, "p2", "canetada"), side(fabi, "p1"), rules, () => 0);
+  assert.equal(hit.id, "canetada");
+  assert.ok(hit.damage > 0);
+  // Golpe de outro professor não vale para o Rodinha.
+  assert.equal(performTurnAction(side(rodinha, "p2", "prova-surpresa"), side(fabi, "p1"), rules, () => 0), null);
+});

@@ -88,11 +88,17 @@ export function planTurn(sides, random = Math.random) {
 
 const isSwitch = (side) => side.choice?.kind === ACTION_KINDS.SWITCH;
 
+/** Golpes de `prof` segundo `rules.attacks` (lista fixa ou função do nome). */
+export function movesOf(rules, prof) {
+  return typeof rules.attacks === "function" ? rules.attacks(prof?.name) : rules.attacks;
+}
+
 /**
  * Aplica a ação de `actor` (ataque em `target`, power-up nele mesmo ou a
  * apresentação de quem acabou de trocar). Quem está desmaiado não age;
  * ataque em alvo desmaiado não acontece (nem gasta PP).
- * @param {{attacks:object[], powerups:object[], typeBeats:Record<string,string>, rules:object}} rules
+ * @param {{attacks:object[]|((name:string)=>object[]), powerups:object[], typeBeats:Record<string,string>, rules:object}} rules
+ *   `attacks`: lista de golpes ou função nome do professor → golpes dele
  * @param {() => number} [random] sorteio do acerto
  * @returns {null | {
  *   kind: string, player: string, target: string, label: string,
@@ -111,7 +117,7 @@ export function performAction(actor, target, rules, random = Math.random) {
     return { ...base, label: "Troca" };
   }
   if (choice.kind === ACTION_KINDS.ATTACK) {
-    const move = rules.attacks.find((item) => item.id === choice.id);
+    const move = movesOf(rules, actor.prof).find((item) => item.id === choice.id);
     if (!move || target.prof.isFainted() || !actor.prof.spendPp(move)) {
       return null;
     }
@@ -160,7 +166,7 @@ export function applyTurnAction(action, actorProf, targetProf, rules) {
     return { ...base, label: action.label || "Troca" };
   }
   if (action.kind === ACTION_KINDS.ATTACK) {
-    const move = rules.attacks.find((item) => item.id === action.id || item.label === action.label);
+    const move = movesOf(rules, actorProf).find((item) => item.id === action.id || item.label === action.label);
     if (move && actorProf) {
       actorProf.spendPp(move);
     }

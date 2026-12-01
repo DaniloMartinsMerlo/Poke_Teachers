@@ -14,6 +14,12 @@
 //              defesa 200 → recebe ~33%  (nunca chega a 0%)
 //   speed    velocidade: em um turno, o mais rápido ataca primeiro
 //   type     tipo (chave de TYPES): define a vantagem
+//   attacks  (opcional) golpes próprios do professor, no mesmo formato de
+//            ATTACKS (config/battle.js: id, label, power, accuracy, pp).
+//            Sem `attacks`, o professor usa os golpes padrão (ATTACKS). Os
+//            ids precisam ser únicos entre todos os professores: o efeito
+//            visual (config/vfx.js) e a animação do modelo
+//            (config/teacher-models.js) são escolhidos pelo id.
 //
 // Vantagem por TIPO (pedra-papel-tesoura): TYPE_BEATS diz qual tipo cada
 // tipo vence — Fogo > Grama > Agua > Fogo. Contra o tipo que vence, o dano
@@ -23,6 +29,8 @@
 // Depois de mexer nos números rode `npm test`: o teste "balanceamento"
 // simula todos os duelos 1x1 e falha se algum professor deixar de vencer
 // quem ele deveria vencer.
+
+import { ATTACKS } from "./battle.js";
 
 export const TEACHER_IMAGE_DIR = "assets/img";
 
@@ -45,8 +53,17 @@ export const TEACHERS = Object.freeze({
   Fabi: Object.freeze({ image: "Fabi.png", type: "grama", hp: 100, attack: 55, defense: 45, speed: 60 }),
   // Agua. Tanque: muita vida e defesa, lento.
   Murilo: Object.freeze({ image: "Murilo.jpg", type: "agua", hp: 120, attack: 45, defense: 60, speed: 40 }),
-  // Fogo. Rápido e forte, mas frágil.
-  Rodinha: Object.freeze({ image: "Rodinha.png", type: "fogo", hp: 90, attack: 65, defense: 35, speed: 70 }),
+  // Fogo. Rápido e forte, mas frágil. Ataca com a caneta vermelha gigante
+  // (fogo e fumaça saem da ponta). Mesmos degraus de força dos golpes padrão.
+  Rodinha: Object.freeze({
+    image: "Rodinha.png", type: "fogo", hp: 90, attack: 65, defense: 35, speed: 70,
+    attacks: Object.freeze([
+      { id: "canetada", label: "Canetada", power: 40, accuracy: 90, pp: 10 },
+      { id: "bigodada", label: "Bigodada", power: 30, accuracy: 100, pp: 15 },
+      { id: "fumaca-neles", label: "Fumaca Neles", power: 50, accuracy: 80, pp: 8 },
+      { id: "reprovar", label: "Reprovar", power: 60, accuracy: 65, pp: 5 },
+    ].map(Object.freeze)),
+  }),
 });
 
 // Bola sem professor configurado (nome desconhecido) usa estes valores.
@@ -75,3 +92,14 @@ export function teacherStats(name) {
   const { hp, attack, defense, speed } = TEACHERS[name] || DEFAULT_STATS;
   return { hp, attack, defense, speed };
 }
+
+/** Golpes do professor: os próprios ou, sem lista, os padrão (ATTACKS). */
+export function attacksOf(name) {
+  return TEACHERS[name]?.attacks || ATTACKS;
+}
+
+/** Todos os golpes do jogo (padrão + próprios), sem repetir id. */
+export const ALL_ATTACKS = Object.freeze([...new Map(
+  [ATTACKS, ...Object.values(TEACHERS).map((t) => t.attacks || [])].flat().map((m) => [m.id, m]),
+).values()]);
+

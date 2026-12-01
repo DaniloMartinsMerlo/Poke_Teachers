@@ -181,7 +181,8 @@ Aponte (laser ou mouse) e clique, ou encoste a pinça no botão. No fim da parti
 ├── site/                 conteúdo publicado
 │   ├── index.html        declaração da cena A-Frame
 │   ├── net-test.html     teste de conexão entre dois aparelhos (partida online)
-│   ├── assets/           imagens dos professores e modelos 3D
+│   ├── model-test.html   visualiza o modelo 3D de um professor e toca as animações
+│   ├── assets/           imagens dos professores e modelos 3D (professores/*.glb)
 │   └── src/
 │       ├── main.js       importa todos os componentes
 │       ├── config/       constantes, arena, física, jogadores, professores
@@ -214,9 +215,17 @@ O `npm test` também roda no GitHub Actions antes de cada deploy. Se falhar, o s
 
 > O teste e2e simula a interação, mas não substitui um teste no headset.
 
+### Modelos 3D dos professores
+
+Os modelos são feitos no Blender e exportados como `.glb` em `site/assets/models/professores/`. Os arquivos de trabalho (`.blend`, scripts e renders) ficam na pasta `blender/`, que não vai para o repositório: só o `.glb` exportado sobe.
+
+No jogo, professor com modelo configurado em [site/src/config/teacher-models.js](site/src/config/teacher-models.js) aparece com o modelo animado no lugar da criatura genérica: fica no "Parado", toca a animação do golpe ao atacar, "Dano" quando é atingido e "Desmaio" quando a vida zera. O mesmo arquivo liga cada golpe do jogo a uma animação do modelo. Hoje só o Rodinha tem modelo.
+
+Para ver um modelo e testar as animações fora do jogo, abra **https://localhost:8443/model-test.html?prof=rodinha** (funciona também no navegador do Quest). Os botões, ou as teclas 1 a 9, tocam cada animação. "Parado" fica em loop, os golpes voltam para ele ao terminar e o "Desmaio" fica no chão. Para começar direto por uma animação, use `&clip=Canetada`.
+
 ### Balanceamento dos professores
 
-Vida, ataque, defesa, velocidade e tipo de cada professor ficam em [site/src/config/teachers.js](site/src/config/teachers.js). O mesmo arquivo define qual tipo vence qual, no estilo pedra-papel-tesoura. Multiplicadores de dano, ataques, power-ups, tempos do turno e o comportamento da CPU ficam em [site/src/config/battle.js](site/src/config/battle.js).
+Vida, ataque, defesa, velocidade, tipo e golpes próprios de cada professor ficam em [site/src/config/teachers.js](site/src/config/teachers.js) (quem não tem golpes próprios usa os padrão). O mesmo arquivo define qual tipo vence qual, no estilo pedra-papel-tesoura. Os efeitos visuais de cada golpe (de onde saem, tempo e cores) ficam em [site/src/config/vfx.js](site/src/config/vfx.js). Multiplicadores de dano, ataques, power-ups, tempos do turno e o comportamento da CPU ficam em [site/src/config/battle.js](site/src/config/battle.js).
 
 Depois de mudar os números, rode `npm test`. O teste de balanceamento simula os duelos e falha se algum professor deixar de vencer o tipo que ele deveria vencer.
 

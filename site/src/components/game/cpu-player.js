@@ -1,4 +1,5 @@
-import { ATTACKS, CPU, POWERUPS } from "../../config/battle.js";
+import { CPU, POWERUPS } from "../../config/battle.js";
+import { attacksOf } from "../../config/teachers.js";
 import { EVENTS, HELD_ATTRIBUTE, MAX_FRAME_MS, NO_GRAB_ATTRIBUTE, RETURNING_ATTRIBUTE } from "../../config/constants.js";
 import { OPPONENTS } from "../../config/menu.js";
 import { GRAVITY } from "../../config/physics.js";
@@ -157,7 +158,7 @@ AFRAME.registerComponent("cpu-player", {
     const prof = battle.activeProf(me)?.prof;
     const choice = pickAction({
       // Só ataques com PP.
-      attacks: prof ? ATTACKS.filter((move) => prof.hasPp(move)) : ATTACKS,
+      attacks: attacksOf(prof?.name).filter((move) => !prof || prof.hasPp(move)),
       powerups: POWERUPS,
       powerupChance: CPU.powerupChance,
       lastPowerupId: this.lastPowerupId,

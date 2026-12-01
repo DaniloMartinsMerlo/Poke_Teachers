@@ -1,6 +1,7 @@
 import { EVENTS, MAX_FRAME_MS } from "../../config/constants.js";
 import { FIELD_CALLOUT } from "../../config/hud.js";
 import { playerInfo } from "../../config/players.js";
+import { POKEMON_SIZE, creatureHeight } from "../../config/pokemon.js";
 import { calloutTexts } from "../../domain/hud.js";
 import { createEntity, vec3 } from "../../utils/entity.js";
 
@@ -48,7 +49,8 @@ AFRAME.registerComponent("battle-callouts", {
       return;
     }
     const base = creature.object3D.getWorldPosition(new THREE.Vector3());
-    base.y += FIELD_CALLOUT.height;
+    // FIELD_CALLOUT.height vale para um PokeProf de POKEMON_SIZE; os maiores sobem junto.
+    base.y += FIELD_CALLOUT.height + creatureHeight(creature) - POKEMON_SIZE;
     const root = createEntity("a-entity", { class: "battle-callout", "data-player": player });
     lines.forEach((line, index) => {
       const y = -index * FIELD_CALLOUT.noteOffset;

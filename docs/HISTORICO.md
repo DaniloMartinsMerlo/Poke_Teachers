@@ -648,3 +648,175 @@ professores.
 - Validar partida completa PC x Quest 3 em casa (arremesso, turnos, troca,
   fim de jogo e jogar de novo).
 
+## 2026-12-01 — modelo 3D do Rodinha (primeiro passe)
+
+### Mudanças
+- `site/assets/models/professores/rodinha.glb` (~15 mil triângulos, 276 KB,
+  51 peças, sem rig nem animação). **Ainda não usado no jogo.**
+- Pasta `blender/` (no `.gitignore`): `rodinha.blend` e os scripts que geram
+  o modelo pela extensão MCP do Blender (`scripts/lib.py`, `rodinha.py`,
+  `render.py`, `export.py`, `bl.py` envia um script para a porta 9876).
+
+### Decisões e motivos
+- **Estilo chibi caricato:** semelhança pelos traços marcantes (óculos, bigode,
+  cabelo), não realismo, que fica estranho.
+- **Peças rígidas separadas** com nomes `.L`/`.R`: cada uma vai ser parenteada
+  a um osso; animar fica simples e o export continua leve.
+- Modelado com ~1 m de altura, olhando para `-Y` no Blender (`+Z` no glTF).
+  No jogo, escalar para a altura do PokeProf (`POKEMON_SIZE`).
+- Caneta é um Empty `Caneta` com as peças filhas: a ponta fica na origem local
+  dele, que é de onde vão sair os efeitos de fogo.
+- Só os `.glb` sobem; fontes do Blender ficam fora do git.
+
+### Pendências
+- Rig + animações (parado, ataque com a caneta, dano, desmaio).
+- Trocar a primitiva do Rodinha pelo `.glb` no jogo.
+- Ataques por professor (hoje `ATTACKS` é global): Rodinha com "Canetada",
+  "Reprovar", "Fumaça neles", "Bigodada" e VFX vermelhos/fumaça.
+
+## 2026-12-01 — Rodinha: ajustes do modelo, rig e animações
+
+### Mudanças
+- Modelo: cabeça 1,45× (mais cômica), costeleta saindo do próprio cabelo
+  (corte da linha do cabelo desce na frente da orelha), ombros dentro do
+  tronco, bolso curvo projetado no peito com caneta encaixada, cordão saindo
+  da gola e crachá pendurado na presilha.
+- Rig `Rodinha.Rig` (peças rígidas presas a ossos, sem skinning): Root, Hips,
+  Spine, Head, Brow.L/R, Mustache, Pen (+ Grip.L/R), UpperArm/Forearm L/R,
+  Leg L/R. As mãos seguem a caneta por IK (com esticada leve); o exportador
+  converte o IK em quadros-chave.
+- Animações no `.glb` (30 fps): `Parado` (loop, 1–41), `Canetada` (1–36),
+  `Reprovar` (1–48), `FumacaNeles` (1–50), `Bigodada` (1–40), `Dano` (1–26),
+  `Desmaio` (1–56, termina deitado). `rodinha.glb` tem 410 KB.
+- `site/model-test.html`: página de teste fora do jogo (`?prof=`, `&clip=`),
+  com botões/teclas por animação.
+- Scripts em `blender/scripts/`: `rodinha_rig.py` (rig + animações) roda no
+  mesmo envio depois de `lib.py` e `rodinha.py`.
+
+### Decisões e motivos
+- **IK nas mãos, animação só na caneta e no corpo:** a caneta é segurada com
+  as duas mãos; animar os braços à mão faria as mãos escaparem dela.
+- **Ponta da caneta sempre do lado direito dele:** os braços do chibi
+  alcançam só ~0,29 m; com a ponta à esquerda, a mão direita não chega. O
+  script mede a folga mão–pega em cada quadro-chave.
+- **Fumaça neles gira o tronco 25° para a esquerda** para a ponta da caneta
+  apontar para o adversário (frente), com a cabeça compensando.
+- **Método `playClip`, não `play`:** `play` é método do ciclo de vida do
+  componente A-Frame; ele é envolvido e ignorado quando a entidade já está
+  tocando, então as animações não trocavam.
+- **Volta para `Parado` só quando termina a animação atual:** o golpe
+  anterior, ainda saindo na transição, terminava e cancelava o `Desmaio`.
+
+### Pendências
+- Usar o `.glb` no jogo no lugar da primitiva do Rodinha, ligando os
+  golpes/dano/desmaio aos eventos da batalha.
+- Ataques por professor (hoje `ATTACKS` é global) e VFX de fogo/fumaça
+  saindo da ponta da caneta (nó `Caneta`, origem na ponta).
+- Testar o `model-test.html` no Quest (tamanho, desempenho).
+
+## 2026-12-01 — Rodinha no jogo (modelo 3D animado)
+
+### Mudanças
+- `config/teacher-models.js`: professores com `.glb` (`TEACHER_MODELS`),
+  nomes das animações comuns (`MODEL_CLIPS`: Parado, Dano, Desmaio),
+  `HIT_REACTION_DELAY` (500 ms) e `CLIP_FADE`. Rodinha liga os golpes atuais
+  às animações dele: Prova Surpresa → Canetada, Chamada Oral → Bigodada,
+  Trabalho em Grupo → FumacaNeles, Reprovar → Reprovar.
+- `domain/animation.js` → `reactionFor(detail, player, clips)`: decide a
+  animação a partir do `TURN_ACTION` (quem ataca toca o golpe na hora; o alvo
+  toca Dano ou Desmaio depois do impacto; erro, power-up e troca não animam).
+- Componente `teacher-model` (`components/scene/`): carrega o `.glb`, ajusta a
+  altura para `POKEMON_SIZE` com os pés no chão, toca "Parado" em loop e reage
+  ao `TURN_ACTION`; volta para "Parado" ao fim de cada golpe; o "Desmaio" fica
+  no chão.
+- `pokemon-release` usa `teacher-model` quando o professor tem modelo e
+  `generic-pokemon` nos demais.
+- `FAINT_RECALL_DELAY` 900 → 2500 ms.
+- Testes: `reactionFor` e "todo golpe tem animação em cada modelo" em
+  `tests/domain.test.js`; e2e confere modelo carregado (0,61 m, pés em y 0),
+  Parado → golpe → Dano no turno e Desmaio antes de recolher.
+
+### Decisões e motivos
+- **Animações disparadas pelo `TURN_ACTION`**, que já é emitido nos dois
+  aparelhos (anfitrião em `performStep`, convidado em `applyRemoteAction`):
+  nenhuma mensagem nova na rede, e os dois lados veem a mesma animação.
+- **`FAINT_RECALL_DELAY` 2,5 s:** com 0,9 s o PokeProf voltava para a bola
+  antes de cair; agora cabe o impacto (0,5 s) + o "Desmaio" (~1,9 s).
+  `GAME_OVER_DELAY` (= FAINT_RECALL_DELAY + 800) cresce junto.
+- **Mapeamento golpe → animação no config** até existirem ataques por
+  professor (hoje `ATTACKS` é global); o teste de domínio falha se um golpe
+  novo não tiver animação no modelo.
+- **Altura medida no carregamento** (`Box3`) em vez de escala fixa: vale para
+  qualquer `.glb` exportado, sem depender da altura do modelo no Blender.
+
+### Pendências
+- Testar no Quest: tamanho na arena, desempenho com o modelo, leitura dos
+  golpes de longe e partida J1 x J2 com o Rodinha dos dois lados.
+- Ataques próprios do Rodinha (nomes do pedido: Canetada, Reprovar, Fumaça
+  neles, Bigodada) e VFX de fogo/fumaça saindo da ponta da caneta.
+- Modelar Fabi e Murilo.
+
+## 2026-12-01 — golpes por professor e efeitos visuais (Rodinha)
+
+### Mudanças
+- `config/teachers.js`: campo opcional `attacks` por professor, `attacksOf(nome)`
+  (sem lista → `ATTACKS` padrão) e `ALL_ATTACKS`. Rodinha: Canetada (40/90/10),
+  Bigodada (30/100/15), Fumaca Neles (50/80/8), Reprovar (60/65/5) — os mesmos
+  degraus de força dos golpes padrão.
+- `domain/turn.js`: `rules.attacks` aceita lista ou função nome → golpes
+  (`movesOf`); `performAction` e `applyTurnAction` usam os golpes de quem age.
+  `systems/battle.js` (validação da escolha, PP), `cpu-player` e `battle-hud`
+  (página de ataques do PokeProf em campo) usam `attacksOf`.
+- `config/vfx.js` + componente `attack-vfx` (`components/scene/`, entidade no
+  `index.html`): efeitos por id de golpe — Canetada (bola de fogo da ponta da
+  caneta), Bigodada (onda com rastro grosso de fumaça marrom saindo do bigode),
+  Fumaca Neles (jato de fumaça com brasas da ponta da caneta), Reprovar (X
+  vermelho + "REPROVADO" no alvo). Golpe que erra passa ao lado.
+- Partículas: dois `THREE.Points` com shader próprio (cor/tamanho/alfa por
+  partícula; fogo aditivo, fumaça normal), máx. 700 vivas.
+- `teacher-model`: expõe `anchorWorld("pen" | "mustache")` (nós `Caneta` e
+  `Mustache` do `.glb`, em `config/teacher-models.js → anchors`); o alvo reage
+  no impacto do efeito (`impactDelay`), senão em `HIT_REACTION_DELAY`.
+- `FAINT_RECALL_DELAY` 2500 → 3000 ms.
+- **Correção:** a altura do modelo era medida em coordenadas de mundo durante
+  o "pop" da soltura (escala ~0,01→1), e o Rodinha ficava gigante quando o
+  `.glb` terminava de carregar antes do pop acabar. Agora é medida no espaço
+  do próprio modelo.
+
+### Decisões e motivos
+- **Golpes por professor como dado no config**, com os padrão como reserva:
+  Fabi e Murilo continuam iguais até terem golpes próprios; ids únicos (teste)
+  porque efeito e animação são escolhidos pelo id.
+- **Mesmos números dos golpes padrão** para não mexer no balanceamento agora
+  (o teste de balanceamento usa poder médio, não os golpes).
+- **Efeitos disparados pelo `TURN_ACTION`**, como as animações: aparecem nos
+  dois aparelhos sem mensagem nova na rede.
+- **Partículas próprias em vez de biblioteca:** 2 chamadas de desenho, sem
+  dependência nova; tamanho em pixels calculado pela projeção da câmera (e do
+  olho, no VR).
+- **e2e mede a altura no espaço do PokeProf:** medir em mundo escondia o bug
+  acima (a medida coincidia com o erro no mesmo instante do pop).
+
+### Pendências
+- Testar no Quest: leitura dos efeitos a 7 m, desempenho com fumaça densa.
+- Golpes próprios e efeitos para Fabi e Murilo (depois dos modelos).
+
+## 2026-12-01 — Rodinha na altura do peito do jogador
+
+### Mudanças
+- `config/teacher-models.js`: `height` por modelo (Rodinha 1,3 m) e
+  `teacherHeight(nome)` (sem `height` → `POKEMON_SIZE`).
+- A criatura guarda a altura em `data-height` (`config/pokemon.js →
+  creatureHeight`): plaquinha do dono (`OWNER_TAG_GAP` acima do topo),
+  clarões de soltura/troca, balões (`FIELD_CALLOUT.height` + diferença para
+  `POKEMON_SIZE`) e mira dos efeitos (`FX_AIM_RATIO` × altura) acompanham.
+
+### Decisões e motivos
+- **Altura por professor, não um `POKEMON_SIZE` maior:** as criaturas
+  genéricas continuam do tamanho de antes; cada modelo novo escolhe a sua.
+- **1,3 m:** o usuário pediu "na altura do peito"; os olhos do jogador ficam
+  a 1,6 m.
+
+### Pendências
+- Conferir no Quest se 1,3 m fica bom de longe e de perto.
+

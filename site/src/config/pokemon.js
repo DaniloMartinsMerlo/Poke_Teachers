@@ -1,7 +1,6 @@
-// Pokémons genéricos que saem da pokébola quando ela cai no chão.
-// São criaturas originais montadas com primitivas do A-Frame (ver
-// components/scene/generic-pokemon.js); para trocar por um modelo do
-// Blender, exporte um .glb e use "gltf-model" no lugar.
+// PokeProfs que saem da pokébola quando ela cai no chão. Professores com
+// modelo 3D (config/teacher-models.js) usam o .glb animado; os demais, uma
+// criatura original montada com primitivas (components/scene/generic-pokemon.js).
 
 // Material do chão (ver config/physics.js): pousar no tampo do suporte
 // não solta o pokémon.
@@ -27,6 +26,12 @@ export const POKEMON_LOOKS = Object.freeze([
 export const RECALL_DURATION = 350;
 export const RECALL_FLASH_COLOR = "#ff4d4d";
 
-// Marca do dono no campo: anel no chão e plaquinha acima da cabeça.
+// Marca do dono no campo: anel no chão e plaquinha acima da cabeça
+// (OWNER_TAG_GAP acima do topo do PokeProf).
 export const OWNER_RING_RADIUS = 0.34;
-export const OWNER_TAG_HEIGHT = POKEMON_SIZE + 0.18;
+export const OWNER_TAG_GAP = 0.18;
+
+/** Altura (m) de um PokeProf em campo (guardada em data-height na soltura). */
+export function creatureHeight(creature) {
+  return Number(creature?.dataset.height) || POKEMON_SIZE;
+}

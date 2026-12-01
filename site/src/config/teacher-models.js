@@ -1,0 +1,65 @@
+// ======================================================================
+// MODELOS 3D DOS PROFESSORES (.glb exportados do Blender)
+// ======================================================================
+//
+// Os arquivos de trabalho do Blender ficam em blender/ (fora do git); só o
+// .glb exportado vai para site/assets/models/professores/. Professor sem
+// modelo aqui continua com a criatura genérica (components/scene/
+// generic-pokemon.js).
+//
+// `height` (opcional) é a altura em campo; sem ela, POKEMON_SIZE.
+// Cada modelo tem as animações "Parado" (loop), "Dano" e "Desmaio" (termina
+// deitado) e uma animação por golpe. `attacks` liga o id do golpe do jogo
+// (config/teachers.js → attacks, ou ATTACKS padrão) à animação do modelo.
+// `anchors` nomeia os nós do .glb de onde saem os efeitos (config/vfx.js →
+// origin); o three.js tira os pontos dos nomes ("Caneta.Ponta" → "CanetaPonta").
+
+import { POKEMON_SIZE } from "./pokemon.js";
+
+export const TEACHER_MODEL_DIR = "assets/models/professores";
+
+// Nomes das animações comuns a todos os modelos.
+export const MODEL_CLIPS = Object.freeze({
+  idle: "Parado",
+  hit: "Dano",
+  faint: "Desmaio",
+});
+
+// Atraso (ms) entre o golpe começar e o alvo reagir, para golpes sem efeito
+// visual (com efeito, vale o impacto em config/vfx.js → impactDelay).
+export const HIT_REACTION_DELAY = 500;
+
+// Transição entre uma animação e outra (s).
+export const CLIP_FADE = 0.15;
+
+export const TEACHER_MODELS = Object.freeze({
+  Rodinha: Object.freeze({
+    file: "rodinha.glb",
+    // Altura em campo (m): mais ou menos o peito do jogador (olhos a 1,6 m).
+    height: 1.3,
+    attacks: Object.freeze({
+      canetada: "Canetada",
+      bigodada: "Bigodada",
+      "fumaca-neles": "FumacaNeles",
+      reprovar: "Reprovar",
+    }),
+    // Nó "Caneta" do Blender: origem na ponta da caneta. "Mustache": osso do bigode.
+    anchors: Object.freeze({ pen: "Caneta", mustache: "Mustache" }),
+  }),
+});
+
+/** Configuração do modelo do professor, ou null se ele não tiver modelo. */
+export function teacherModel(name) {
+  return TEACHER_MODELS[name] || null;
+}
+
+/** Altura do PokeProf em campo (m): a do modelo ou a padrão (POKEMON_SIZE). */
+export function teacherHeight(name) {
+  return teacherModel(name)?.height ?? POKEMON_SIZE;
+}
+
+/** Caminho do .glb do professor, ou null. */
+export function teacherModelSrc(name) {
+  const model = teacherModel(name);
+  return model ? `${TEACHER_MODEL_DIR}/${model.file}` : null;
+}

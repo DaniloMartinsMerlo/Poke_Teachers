@@ -104,7 +104,7 @@ async function run() {
   hostP2Ball.components["pokemon-release"].releaseAt({ x: 0, y: 0.088, z: -4 });
   await settle();
   scene.systems.battle.choose("p1", { kind: "attack", id: "chamada-oral" });
-  hostT.emit("message", { v: 1, type: "choose", kind: "attack", id: "chamada-oral" });
+  hostT.emit("message", { v: 1, type: "choose", kind: "attack", id: "bigodada" });
   await frame();
   out.hostSentTurnStartedWhenGuestChoseSecond = hostT.sent.some((m) => m.type === "turnStarted");
   // O J2 sai: volta ao menu com o aviso.
@@ -165,21 +165,21 @@ async function run() {
   // começa a resolver o turno sozinho.
   const guestHudBtns = () => [...hudEl.querySelectorAll(".hud-button")];
   guestHudBtns().find((b) => b.dataset.option === "attack").emit("click"); await frame();
-  guestHudBtns().find((b) => b.dataset.option === "chamada-oral").emit("click"); await frame();
-  out.guestSentChoose = guestT.sent.some((m) => m.type === "choose" && m.kind === "attack" && m.id === "chamada-oral");
+  guestHudBtns().find((b) => b.dataset.option === "bigodada").emit("click"); await frame();
+  out.guestSentChoose = guestT.sent.some((m) => m.type === "choose" && m.kind === "attack" && m.id === "bigodada");
   out.guestWaitsHostTurn = !scene.systems.battle.isResolving();
   // O anfitrião manda o turno: J2 aplica o dano sem sortear de novo.
   guestT.emit("message", { v: 1, type: "turnStarted", order: ["p2", "p1"] }); await frame();
   out.guestResolvingFromHost = scene.systems.battle.isResolving();
   guestT.emit("message", {
     v: 1, type: "turnAction", kind: "attack", player: "p2", target: "p1",
-    id: "chamada-oral", label: "Chamada Oral", actorName: "Rodinha", targetName: "Fabi",
+    id: "bigodada", label: "Bigodada", actorName: "Rodinha", targetName: "Fabi",
     damage: 25, missed: false, fainted: false, multiplier: 1.5, ppLeft: 14,
   });
   await frame();
   out.guestAppliedHostAction = [
     p1Balls[0].components.pokeprof.prof.hp,
-    p2Balls[0].components.pokeprof.prof.ppLeft({ id: "chamada-oral", pp: 15 }),
+    p2Balls[0].components.pokeprof.prof.ppLeft({ id: "bigodada", pp: 15 }),
   ];
   guestT.emit("message", { v: 1, type: "turnResolved" }); await frame();
   out.guestTurnResolved = !scene.systems.battle.isResolving();
@@ -474,6 +474,30 @@ async function run() {
   out.secondBallBackInSlotM = +p1Rack.balls[1].object3D.position.distanceTo(p1Rack.slots[1]).toFixed(3);
   await drop(p2Rack.balls[0], 0, -4);
   out.p2Released = pokemonsOf("p2");
+  // Rodinha usa o modelo 3D animado (config/teacher-models.js); os demais, a criatura genérica.
+  const rodinhaModel = () => [...document.querySelectorAll(".released-pokemon")]
+    .map((c) => c.firstChild?.components["teacher-model"]).find(Boolean);
+  for (let i = 0; i < 100 && !rodinhaModel()?.mixer; i++) await new Promise((r) => setTimeout(r, 50));
+  await frame();
+  const rodinhaPlayer = rodinhaModel()?.data.player ?? null;
+  out.fieldNames = [p1Rack.balls[0], p2Rack.balls[0]].map((b) => b.components["pokemon-release"].data.name);
+  out.rodinhaUsesModel = rodinhaPlayer;
+  out.genericStillForOthers = [...document.querySelectorAll(".released-pokemon")]
+    .filter((c) => c.firstChild?.components["generic-pokemon"]).length;
+  out.rodinhaModelLoaded = !!rodinhaModel()?.mixer;
+  out.rodinhaClips = Object.keys(rodinhaModel()?.actions || {}).sort();
+  out.rodinhaIdleClip = rodinhaModel()?.current ?? null;
+  const rodinhaClipLog = [];
+  if (rodinhaModel()) {
+    const original = rodinhaModel().playClip.bind(rodinhaModel());
+    rodinhaModel().playClip = (name) => { original(name); rodinhaClipLog.push(rodinhaModel().current); };
+  }
+  // Altura no espaço do PokeProf (descontando a escala do "pop" da soltura,
+  // que pode estar em curso): deve dar a altura do config (1,3 m) com os pés no chão.
+  const rodinhaBox = rodinhaModel() ? new THREE.Box3().setFromObject(rodinhaModel().model.object3D)
+    .applyMatrix4(new THREE.Matrix4().copy(rodinhaModel().el.object3D.matrixWorld).invert()) : null;
+  out.rodinhaHeightM = rodinhaBox ? +(rodinhaBox.max.y - rodinhaBox.min.y).toFixed(2) : null;
+  out.rodinhaFeetY = rodinhaBox ? +rodinhaBox.min.y.toFixed(2) : null;
   const ringColor = (p) => document.querySelector(`.released-pokemon[data-player="${p}"] .owner-ring`)?.getAttribute("material").color;
   out.ownerColorsDiffer = ringColor("p1") !== ringColor("p2");
   // Cartão do adversário também acima do HUD, empilhado acima do meu.
@@ -507,13 +531,30 @@ async function run() {
   await press("attack");
   out.lockedAttackStaysMain = hud.dataset.page;
   // J2 escolhe: o turno resolve; o mais rápido primeiro (Rodinha 70 > Fabi 60).
-  out.p2ChoiceAccepted = battle.choose("p2", { kind: "attack", id: "chamada-oral" });
+  out.p2RejectsOtherTeacherAttack = battle.choose("p2", { kind: "attack", id: "chamada-oral" });
+  out.p2ChoiceAccepted = battle.choose("p2", { kind: "attack", id: "bigodada" });
   for (let i = 0; i < 45; i++) await frame(); // 0,5 s + um pouco: 1ª ação
+  out.rodinhaClipAfterAttack = rodinhaModel()?.current ?? null; // Rodinha age primeiro: Bigodada
+  const vfx = scene.querySelector("[attack-vfx]").components["attack-vfx"];
   out.calloutsAfterFirstAction = [...document.querySelectorAll(".battle-callout-text")].map((t) => t.getAttribute("value"));
   out.resolvingStatus = status();
   out.switchLockedWhileResolving = buttonLocked("switch");
-  await until(() => !battle.isResolving(), 300);
+  let vfxPeak = 0;
+  await until(() => { vfxPeak = Math.max(vfxPeak, vfx.fire.count + vfx.smoke.count); return !battle.isResolving(); }, 300);
+  out.vfxParticlesDuringAttack = vfxPeak; // onda do bigode voando até o alvo
   out.turnOrder = actions.map((a) => a.player);
+  out.rodinhaClipAfterTurn = rodinhaModel()?.current ?? null;
+  out.rodinhaClipLog = rodinhaClipLog.slice(); // golpe, depois Dano se ele foi atingido
+  // Reprovar acerta: X vermelho + "REPROVADO" no alvo, que somem depois.
+  const otherPlayer = rodinhaPlayer === "p1" ? "p2" : "p1";
+  scene.emit("turnaction", { kind: "attack", player: rodinhaPlayer, target: otherPlayer, id: "reprovar", label: "Reprovar", damage: 1, missed: false, fainted: false });
+  for (let i = 0; i < 35; i++) await frame(); // > launchAt (430 ms)
+  const markText = () => [...scene.querySelectorAll("a-text")].some((t) => t.getAttribute("value") === "REPROVADO");
+  out.vfxReprovarMark = markText();
+  out.vfxReprovarParticles = vfx.fire.count;
+  for (let i = 0; i < 120; i++) await frame();
+  out.vfxReprovarGone = !markText() && vfx.fire.count + vfx.smoke.count === 0;
+  out.rodinhaWasHit = actions.some((a) => a.target === rodinhaPlayer && !a.missed);
   out.logLines = [...hud.querySelectorAll(".hud-log-line")].map((t) => t.getAttribute("value")).filter(Boolean);
   out.logRightOfPanel = hud.querySelector(".hud-log").object3D.position.x > 0.2;
   out.cardHpAfterAttack = hpText();
@@ -541,7 +582,7 @@ async function run() {
   // só resolve quando o novo PokeProf chegar.
   out.switchIsTurnChoice = battle.isSwitching("p1");
   out.attackLockedAfterSwitch = buttonLocked("attack");
-  out.p2ChoosesWhileP1Switches = battle.choose("p2", { kind: "attack", id: "chamada-oral" });
+  out.p2ChoosesWhileP1Switches = battle.choose("p2", { kind: "attack", id: "bigodada" });
   out.turnWaitsForNewProf = !battle.isResolving();
   let peakY = 0;
   for (let i = 0; i < 100; i++) { await frame(); peakY = Math.max(peakY, p1Rack.balls[0].object3D.position.y); }
@@ -574,15 +615,19 @@ async function run() {
   actions.length = 0;
   await press("attack");
   out.attackDetailsNewProf = [...hud.querySelectorAll(".hud-option-detail")].map((t) => t.getAttribute("value"));
-  await press("chamada-oral");
-  battle.choose("p2", { kind: "attack", id: "prova-surpresa" });
+  await press("bigodada"); // o novo PokeProf do J1 é o Rodinha (golpes próprios)
+  battle.choose("p2", { kind: "attack", id: "canetada" });
   await until(() => foeProf.prof.isFainted(), 300);
   out.faintLog = [...hud.querySelectorAll(".hud-log-line")].map((t) => t.getAttribute("value")).filter(Boolean).slice(-2);
   out.foeFainted = foeProf.prof.isFainted();
   out.foeCardShowsFainted = opponentCard()?.querySelector(".hp-text").getAttribute("value");
   out.foeStillOutDuringDelay = pokemonsOf("p2");
+  for (let i = 0; i < 70; i++) await frame(); // passa o impacto da Bigodada (~0,95 s)
+  const p2Model = document.querySelector('.released-pokemon[data-player="p2"]')?.firstChild?.components["teacher-model"];
+  out.rodinhaFaintClip = p2Model?.current ?? null; // Desmaio, ainda em campo
+  out.foeStillOutDuringFaintAnim = pokemonsOf("p2");
   out.noChoiceWhileFoeFainted = !battle.canChoose("p1");
-  for (let i = 0; i < 60; i++) await frame(); // > FAINT_RECALL_DELAY (900 ms)
+  for (let i = 0; i < 130; i++) await frame(); // 70 + 130 quadros > FAINT_RECALL_DELAY (3000 ms)
   out.foeReturning = p2Ball.hasAttribute("data-returning");
   out.foeRecalled = p2Ball.components["pokemon-release"].creature === null;
   for (let i = 0; i < 100; i++) await frame();

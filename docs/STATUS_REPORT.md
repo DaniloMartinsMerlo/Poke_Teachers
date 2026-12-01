@@ -1,6 +1,6 @@
 # Status Report — Poke Teachers VR
 
-Danilo · atualizado em 27/11/2026
+Danilo · atualizado em 01/12/2026
 
 ## Sobre o projeto
 
@@ -258,11 +258,120 @@ apagado.
   de ordem de escolha que só aparecia metade das vezes (quando o J1 clicava
   antes do J2) e que passaria despercebido num teste sempre na mesma sequência.
 
+### 01/12 — Primeira modelagem 3D: Rodinha
+
+**Decisões:**
+
+- Escolhi um estilo **caricato (chibi)** para os professores em vez de
+  realista: cabeça grande, corpo pequeno e foco nos traços que identificam
+  cada um. No Rodinha são os óculos redondos de armação tartaruga, o bigode
+  grosso e o cabelo penteado para trás. Um rosto realista feito à mão
+  facilmente fica estranho, e o estilo caricato combina com o tema Pokémon.
+- Dei a ele uma **caneta vermelha gigante** como arma, segurada cruzada no
+  corpo, porque os ataques de fogo vão sair da ponta dela.
+- Modelei o corpo em **peças rígidas separadas** (braço, antebraço, perna,
+  caneta) para depois prender cada uma num osso e animar como um boneco,
+  o que é mais simples do que deformar uma malha única.
+- Mantive o modelo em torno de 15 mil triângulos para não pesar no Quest 3.
+- Os arquivos de trabalho do Blender ficam fora do repositório; só o modelo
+  exportado (`.glb`) entra no jogo.
+
+**O que aprendi:**
+
+- Trabalhar a partir de fotos de frente e de perfil foi o que permitiu acertar
+  a silhueta do cabelo: na vista de frente ele parecia um capacete, e só o
+  perfil mostrou que faltava volume no topo e uma linha de cabelo mais alta.
+
+### 01/12 — Rodinha ganha esqueleto e animações
+
+**Decisões:**
+
+- Aumentei bastante a cabeça do Rodinha para deixá-lo mais cômico e
+  reconhecível à distância, que é como o jogador vê o professor na arena.
+- Criei um esqueleto em que cada peça do boneco fica presa a um osso, e
+  fiz as mãos seguirem a caneta automaticamente. Assim eu animo só a caneta
+  e o corpo, e as mãos nunca soltam a caneta.
+- Fiz sete animações: parado (agitado, como ele é), os quatro golpes dele
+  (Canetada, Reprovar, Fumaça neles e Bigodada), levar dano e desmaiar.
+- Criei uma página de teste separada do jogo para ver o modelo e tocar cada
+  animação, inclusive no Quest, antes de colocá-lo na batalha.
+
+**O que aprendi:**
+
+- Os braços curtos do estilo chibi limitam as poses: a caneta gigante só
+  pode ir aonde as mãos alcançam. Medir essa distância em cada pose evitou
+  mãos "flutuando" longe da caneta.
+- Verificar que algo aparece na tela não basta: a página mostrava os botões
+  das animações, mas elas não trocavam. Só descobri medindo a posição dos
+  ossos depois de tocar cada animação.
+
+### 01/12 — Rodinha entra na batalha
+
+**Decisões:**
+
+- O Rodinha agora aparece na arena com o modelo 3D no lugar da criatura
+  genérica. Os outros professores continuam com a criatura até terem o modelo.
+- As animações seguem a batalha: ele fica agitado esperando, faz o golpe
+  quando ataca, sente o golpe quando é atingido e cai quando desmaia. Nos dois
+  aparelhos da partida online, porque reaproveitei o aviso de ação do turno
+  que os dois já recebiam, sem mandar nada novo pela rede.
+- Aumentei o tempo que o professor desmaiado fica em campo (de 0,9 s para
+  2,5 s), para dar tempo de ver a queda antes de ele voltar para a pokébola.
+- Enquanto os golpes ainda são iguais para todos os professores, cada golpe
+  do jogo foi ligado a uma animação do Rodinha.
+
+**O que aprendi:**
+
+- Antes de mudar um tempo do jogo, procurei quem dependia dele: o teste
+  automático esperava exatamente o tempo antigo e passaria a falhar.
+- Comparar o resultado completo do teste antes e depois da mudança deu
+  segurança de que nada mais na partida tinha mudado.
+
+### 01/12 — Golpes próprios do Rodinha com fogo e fumaça
+
+**Decisões:**
+
+- Cada professor agora pode ter os próprios golpes. O Rodinha ganhou
+  Canetada, Bigodada, Fumaça Neles e Reprovar; Fabi e Murilo continuam com os
+  golpes padrão até terem os deles.
+- Mantive a força dos golpes novos igual à dos antigos (um fraco e certeiro,
+  dois médios e um forte e arriscado) para não desequilibrar a batalha agora.
+- Criei efeitos visuais para cada golpe, sincronizados com a animação: a bola
+  de fogo sai da ponta da caneta no momento em que ele desce a caneta, a
+  fumaça sai enquanto ele aponta, a onda escura sai do bigode na cabeçada e o
+  "REPROVADO" aparece em cima do adversário. O adversário só reage quando o
+  efeito chega nele, e o golpe que erra passa ao lado.
+- Fiz os efeitos com um sistema de partículas próprio e leve, pensando no
+  desempenho do Quest.
+
+**O que aprendi:**
+
+- Fotografar a cena de verdade revelou um bug que os testes não pegavam: o
+  Rodinha às vezes aparecia gigante, porque o tamanho era calculado enquanto
+  a animação de "surgir" da pokébola ainda estava no começo. O teste
+  automático media no mesmo instante e por isso dava o valor "certo".
+
+### 01/12 — Rodinha em tamanho de gente
+
+**Decisões:**
+
+- Aumentei o Rodinha para cerca de 1,3 m, mais ou menos a altura do peito
+  do jogador, para ele ter presença na arena em VR. Fiz a altura valer por
+  professor, então as criaturas genéricas continuam do tamanho de antes.
+- A plaquinha com o nome, os balões de dano e a mira dos efeitos passaram a
+  acompanhar a altura de cada PokeProf.
+
+**O que aprendi:**
+
+- Mudar o tamanho de um personagem mexe em tudo que é posicionado em
+  relação a ele: os balões ficariam dentro da cabeça e os golpes acertariam
+  as pernas se continuassem com alturas fixas.
+
 ## Próximos passos
 
 1. Aplicar a rodada de testes de aceitação no Quest 3 com alunos e coletar as
    respostas do questionário (imersão, conforto e compreensão dos turnos).
-2. Substituir as criaturas genéricas pelas modelagens 3D dos professores
-   seguindo as personas definidas no moodboard.
+2. Testar o Rodinha, os golpes e os efeitos no Quest 3; depois modelar Fabi
+   e Murilo no mesmo estilo, com golpes e efeitos próprios.
 3. Implementar o plano B de conexão (servidor TURN ou canal via HTTPS) para
    partidas J1 x J2 em redes que bloqueiam P2P direto.

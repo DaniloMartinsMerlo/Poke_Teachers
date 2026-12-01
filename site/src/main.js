@@ -51,3 +51,5 @@ import "./components/scene/arena-scoreboard.js";
 import "./components/scene/arena-light-towers.js";
 import "./components/scene/ball-rack.js";
 import "./components/scene/generic-pokemon.js";
+import "./components/scene/teacher-model.js";
+import "./components/scene/attack-vfx.js";

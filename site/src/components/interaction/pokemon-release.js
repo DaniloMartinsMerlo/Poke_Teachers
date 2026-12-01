@@ -4,21 +4,24 @@ import { playerInfo } from "../../config/players.js";
 import {
   FLASH_DURATION,
   OWNER_RING_RADIUS,
-  OWNER_TAG_HEIGHT,
+  OWNER_TAG_GAP,
   POKEMON_LOOKS,
   POKEMON_SIZE,
   POP_DURATION,
   RECALL_DURATION,
   RECALL_FLASH_COLOR,
+  creatureHeight,
   RELEASE_SURFACE,
 } from "../../config/pokemon.js";
+import { teacherHeight, teacherModel } from "../../config/teacher-models.js";
 import { TEACHER_NAMES } from "../../config/teachers.js";
 import { isOutsideArena } from "../../domain/battle.js";
 import { pickByName, releasesPokemon } from "../../domain/landing.js";
 import { createEntity, vec3 } from "../../utils/entity.js";
 
-// Soltura do pokémon: quando a pokébola pousa no chão, um pokémon
-// genérico aparece ao lado dela, virado para o adversário, com um "pop" e um
+// Soltura do pokémon: quando a pokébola pousa no chão, o PokeProf (modelo
+// 3D do professor, se houver em config/teacher-models.js, ou um pokémon
+// genérico) aparece ao lado dela, virado para o adversário, com um "pop" e um
 // clarão. Ao pegar a bola de novo (ou resetar), ele volta para dentro.
 //
 // Cada jogador só tem um pokémon em campo (sistema "battle"): se já houver
@@ -118,10 +121,12 @@ AFRAME.registerComponent("pokemon-release", {
 
     const look = pickByName(this.data.name, POKEMON_LOOKS, TEACHER_NAMES);
     const owner = playerInfo(player);
-    this.tag = this.buildOwnerTag(owner);
+    const height = teacherHeight(this.data.name);
+    this.tag = this.buildOwnerTag(owner, height);
     this.creature = createEntity("a-entity", {
       class: "released-pokemon",
       "data-player": player,
+      "data-height": height,
       position: vec3(x, 0, z),
       rotation: vec3(0, THREE.MathUtils.radToDeg(yaw), 0),
     }, [
@@ -141,15 +146,20 @@ AFRAME.registerComponent("pokemon-release", {
       this.tag,
       createEntity("a-sphere", {
         class: "release-flash",
-        position: vec3(0, POKEMON_SIZE / 2, 0),
-        radius: POKEMON_SIZE * 0.6,
+        position: vec3(0, height / 2, 0),
+        radius: height * 0.6,
         material: "color: #ffffff; shader: flat; transparent: true; opacity: 0.9",
         animation__grow: `property: scale; from: 0.2 0.2 0.2; to: 1.4 1.4 1.4; dur: ${FLASH_DURATION}; easing: easeOutQuad`,
         animation__fade: `property: material.opacity; to: 0; dur: ${FLASH_DURATION}; easing: easeOutQuad`,
       }),
     ]);
-    // Objeto direto no setAttribute (createEntity converteria em texto).
-    this.creature.firstChild.setAttribute("generic-pokemon", { ...look, size: POKEMON_SIZE });
+    // Professor com modelo 3D usa o .glb animado; os demais, a criatura
+    // genérica. Objeto direto no setAttribute (createEntity converteria em texto).
+    if (teacherModel(this.data.name)) {
+      this.creature.firstChild.setAttribute("teacher-model", { name: this.data.name, player, size: height });
+    } else {
+      this.creature.firstChild.setAttribute("generic-pokemon", { ...look, size: POKEMON_SIZE });
+    }
     const flash = this.creature.lastChild;
     flash.addEventListener("animationcomplete__fade", () => flash.remove(), { once: true });
     sceneEl.appendChild(this.creature);
@@ -160,9 +170,9 @@ AFRAME.registerComponent("pokemon-release", {
   },
 
   // Plaquinha "J1 Nome" na cor do dono, sempre virada para a câmera.
-  buildOwnerTag(owner) {
+  buildOwnerTag(owner, height) {
     const label = `${owner.label} ${this.data.name}`.trim();
-    return createEntity("a-entity", { class: "owner-tag", position: vec3(0, OWNER_TAG_HEIGHT, 0) }, [
+    return createEntity("a-entity", { class: "owner-tag", position: vec3(0, height + OWNER_TAG_GAP, 0) }, [
       createEntity("a-plane", {
         width: 0.08 + label.length * 0.035, height: 0.1,
         material: `color: ${owner.color}; shader: flat; side: double`,
@@ -190,13 +200,14 @@ AFRAME.registerComponent("pokemon-release", {
       return;
     }
     const creature = this.creature;
+    const height = creatureHeight(creature);
     this.creature = null;
     this.tag = null;
     if (animated) {
       this.leaving.add(creature);
       creature.appendChild(createEntity("a-sphere", {
-        position: vec3(0, POKEMON_SIZE / 2, 0),
-        radius: POKEMON_SIZE * 0.7,
+        position: vec3(0, height / 2, 0),
+        radius: height * 0.7,
         material: `color: ${RECALL_FLASH_COLOR}; shader: flat; transparent: true; opacity: 0.6`,
       }));
       creature.setAttribute("animation__recall",

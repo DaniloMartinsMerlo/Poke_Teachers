@@ -95,6 +95,18 @@ Fim de partida: "Jogar de novo" (mesma sala, mesmos jogadores) e
   andar só com as mãos: pensar em um gesto para isso. Pedido depois de
   validar a pinça no Quest 3.
 - [ ] Trocar os pokémons de primitivas por modelos `.glb` (Blender).
+  - [x] Rodinha modelado (`site/assets/models/professores/rodinha.glb`).
+  - [x] Rodinha: rig e animações (Parado, Canetada, Reprovar, FumacaNeles,
+    Bigodada, Dano, Desmaio) + página `model-test.html`.
+  - [x] Rodinha no jogo: `.glb` no lugar da primitiva, animações ligadas ao
+    turno (golpe, Dano, Desmaio).
+  - [ ] Testar o Rodinha no Quest (tamanho, desempenho, J1 x J2).
+  - [x] Ataques por professor (`attacks` em `config/teachers.js`); Rodinha:
+    Canetada, Bigodada, Fumaca Neles, Reprovar, com efeitos de fogo e fumaça
+    (`config/vfx.js`, componente `attack-vfx`).
+  - [ ] Testar os efeitos no Quest (leitura a 7 m, desempenho).
+  - [ ] Golpes próprios e efeitos da Fabi e do Murilo.
+  - [ ] Modelar Fabi e Murilo (mandar fotos de frente, perfil e corpo inteiro).
 ## Validar no Quest 3
 
 - [ ] Salas J1 x J2 (PC x Quest, no roteador de casa): criar a sala

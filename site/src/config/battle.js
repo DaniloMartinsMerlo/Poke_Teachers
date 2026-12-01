@@ -15,7 +15,9 @@ export const MIN_DAMAGE = 1;
 
 // Ao desmaiar (vida 0), espera este tempo (ms) com a barra zerada à vista
 // antes de o PokeProf voltar para a bola, que voa de volta ao suporte.
-export const FAINT_RECALL_DELAY = 900;
+// Cobre o impacto do golpe mais demorado (config/vfx.js, ~1 s) + a animação
+// "Desmaio" do modelo 3D (~1,9 s), para ele chegar a cair antes de sumir.
+export const FAINT_RECALL_DELAY = 3000;
 
 // Poder usado pelo teste de balanceamento (um ataque "médio").
 export const BALANCE_TEST_POWER = 40;

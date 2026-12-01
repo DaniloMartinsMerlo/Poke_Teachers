@@ -106,7 +106,13 @@ Fim de partida: "Jogar de novo" (mesma sala, mesmos jogadores) e
     (`config/vfx.js`, componente `attack-vfx`).
   - [ ] Testar os efeitos no Quest (leitura a 7 m, desempenho).
   - [ ] Golpes próprios e efeitos da Fabi e do Murilo.
-  - [ ] Modelar Fabi e Murilo (mandar fotos de frente, perfil e corpo inteiro).
+  - [x] Murilo: modelo (com o filho de fantasia amarela e a pokébola), rig,
+    8 animações, golpes próprios (Capturar, Senhores e Senhoritas, Risada
+    Ensurdecedora, Peso na Consciencia) e efeitos; easter egg do último PP do
+    Capturar (arremessa o filho).
+  - [ ] Testar o Murilo no Quest (tamanho 1,4 m, leitura dos anéis/nuvem,
+    desempenho com dois modelos em campo).
+  - [ ] Modelar a Fabi (mandar fotos de frente, perfil e corpo inteiro).
 ## Validar no Quest 3
 
 - [ ] Salas J1 x J2 (PC x Quest, no roteador de casa): criar a sala

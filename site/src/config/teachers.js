@@ -51,8 +51,18 @@ export const TYPE_BEATS = Object.freeze({
 export const TEACHERS = Object.freeze({
   // Grama. Equilibrada.
   Fabi: Object.freeze({ image: "Fabi.png", type: "grama", hp: 100, attack: 55, defense: 45, speed: 60 }),
-  // Agua. Tanque: muita vida e defesa, lento.
-  Murilo: Object.freeze({ image: "Murilo.jpg", type: "agua", hp: 120, attack: 45, defense: 60, speed: 40 }),
+  // Agua. Tanque: muita vida e defesa, lento. Sempre sorrindo, com o filho
+  // (fantasia amarela) do lado. Capturar tem 5 PP: no último, ele arremessa o
+  // filho em vez da pokébola (config/vfx.js → lastPp).
+  Murilo: Object.freeze({
+    image: "Murilo.jpg", type: "agua", hp: 120, attack: 45, defense: 60, speed: 40,
+    attacks: Object.freeze([
+      { id: "capturar", label: "Capturar", power: 60, accuracy: 65, pp: 5 },
+      { id: "senhores-e-senhoritas", label: "Senhores e Senhoritas", power: 30, accuracy: 100, pp: 15 },
+      { id: "risada-ensurdecedora", label: "Risada Ensurdecedora", power: 40, accuracy: 90, pp: 10 },
+      { id: "peso-na-consciencia", label: "Peso na Consciencia", power: 50, accuracy: 80, pp: 8 },
+    ].map(Object.freeze)),
+  }),
   // Fogo. Rápido e forte, mas frágil. Ataca com a caneta vermelha gigante
   // (fogo e fumaça saem da ponta). Mesmos degraus de força dos golpes padrão.
   Rodinha: Object.freeze({

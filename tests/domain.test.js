@@ -808,7 +808,7 @@ test("animação: o alvo reage no impacto do efeito do golpe (hitDelay por golpe
 // ---------------------------------------------------------------------
 // Golpes por professor (config/teachers.js → attacks, attacksOf)
 import { attacksOf, ALL_ATTACKS } from "../site/src/config/teachers.js";
-import { ATTACK_FX, impactDelay } from "../site/src/config/vfx.js";
+import { ATTACK_FX, fxFor, impactDelay } from "../site/src/config/vfx.js";
 import { performAction as performTurnAction, movesOf } from "../site/src/domain/turn.js";
 import { Pokeprof as Prof } from "../site/src/domain/pokeprof.js";
 
@@ -833,12 +833,35 @@ test("golpes: textos sem acento (fonte do A-Frame)", () => {
   ALL_ATTACKS.forEach((a) => assert.match(a.label, /^[\x20-\x7e]+$/, a.label));
 });
 
-test("golpes: todo golpe próprio do Rodinha tem efeito visual com impacto", () => {
-  for (const { id } of attacksOf("Rodinha")) {
-    assert.ok(ATTACK_FX[id], `sem efeito: ${id}`);
-    assert.ok(impactDelay(id) > 0);
+test("golpes: todo golpe próprio tem efeito visual com impacto", () => {
+  for (const name of TEACHER_NAMES) {
+    if (attacksOf(name) === ATTACKS) continue;
+    for (const { id } of attacksOf(name)) {
+      assert.ok(ATTACK_FX[id], `${name} sem efeito: ${id}`);
+      assert.ok(impactDelay(id) > 0);
+    }
   }
   assert.equal(impactDelay("chamada-oral"), null);
+});
+
+test("golpes: Murilo — Capturar tem 5 PP e, no último, vira o arremesso do filho", () => {
+  const capturar = attacksOf("Murilo").find((a) => a.id === "capturar");
+  assert.equal(capturar.pp, 5);
+  assert.equal(fxFor("capturar", 4), ATTACK_FX.capturar);
+  assert.equal(fxFor("capturar", 0), ATTACK_FX["capturar-filho"]);
+  assert.ok(impactDelay("capturar", 0) > impactDelay("capturar", 1));
+  // Golpe sem variante não muda no último PP.
+  assert.equal(fxFor("canetada", 0), ATTACK_FX.canetada);
+});
+
+test("animação: último PP troca a animação do golpe (lastPp)", () => {
+  const clips = { attacks: { capturar: "Capturar" }, lastPp: { capturar: "CapturarFilho" }, hit: "Dano", faint: "Desmaio" };
+  const throwBall = (ppLeft) => ({ kind: "attack", player: "p1", target: "p2", id: "capturar", damage: 30, missed: false, fainted: false, ppLeft });
+  assert.equal(reactionFor(throwBall(3), "p1", clips).clip, "Capturar");
+  assert.equal(reactionFor(throwBall(0), "p1", clips).clip, "CapturarFilho");
+  // O alvo recebe o atraso do efeito certo (o filho demora mais para chegar).
+  const withDelay = { ...clips, hitDelay: (id, d) => impactDelay(id, d.ppLeft) };
+  assert.equal(reactionFor(throwBall(0), "p2", withDelay).delay, impactDelay("capturar", 0));
 });
 
 test("golpes: o turno usa os golpes do professor que age", () => {

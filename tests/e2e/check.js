@@ -627,7 +627,7 @@ async function run() {
   out.rodinhaFaintClip = p2Model?.current ?? null; // Desmaio, ainda em campo
   out.foeStillOutDuringFaintAnim = pokemonsOf("p2");
   out.noChoiceWhileFoeFainted = !battle.canChoose("p1");
-  for (let i = 0; i < 130; i++) await frame(); // 70 + 130 quadros > FAINT_RECALL_DELAY (3000 ms)
+  for (let i = 0; i < 170; i++) await frame(); // 70 + 170 quadros > FAINT_RECALL_DELAY (3600 ms)
   out.foeReturning = p2Ball.hasAttribute("data-returning");
   out.foeRecalled = p2Ball.components["pokemon-release"].creature === null;
   for (let i = 0; i < 100; i++) await frame();
@@ -641,6 +641,30 @@ async function run() {
   // Outra bola do J2 (viva) pode entrar.
   await drop(p2Rack.balls[1], 0, -4);
   out.otherFoeCanSendOut = pokemonsOf("p2");
+  // Murilo (2ª bola do J2) em campo: modelo, Capturar e o easter egg do último PP.
+  const modelOf = (p) => document.querySelector(`.released-pokemon[data-player="${p}"]`)?.firstChild?.components["teacher-model"];
+  for (let i = 0; i < 100 && !modelOf("p2")?.mixer; i++) await new Promise((r) => setTimeout(r, 50));
+  for (let i = 0; i < 100 && Object.keys(vfx.templates).length < 2; i++) await new Promise((r) => setTimeout(r, 50));
+  await frame();
+  const murilo = modelOf("p2");
+  const muriloBox = murilo ? new THREE.Box3().setFromObject(murilo.model.object3D)
+    .applyMatrix4(new THREE.Matrix4().copy(murilo.el.object3D.matrixWorld).invert()) : null;
+  out.muriloName = murilo?.data.name ?? null;
+  out.muriloHeightM = muriloBox ? +(muriloBox.max.y - muriloBox.min.y).toFixed(2) : null;
+  out.muriloClips = Object.keys(murilo?.actions || {}).length;
+  out.vfxTemplatesLoaded = Object.keys(vfx.templates).length;
+  const muriloThrow = (ppLeft) => scene.emit("turnaction", { kind: "attack", player: "p2", target: "p1", id: "capturar", label: "Capturar", damage: 5, missed: false, fainted: false, ppLeft });
+  muriloThrow(3);
+  for (let i = 0; i < 40; i++) await frame(); // > lançamento (520 ms)
+  out.muriloCapturarClip = murilo?.current ?? null;
+  out.vfxPokeballFlying = vfx.jobs.some((j) => j.object && j.fx.model.includes("pokeball"));
+  for (let i = 0; i < 120; i++) await frame();
+  muriloThrow(0);
+  for (let i = 0; i < 64; i++) await frame(); // > lançamento do filho (940 ms)
+  out.muriloLastPpClip = murilo?.current ?? null;
+  out.vfxKidFlying = vfx.jobs.some((j) => j.object && j.fx.model.includes("murilo_filho"));
+  for (let i = 0; i < 140; i++) await frame();
+  out.vfxModelsCleaned = vfx.jobs.length === 0;
   scene.emit("gamereset"); await frame();
   out.cardHpAfterReset = hpText();
   out.noCardsAfterReset = hud.querySelectorAll(".hud-field-card").length === 0;

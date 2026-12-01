@@ -820,3 +820,46 @@ professores.
 ### Pendências
 - Conferir no Quest se 1,3 m fica bom de longe e de perto.
 
+## 2026-12-01 — Murilo: modelo, animações, golpes e easter egg
+
+### Mudanças
+- Modelo (`blender/scripts/murilo.py`, `murilo.blend` fora do git): chibi com
+  cabeça 1,45×, sorrisão (boca em "D" com dentes e língua), olhos fechados de
+  riso, óculos retangulares (frente preta, hastes vermelhas), cabelo grisalho
+  penteado de lado, corpo cheio com barriga, camiseta clara com estampa de
+  pokébola projetada no corpo, jeans, tênis, relógio; pokébola na mão direita;
+  filho de fantasia amarela (capuz com orelhas, rabo de raio) ao lado.
+- Rig (`murilo_rig.py`): braços por direção (sem IK — a pokébola fica em uma
+  mão), osso `Mouth` (abre a boca no grito/risada), `Ball` (some da mão no
+  arremesso), filho com esqueleto próprio sem pai (`Kid`, `KidHead`,
+  `KidArm.L/R`: não cai junto no desmaio). 8 animações: Parado, Capturar,
+  CapturarFilho, SenhoresESenhoritas, RisadaEnsurdecedora, PesoNaConsciencia,
+  Dano, Desmaio. `murilo.glb` (658 KB) + `murilo_filho.glb` (171 KB, só o
+  filho, para o projétil; `export_part.py`).
+- Golpes do Murilo em `config/teachers.js`: Capturar (60/65/5), Senhores e
+  Senhoritas (30/100/15), Risada Ensurdecedora (40/90/10), Peso na Consciencia
+  (50/80/8).
+- `config/teacher-models.js`: Murilo (altura 1,4 m, anchors `hand`/`mouth`,
+  `lastPp: { capturar: "CapturarFilho" }`). `reactionFor` aceita `lastPp` e o
+  `hitDelay` recebe o detail (atraso do efeito certo).
+- `config/vfx.js`: `fxFor(id, ppLeft)` (variante `lastPp`), `impactDelay(id,
+  ppLeft)`; novos tipos no `attack-vfx`: `model` (.glb voando girando em arco —
+  a pokébola do pacote de modelos e o filho), `shout` (anéis de som + palavras
+  voando) e `cloud` (nuvem preta com chuva e relâmpagos sobre o alvo).
+- HUD: nomes de golpe longos encolhem para caber numa linha.
+- `FAINT_RECALL_DELAY` 3000 → 3600 ms (impacto do filho ~1,7 s + Desmaio).
+
+### Decisões e motivos
+- **Easter egg pelo `ppLeft` do `TURN_ACTION`:** o anfitrião já manda o PP
+  restante e o convidado recalcula ao aplicar; os dois veem o filho voando sem
+  mensagem nova.
+- **Projéteis com modelo carregados uma vez e clonados:** sem espera de rede
+  no meio do golpe; tamanho normalizado pela maior medida do .glb.
+- **Filho exportado à parte antes do rig:** o projétil precisa só das peças do
+  filho, sem esqueleto.
+
+### Pendências
+- Testar no Quest: tamanho, leitura dos anéis e da nuvem a 7 m, desempenho
+  com os dois modelos em campo.
+- Fabi: modelo, golpes e efeitos.
+

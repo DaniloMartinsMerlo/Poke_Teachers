@@ -5,11 +5,17 @@
 // Chave = id do golpe (config/teachers.js → attacks). Golpe sem entrada
 // aqui não tem efeito (os golpes padrão, por enquanto).
 //
-//   origin    de onde sai: "pen" (ponta da caneta), "mustache" (bigode) ou
-//             "target" (aparece direto no alvo). Os pontos vêm dos nós do
-//             modelo (config/teacher-models.js → anchors).
+//   origin    de onde sai: um ponto do modelo do atacante ("pen", "mustache",
+//             "hand", "mouth": config/teacher-models.js → anchors) ou
+//             "target" (aparece direto no alvo).
 //   kind      "projectile" (bola que voa com rastro), "stream" (jato
-//             contínuo de fumaça) ou "mark" (marca no alvo).
+//             contínuo de fumaça), "mark" (marca no alvo), "model" (um .glb
+//             que voa girando em arco: `model`, `size` = maior medida em m,
+//             `spin` rad/s, `arc` m), "shout" (anéis de som saindo da boca:
+//             `color`, `words` opcional) ou "cloud" (nuvem com chuva sobre o
+//             alvo: `cloud`, `rain`).
+//   lastPp    (opcional) id de outro efeito usado quando o golpe gasta o
+//             último PP (fxFor).
 //   launchAt  ms depois do início do golpe (casado com a animação).
 //   travel    ms até chegar ao alvo (projectile/stream).
 //   duration  ms emitindo (stream).
@@ -40,6 +46,36 @@ export const ATTACK_FX = Object.freeze({
     origin: "target", kind: "mark", launchAt: 430,
     mark: "#e3201b", fire: ["#ff3b1f", "#ff9a1f"], smoke: "#3a3a3a", text: "REPROVADO",
   }),
+
+  // ---------------- Murilo ----------------
+  // Arremessa a pokébola (quadro 16): ela voa girando e "captura" com um clarão.
+  capturar: Object.freeze({
+    origin: "hand", kind: "model", launchAt: 520, travel: 650,
+    model: "assets/models/pokeball-pack-brynleabuilds/pokeball.glb", size: 0.22, spin: 14, arc: 0.6,
+    fire: ["#ffffff", "#ff3b30"], smoke: "#e8e8e8", lastPp: "capturar-filho",
+  }),
+  // Easter egg (último PP de Capturar): arremessa o filho (quadro 29), que chega
+  // dando choque amarelo.
+  "capturar-filho": Object.freeze({
+    origin: "hand", kind: "model", launchAt: 940, travel: 800,
+    model: "assets/models/professores/murilo_filho.glb", size: 0.6, spin: 9, arc: 0.9,
+    fire: ["#fff36b", "#ffc81e"], smoke: "#fff4b0",
+  }),
+  // Grito (quadros 12 a 38): anéis de som azuis (tipo água) da boca até o alvo.
+  "senhores-e-senhoritas": Object.freeze({
+    origin: "mouth", kind: "shout", launchAt: 400, travel: 600, duration: 850,
+    color: "#8fd3ff", fire: ["#ffffff", "#8fd3ff"], smoke: "#d8f0ff",
+  }),
+  // Gargalhada (quadros 11 a 41): anéis amarelos e "HA" voando até o alvo.
+  "risada-ensurdecedora": Object.freeze({
+    origin: "mouth", kind: "shout", launchAt: 330, travel: 650, duration: 1000,
+    color: "#ffe066", words: "HA", fire: ["#ffffff", "#ffe066"], smoke: "#fff3c4",
+  }),
+  // Aponta para o adversário (quadro 12): nuvem preta em cima dele, com chuva.
+  "peso-na-consciencia": Object.freeze({
+    origin: "target", kind: "cloud", launchAt: 400, travel: 350, duration: 1700,
+    cloud: "#2a2a33", rain: "#5aa9ff", fire: ["#ffffff", "#5aa9ff"], smoke: "#2a2a33",
+  }),
 });
 
 // Limite de partículas vivas (Quest): acima disso, as novas são ignoradas.
@@ -55,9 +91,21 @@ export const MISS_OFFSET = 0.8;
 // Duração (ms) da marca "REPROVADO".
 export const MARK_DURATION = 1100;
 
-/** ms entre o início do golpe e o impacto no alvo (null se não houver efeito). */
-export function impactDelay(attackId) {
+/**
+ * Efeito do golpe `attackId`, considerando a variante de último PP
+ * (`ppLeft` = PP que sobrou depois de usar). null se não houver efeito.
+ */
+export function fxFor(attackId, ppLeft = null) {
   const fx = ATTACK_FX[attackId];
+  if (fx?.lastPp && ppLeft === 0) {
+    return ATTACK_FX[fx.lastPp] || fx;
+  }
+  return fx || null;
+}
+
+/** ms entre o início do golpe e o impacto no alvo (null se não houver efeito). */
+export function impactDelay(attackId, ppLeft = null) {
+  const fx = fxFor(attackId, ppLeft);
   if (!fx) {
     return null;
   }

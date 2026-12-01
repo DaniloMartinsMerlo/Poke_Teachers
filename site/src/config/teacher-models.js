@@ -7,7 +7,8 @@
 // modelo aqui continua com a criatura genérica (components/scene/
 // generic-pokemon.js).
 //
-// `height` (opcional) é a altura em campo; sem ela, POKEMON_SIZE.
+// `height` (opcional) é a altura em campo; sem ela, POKEMON_SIZE. `lastPp`
+// (opcional) troca a animação do golpe quando ele é usado no último PP.
 // Cada modelo tem as animações "Parado" (loop), "Dano" e "Desmaio" (termina
 // deitado) e uma animação por golpe. `attacks` liga o id do golpe do jogo
 // (config/teachers.js → attacks, ou ATTACKS padrão) à animação do modelo.
@@ -45,6 +46,21 @@ export const TEACHER_MODELS = Object.freeze({
     }),
     // Nó "Caneta" do Blender: origem na ponta da caneta. "Mustache": osso do bigode.
     anchors: Object.freeze({ pen: "Caneta", mustache: "Mustache" }),
+  }),
+  Murilo: Object.freeze({
+    file: "murilo.glb",
+    // Um pouco maior que o Rodinha (ele é mais alto).
+    height: 1.4,
+    attacks: Object.freeze({
+      capturar: "Capturar",
+      "senhores-e-senhoritas": "SenhoresESenhoritas",
+      "risada-ensurdecedora": "RisadaEnsurdecedora",
+      "peso-na-consciencia": "PesoNaConsciencia",
+    }),
+    // No último PP do golpe, toca esta animação no lugar (easter egg: arremessa o filho).
+    lastPp: Object.freeze({ capturar: "CapturarFilho" }),
+    // "Ball": osso da pokébola na mão direita. "Mouth": osso da boca.
+    anchors: Object.freeze({ hand: "Ball", mouth: "Mouth" }),
   }),
 });
 

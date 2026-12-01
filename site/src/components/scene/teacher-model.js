@@ -82,10 +82,11 @@ AFRAME.registerComponent("teacher-model", {
     const config = teacherModel(this.data.name);
     const reaction = reactionFor(detail, this.data.player, {
       attacks: config?.attacks,
+      lastPp: config?.lastPp,
       hit: MODEL_CLIPS.hit,
       faint: MODEL_CLIPS.faint,
       // Com efeito visual, reage quando ele chega; senão, no tempo padrão.
-      hitDelay: (id) => impactDelay(id) ?? HIT_REACTION_DELAY,
+      hitDelay: (id, action) => impactDelay(id, action.ppLeft) ?? HIT_REACTION_DELAY,
     });
     if (!reaction) {
       return;

@@ -430,7 +430,8 @@ AFRAME.registerComponent("battle-hud", {
     const detail = optionDetail(option, this.estimateDamage(option), this.ppLeft(option));
     const label = createEntity("a-text", {
       value: option.label, align: "center", color: HUD_COLORS.text,
-      "wrap-count": 18, width: HUD_BUTTON.width,
+      // Nomes longos ("Senhores e Senhoritas") encolhem para caber numa linha.
+      "wrap-count": Math.max(18, option.label.length + 1), width: HUD_BUTTON.width,
       position: vec3(x, y + (detail ? HUD_DETAIL.labelLift : 0), 0.002),
     });
     const detailText = detail ? this.buildDetail(option, detail, x, y) : null;

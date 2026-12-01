@@ -1,6 +1,7 @@
 import { EVENTS } from "../../config/constants.js";
 import {
   ATTACK_FX,
+  fxFor,
   FX_AIM_RATIO,
   MARK_DURATION,
   MAX_PARTICLES,
@@ -12,9 +13,11 @@ import { createEntity, vec3 } from "../../utils/entity.js";
 import { frameSeconds } from "../../utils/time.js";
 
 // Efeitos visuais dos golpes (config/vfx.js): ao receber TURN_ACTION de um
-// golpe com efeito, sai fogo/fumaça do ponto do modelo do atacante (ponta da
-// caneta, bigode) até o PokeProf alvo; golpe que erra passa ao lado. Roda nos
-// dois aparelhos da partida online, porque os dois recebem TURN_ACTION.
+// golpe com efeito, sai fogo/fumaça/som do ponto do modelo do atacante (ponta
+// da caneta, bigode, mão, boca) até o PokeProf alvo; golpe que erra passa ao
+// lado. Roda nos dois aparelhos da partida online, porque os dois recebem
+// TURN_ACTION. Modelos que voam (pokébola, filho do Murilo) são carregados uma
+// vez, escondidos, e clonados a cada arremesso.
 //
 // Partículas em dois THREE.Points (um aditivo para fogo/brasas, um normal
 // para fumaça), com tamanho, cor e transparência por partícula num shader
@@ -166,14 +169,36 @@ AFRAME.registerComponent("attack-vfx", {
     this.tmp = new THREE.Vector3();
     this.size = new THREE.Vector2();
     this.cameraPos = new THREE.Vector3();
+    this.templates = {};
+    this.preloadModels();
+    this.ringGeometry = new THREE.RingGeometry(0.13, 0.21, 40);
     this.onTurnAction = (event) => this.start(event.detail);
     this.onGameReset = () => this.clear();
     this.el.sceneEl.addEventListener(EVENTS.TURN_ACTION, this.onTurnAction);
     this.el.sceneEl.addEventListener(EVENTS.GAME_RESET, this.onGameReset);
   },
 
+  // Carrega (escondidos) os .glb dos efeitos "model"; ficam como moldes.
+  preloadModels() {
+    const sources = new Set(Object.values(ATTACK_FX).filter((fx) => fx.model).map((fx) => fx.model));
+    sources.forEach((src) => {
+      const holder = createEntity("a-entity", { class: "vfx-template", visible: false });
+      holder.addEventListener("model-loaded", (event) => {
+        const mesh = event.detail.model;
+        mesh.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(mesh)
+          .applyMatrix4(new THREE.Matrix4().copy(mesh.matrixWorld).invert());
+        const dims = box.getSize(new THREE.Vector3());
+        this.templates[src] = { mesh, center: box.getCenter(new THREE.Vector3()), maxDim: Math.max(dims.x, dims.y, dims.z) };
+      }, { once: true });
+      holder.setAttribute("gltf-model", src);
+      this.el.appendChild(holder);
+    });
+  },
+
   start(detail) {
-    const fx = detail?.kind === ACTION_KINDS.ATTACK ? ATTACK_FX[detail.id] : null;
+    // Variante de último PP (ex.: o filho do Murilo no lugar da pokébola).
+    const fx = detail?.kind === ACTION_KINDS.ATTACK ? fxFor(detail.id, detail.ppLeft) : null;
     if (fx) {
       this.jobs.push({ fx, detail, t: 0, launched: false, impacted: false });
     }
@@ -191,6 +216,17 @@ AFRAME.registerComponent("attack-vfx", {
     }
     creature.object3D.getWorldPosition(out);
     out.y += creatureHeight(creature) * FX_AIM_RATIO;
+    return true;
+  },
+
+  /** Topo (cabeça) do PokeProf do jogador `player`, em `out`. */
+  topOf(player, out) {
+    const creature = this.creatureOf(player);
+    if (!creature) {
+      return false;
+    }
+    creature.object3D.getWorldPosition(out);
+    out.y += creatureHeight(creature);
     return true;
   },
 
@@ -360,6 +396,181 @@ AFRAME.registerComponent("attack-vfx", {
     return false;
   },
 
+  // Um .glb (pokébola, filho) voa girando em arco até o alvo.
+  runModel(job, dt) {
+    const { fx, detail } = job;
+    if (!job.launched) {
+      const from = new THREE.Vector3();
+      const aim = new THREE.Vector3();
+      if (!this.originOf(detail.player, fx.origin, from) || !this.aimOf(detail.target, aim)) {
+        return true;
+      }
+      job.from = from;
+      job.to = this.destination(job, from, aim);
+      job.launched = true;
+      const template = this.templates[fx.model];
+      if (template) {
+        const inner = template.mesh.clone(true);
+        inner.position.copy(template.center).multiplyScalar(-1);
+        job.object = new THREE.Group();
+        job.object.add(inner);
+        job.object.scale.setScalar(fx.size / template.maxDim);
+        job.object.position.copy(from);
+        job.object.lookAt(job.to.x, from.y, job.to.z);
+        this.el.sceneEl.object3D.add(job.object);
+      }
+    }
+    const k = Math.min(1, (job.t - fx.launchAt) / fx.travel);
+    const p = this.tmp.lerpVectors(job.from, job.to, k);
+    p.y += Math.sin(Math.PI * k) * fx.arc;
+    if (job.object) {
+      job.object.position.copy(p);
+      job.object.rotateX(fx.spin * dt);
+    }
+    if (Math.random() < 0.7) {
+      this.fire.spawn({
+        at: p, vel: [rand(-0.2, 0.2), rand(-0.1, 0.3), rand(-0.2, 0.2)], life: rand(250, 400),
+        size: [0.08, 0.01], color: [fx.fire[0], fx.fire[1]], alpha: [0.9, 0], drag: 1,
+      });
+    }
+    if (k >= 1) {
+      if (job.object) {
+        this.el.sceneEl.object3D.remove(job.object);
+        job.object = null;
+      }
+      this.burst(job.to, fx, detail.missed ? { fire: 8, smoke: 6, speed: 0.8, scale: 0.6 } : { fire: 45, smoke: 14, speed: 2.8 });
+      return true;
+    }
+    return false;
+  },
+
+  // Grito/gargalhada: anéis de som saem da boca a cada ~110 ms e vão até o
+  // alvo crescendo e sumindo; com `words`, a palavra também voa.
+  runShout(job, dt) {
+    const { fx, detail } = job;
+    job.rings = job.rings || [];
+    const aim = new THREE.Vector3();
+    if (!this.aimOf(detail.target, aim)) {
+      this.clearJob(job);
+      return true;
+    }
+    const since = job.t - fx.launchAt;
+    if (since <= fx.duration && since >= (job.nextRing || 0)) {
+      job.nextRing = (job.nextRing || 0) + 110;
+      const from = new THREE.Vector3();
+      if (this.originOf(detail.player, fx.origin, from)) {
+        const to = this.destination(job, from, aim);
+        const material = new THREE.MeshBasicMaterial({
+          color: fx.color, transparent: true, opacity: 0.9, side: THREE.DoubleSide,
+          depthWrite: false, blending: THREE.AdditiveBlending,
+        });
+        const mesh = new THREE.Mesh(this.ringGeometry, material);
+        mesh.position.copy(from);
+        mesh.lookAt(to);
+        this.el.sceneEl.object3D.add(mesh);
+        const ring = { mesh, from, to, age: 0 };
+        if (fx.words && job.rings.length % 3 === 0) {
+          ring.text = createEntity("a-text", {
+            // wrap-count baixo = letras grandes (~0,2 m), legíveis do outro lado do campo
+            value: fx.words, align: "center", color: fx.color, width: 1.2, "wrap-count": 6,
+            position: vec3(from.x, from.y, from.z),
+          });
+          this.el.sceneEl.appendChild(ring.text);
+        }
+        job.rings.push(ring);
+      }
+    }
+    const camera = this.el.sceneEl.camera;
+    camera.getWorldPosition(this.cameraPos);
+    job.rings = job.rings.filter((ring) => {
+      ring.age += dt * 1000;
+      const k = Math.min(1, ring.age / fx.travel);
+      ring.mesh.position.lerpVectors(ring.from, ring.to, k);
+      ring.mesh.scale.setScalar(0.5 + 1.8 * k);
+      ring.mesh.material.opacity = 0.9 * (k < 0.6 ? 1 : (1 - k) / 0.4);
+      if (ring.text) {
+        ring.text.object3D.position.copy(ring.mesh.position).y += 0.15;
+        ring.text.object3D.lookAt(this.cameraPos);
+      }
+      if (k >= 1) {
+        this.removeRing(ring);
+        return false;
+      }
+      return true;
+    });
+    if (!job.impacted && since >= fx.travel) {
+      job.impacted = true;
+      if (!detail.missed) {
+        this.burst(aim, fx, { fire: 18, smoke: 6, speed: 1.6, scale: 0.8 });
+      }
+    }
+    return since >= fx.duration + fx.travel && job.rings.length === 0;
+  },
+
+  // Nuvem preta sobre o alvo, com chuva (e um relâmpago de vez em quando).
+  runCloud(job, dt) {
+    const { fx, detail } = job;
+    if (!job.launched) {
+      job.launched = true;
+      job.center = new THREE.Vector3();
+      if (!this.topOf(detail.target, job.center)) {
+        return true;
+      }
+      job.center.y += 0.35;
+      if (detail.missed) {
+        job.center.x += MISS_OFFSET;
+      }
+    }
+    const since = job.t - fx.launchAt;
+    if (since <= fx.duration) {
+      const c = job.center;
+      for (let i = 0; i < 3; i++) {
+        const p = new THREE.Vector3(c.x + rand(-0.35, 0.35), c.y + rand(-0.06, 0.1), c.z + rand(-0.25, 0.25));
+        this.smoke.spawn({
+          at: p, vel: [rand(-0.05, 0.05), rand(-0.02, 0.04), rand(-0.05, 0.05)], life: rand(500, 800),
+          size: [0.3, 0.5], color: [fx.cloud, fx.cloud], alpha: [0.9, 0],
+        });
+      }
+      const drops = Math.max(1, Math.round(90 * dt));
+      for (let i = 0; i < drops; i++) {
+        const p = new THREE.Vector3(c.x + rand(-0.3, 0.3), c.y - 0.08, c.z + rand(-0.22, 0.22));
+        this.smoke.spawn({
+          at: p, vel: [0, -3.2, 0], life: fx.travel * rand(1, 1.3), size: [0.04, 0.03],
+          color: [fx.rain, fx.rain], alpha: [0.95, 0.5],
+        });
+      }
+      if (Math.random() < 0.03) {
+        this.burst(c, fx, { fire: 10, smoke: 0, speed: 1.2, scale: 0.7 });
+      }
+    }
+    if (!job.impacted && since >= fx.travel) {
+      job.impacted = true;
+      if (!detail.missed) {
+        const head = new THREE.Vector3();
+        if (this.topOf(detail.target, head)) {
+          this.burst(head, fx, { fire: 12, smoke: 0, speed: 1, scale: 0.6 });
+        }
+      }
+    }
+    return since >= fx.duration;
+  },
+
+  removeRing(ring) {
+    this.el.sceneEl.object3D.remove(ring.mesh);
+    ring.mesh.material.dispose();
+    ring.text?.remove();
+  },
+
+  clearJob(job) {
+    job.text?.remove();
+    (job.rings || []).forEach((ring) => this.removeRing(ring));
+    job.rings = [];
+    if (job.object) {
+      this.el.sceneEl.object3D.remove(job.object);
+      job.object = null;
+    }
+  },
+
   // ---------------- laço ----------------
 
   tick(time, delta) {
@@ -370,9 +581,11 @@ AFRAME.registerComponent("attack-vfx", {
         if (job.t < job.fx.launchAt) {
           return true;
         }
-        const done = job.fx.kind === "projectile" ? this.runProjectile(job, dt)
-          : job.fx.kind === "stream" ? this.runStream(job, dt)
-            : this.runMark(job);
+        const run = {
+          projectile: this.runProjectile, stream: this.runStream, mark: this.runMark,
+          model: this.runModel, shout: this.runShout, cloud: this.runCloud,
+        }[job.fx.kind];
+        const done = run ? run.call(this, job, dt) : true;
         return !done;
       });
     }
@@ -401,7 +614,7 @@ AFRAME.registerComponent("attack-vfx", {
   },
 
   clear() {
-    this.jobs.forEach((job) => job.text?.remove());
+    this.jobs.forEach((job) => this.clearJob(job));
     this.jobs = [];
     this.fire.clear();
     this.smoke.clear();
@@ -416,5 +629,6 @@ AFRAME.registerComponent("attack-vfx", {
       pool.points.geometry.dispose();
       pool.material.dispose();
     });
+    this.ringGeometry.dispose();
   },
 });

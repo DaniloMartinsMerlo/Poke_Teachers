@@ -367,11 +367,32 @@ apagado.
   relação a ele: os balões ficariam dentro da cabeça e os golpes acertariam
   as pernas se continuassem com alturas fixas.
 
+### 01/12 — Murilo, o segundo professor em 3D
+
+**Decisões:**
+
+- Modelei o Murilo destacando o que mais o identifica: o sorriso largo com os
+  olhos fechados de riso e o porte grande. Ele carrega uma pokébola e tem ao
+  lado o filho com uma fantasia amarela, como o professor sugeriu.
+- Os golpes dele refletem a personalidade em vez do tipo: Capturar (arremessa
+  a pokébola), Senhores e Senhoritas (um grito), Risada Ensurdecedora e Peso
+  na Consciência (uma nuvem preta com chuva em cima do adversário).
+- Easter egg validado com o professor: o Capturar tem só 5 usos e, no último,
+  ele arremessa o filho em vez da pokébola.
+- Ele ficou com 1,4 m em campo, um pouco maior que o Rodinha, porque é mais
+  alto na vida real.
+
+**O que aprendi:**
+
+- Planejar o personagem já pensando nas animações facilitou tudo depois:
+  deixei o filho e a pokébola como peças separadas, então foi simples fazê-los
+  sumir da mão no arremesso e voar até o adversário.
+
 ## Próximos passos
 
 1. Aplicar a rodada de testes de aceitação no Quest 3 com alunos e coletar as
    respostas do questionário (imersão, conforto e compreensão dos turnos).
-2. Testar o Rodinha, os golpes e os efeitos no Quest 3; depois modelar Fabi
-   e Murilo no mesmo estilo, com golpes e efeitos próprios.
+2. Testar Rodinha e Murilo (golpes, efeitos e o easter egg) no Quest 3;
+   depois modelar a Fabi no mesmo estilo, com golpes e efeitos próprios.
 3. Implementar o plano B de conexão (servidor TURN ou canal via HTTPS) para
    partidas J1 x J2 em redes que bloqueiam P2P direto.

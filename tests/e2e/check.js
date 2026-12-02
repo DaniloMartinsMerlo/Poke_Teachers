@@ -103,7 +103,7 @@ async function run() {
   hostP1Ball.components["pokemon-release"].releaseAt({ x: 0, y: 0.088, z: 4 });
   hostP2Ball.components["pokemon-release"].releaseAt({ x: 0, y: 0.088, z: -4 });
   await settle();
-  scene.systems.battle.choose("p1", { kind: "attack", id: "chamada-oral" });
+  scene.systems.battle.choose("p1", { kind: "attack", id: "sayonaralho" }); // J1 = Fabi
   hostT.emit("message", { v: 1, type: "choose", kind: "attack", id: "bigodada" });
   await frame();
   out.hostSentTurnStartedWhenGuestChoseSecond = hostT.sent.some((m) => m.type === "turnStarted");
@@ -474,9 +474,9 @@ async function run() {
   out.secondBallBackInSlotM = +p1Rack.balls[1].object3D.position.distanceTo(p1Rack.slots[1]).toFixed(3);
   await drop(p2Rack.balls[0], 0, -4);
   out.p2Released = pokemonsOf("p2");
-  // Rodinha usa o modelo 3D animado (config/teacher-models.js); os demais, a criatura genérica.
+  // Rodinha (J2) com o modelo 3D animado (config/teacher-models.js).
   const rodinhaModel = () => [...document.querySelectorAll(".released-pokemon")]
-    .map((c) => c.firstChild?.components["teacher-model"]).find(Boolean);
+    .map((c) => c.firstChild?.components["teacher-model"]).find((m) => m?.data.name === "Rodinha");
   for (let i = 0; i < 100 && !rodinhaModel()?.mixer; i++) await new Promise((r) => setTimeout(r, 50));
   await frame();
   const rodinhaPlayer = rodinhaModel()?.data.player ?? null;
@@ -523,7 +523,7 @@ async function run() {
   scene.addEventListener("turnaction", (e) => actions.push(e.detail));
   await press("attack");
   out.attackDetails = [...hud.querySelectorAll(".hud-option-detail")].map((t) => t.getAttribute("value"));
-  await press("prova-surpresa");
+  await press("cachorrada"); // J1 = Fabi (golpes próprios)
   out.turnWaitingStatus = status();
   out.turnAttackLocked = buttonLocked("attack");
   out.turnSwitchFreeWhileWaiting = buttonLocked("switch");
@@ -554,11 +554,35 @@ async function run() {
   out.vfxReprovarParticles = vfx.fire.count;
   for (let i = 0; i < 120; i++) await frame();
   out.vfxReprovarGone = !markText() && vfx.fire.count + vfx.smoke.count === 0;
+  // Fabi (J1): modelo, cachorro correndo na Cachorrada, raio verde e espiral do TDA.
+  const fabi = document.querySelector('.released-pokemon[data-player="p1"]')?.firstChild?.components["teacher-model"];
+  for (let i = 0; i < 100 && !fabi?.mixer; i++) await new Promise((r) => setTimeout(r, 50));
+  const fxTemplates = vfx.el.querySelectorAll(".vfx-template").length;
+  for (let i = 0; i < 100 && Object.keys(vfx.templates).length < fxTemplates; i++) await new Promise((r) => setTimeout(r, 50));
+  const fabiBox = fabi ? new THREE.Box3().setFromObject(fabi.model.object3D)
+    .applyMatrix4(new THREE.Matrix4().copy(fabi.el.object3D.matrixWorld).invert()) : null;
+  out.fabiHeightM = fabiBox ? +(fabiBox.max.y - fabiBox.min.y).toFixed(2) : null;
+  out.fabiClips = Object.keys(fabi?.actions || {}).length;
+  const fabiAttack = (id) => scene.emit("turnaction", { kind: "attack", player: "p1", target: "p2", id, label: id, damage: 1, missed: false, fainted: false, ppLeft: 3 });
+  fabiAttack("cachorrada");
+  for (let i = 0; i < 40; i++) await frame(); // > lançamento (430 ms)
+  out.fabiCachorradaClip = fabi?.current ?? null;
+  out.vfxDogRunning = vfx.jobs.some((j) => j.object && j.fx.model.includes("fabi_cao"));
+  for (let i = 0; i < 120; i++) await frame();
+  fabiAttack("raio-verde");
+  for (let i = 0; i < 30; i++) await frame(); // raio aceso
+  out.vfxBoltParticles = vfx.fire.count;
+  for (let i = 0; i < 80; i++) await frame();
+  fabiAttack("tda");
+  for (let i = 0; i < 60; i++) await frame(); // espiral saindo
+  out.vfxSpiralHeads = vfx.jobs.find((j) => j.fx.kind === "spiral")?.heads?.length ?? 0;
+  for (let i = 0; i < 140; i++) await frame();
+  out.vfxFabiCleaned = vfx.jobs.length === 0;
   out.rodinhaWasHit = actions.some((a) => a.target === rodinhaPlayer && !a.missed);
   out.logLines = [...hud.querySelectorAll(".hud-log-line")].map((t) => t.getAttribute("value")).filter(Boolean);
   out.logRightOfPanel = hud.querySelector(".hud-log").object3D.position.x > 0.2;
   out.cardHpAfterAttack = hpText();
-  out.ppAfterFirstTurn = battle.ppLeft("p1", "prova-surpresa");
+  out.ppAfterFirstTurn = battle.ppLeft("p1", "cachorrada");
   out.firstTurnMissed = actions.filter((a) => a.missed).map((a) => a.player);
   out.opponentCardHpAfterAttack = opponentCard()?.querySelector(".hp-text").getAttribute("value");
   out.hpBarScale = +p2Card.hpBar.object3D.scale.x.toFixed(2);
@@ -644,7 +668,8 @@ async function run() {
   // Murilo (2ª bola do J2) em campo: modelo, Capturar e o easter egg do último PP.
   const modelOf = (p) => document.querySelector(`.released-pokemon[data-player="${p}"]`)?.firstChild?.components["teacher-model"];
   for (let i = 0; i < 100 && !modelOf("p2")?.mixer; i++) await new Promise((r) => setTimeout(r, 50));
-  for (let i = 0; i < 100 && Object.keys(vfx.templates).length < 2; i++) await new Promise((r) => setTimeout(r, 50));
+  const templateCount = vfx.el.querySelectorAll(".vfx-template").length; // todos os moldes de projétil
+  for (let i = 0; i < 100 && Object.keys(vfx.templates).length < templateCount; i++) await new Promise((r) => setTimeout(r, 50));
   await frame();
   const murilo = modelOf("p2");
   const muriloBox = murilo ? new THREE.Box3().setFromObject(murilo.model.object3D)
@@ -668,7 +693,7 @@ async function run() {
   scene.emit("gamereset"); await frame();
   out.cardHpAfterReset = hpText();
   out.noCardsAfterReset = hud.querySelectorAll(".hud-field-card").length === 0;
-  out.ppRestoredAfterReset = p1Ball.components.pokeprof.prof.ppLeft({ id: "prova-surpresa", pp: 10 }) === 10;
+  out.ppRestoredAfterReset = p1Ball.components.pokeprof.prof.ppLeft({ id: "cachorrada", pp: 10 }) === 10;
 
   // Fora da arena: bola na arquibancada ou além do fundo não abre e volta
   // para o suporte.

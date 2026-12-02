@@ -812,9 +812,9 @@ import { ATTACK_FX, fxFor, impactDelay } from "../site/src/config/vfx.js";
 import { performAction as performTurnAction, movesOf } from "../site/src/domain/turn.js";
 import { Pokeprof as Prof } from "../site/src/domain/pokeprof.js";
 
-test("golpes: Rodinha tem os golpes próprios; quem não tem lista usa os padrão", () => {
+test("golpes: cada professor tem os golpes próprios; quem não tem lista usa os padrão", () => {
   assert.deepEqual(attacksOf("Rodinha").map((a) => a.label), ["Canetada", "Bigodada", "Fumaca Neles", "Reprovar"]);
-  assert.equal(attacksOf("Fabi"), ATTACKS);
+  assert.deepEqual(attacksOf("Fabi").map((a) => a.label), ["Cachorrada", "Sayonaralho", "Raio Verde Lesbico", "TDA"]);
   assert.equal(attacksOf("Ninguem"), ATTACKS);
 });
 

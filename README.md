@@ -219,9 +219,9 @@ O `npm test` também roda no GitHub Actions antes de cada deploy. Se falhar, o s
 
 Os modelos são feitos no Blender e exportados como `.glb` em `site/assets/models/professores/`. Os arquivos de trabalho (`.blend`, scripts e renders) ficam na pasta `blender/`, que não vai para o repositório: só o `.glb` exportado sobe.
 
-No jogo, professor com modelo configurado em [site/src/config/teacher-models.js](site/src/config/teacher-models.js) aparece com o modelo animado no lugar da criatura genérica: fica no "Parado", toca a animação do golpe ao atacar, "Dano" quando é atingido e "Desmaio" quando a vida zera. O mesmo arquivo liga cada golpe do jogo a uma animação do modelo. Hoje Rodinha e Murilo têm modelo; a Fabi usa a criatura genérica.
+No jogo, professor com modelo configurado em [site/src/config/teacher-models.js](site/src/config/teacher-models.js) aparece com o modelo animado no lugar da criatura genérica: fica no "Parado", toca a animação do golpe ao atacar, "Dano" quando é atingido e "Desmaio" quando a vida zera. O mesmo arquivo liga cada golpe do jogo a uma animação do modelo. Os três professores (Rodinha, Murilo e Fabi) já têm modelo; a criatura genérica continua como reserva para quem não tiver.
 
-Para ver um modelo e testar as animações fora do jogo, abra **https://localhost:8443/model-test.html?prof=rodinha** (funciona também no navegador do Quest). Os botões, ou as teclas 1 a 9, tocam cada animação. "Parado" fica em loop, os golpes voltam para ele ao terminar e o "Desmaio" fica no chão. Para começar direto por uma animação, use `&clip=Canetada`. Para o Murilo, `?prof=murilo`.
+Para ver um modelo e testar as animações fora do jogo, abra **https://localhost:8443/model-test.html?prof=rodinha** (funciona também no navegador do Quest). Os botões, ou as teclas 1 a 9, tocam cada animação. "Parado" fica em loop, os golpes voltam para ele ao terminar e o "Desmaio" fica no chão. Para começar direto por uma animação, use `&clip=Canetada`. Para os outros, `?prof=murilo` ou `?prof=fabi`.
 
 ### Balanceamento dos professores
 

@@ -49,8 +49,16 @@ export const TYPE_BEATS = Object.freeze({
 });
 
 export const TEACHERS = Object.freeze({
-  // Grama. Equilibrada.
-  Fabi: Object.freeze({ image: "Fabi.png", type: "grama", hp: 100, attack: 55, defense: 45, speed: 60 }),
+  // Grama. Equilibrada. Calma e sorridente, com o cachorrinho do lado.
+  Fabi: Object.freeze({
+    image: "Fabi.png", type: "grama", hp: 100, attack: 55, defense: 45, speed: 60,
+    attacks: Object.freeze([
+      { id: "cachorrada", label: "Cachorrada", power: 40, accuracy: 90, pp: 10 },
+      { id: "sayonaralho", label: "Sayonaralho", power: 30, accuracy: 100, pp: 15 },
+      { id: "raio-verde", label: "Raio Verde Lesbico", power: 60, accuracy: 65, pp: 5 },
+      { id: "tda", label: "TDA", power: 50, accuracy: 80, pp: 8 },
+    ].map(Object.freeze)),
+  }),
   // Agua. Tanque: muita vida e defesa, lento. Sempre sorrindo, com o filho
   // (fantasia amarela) do lado. Capturar tem 5 PP: no último, ele arremessa o
   // filho em vez da pokébola (config/vfx.js → lastPp).

@@ -13,7 +13,10 @@
 //             que voa girando em arco: `model`, `size` = maior medida em m,
 //             `spin` rad/s, `arc` m), "shout" (anéis de som saindo da boca:
 //             `color`, `words` opcional) ou "cloud" (nuvem com chuva sobre o
-//             alvo: `cloud`, `rain`).
+//             alvo: `cloud`, `rain`), "run" (um .glb que corre pelo chão aos
+//             pulinhos até o alvo: `model`, `size`, `hop` m, `hops`), "bolt"
+//             (raio tremeluzente: `core`, `color`) ou "spiral" (três fios
+//             girando em espiral até o alvo: `colors`, `turns`, `radius`).
 //   lastPp    (opcional) id de outro efeito usado quando o golpe gasta o
 //             último PP (fxFor).
 //   launchAt  ms depois do início do golpe (casado com a animação).
@@ -75,6 +78,31 @@ export const ATTACK_FX = Object.freeze({
   "peso-na-consciencia": Object.freeze({
     origin: "target", kind: "cloud", launchAt: 400, travel: 350, duration: 1700,
     cloud: "#2a2a33", rain: "#5aa9ff", fire: ["#ffffff", "#5aa9ff"], smoke: "#2a2a33",
+  }),
+
+  // ---------------- Fabi ----------------
+  // O cachorro dispara (quadro 13) e corre aos pulinhos até o adversário: mordida + poeira.
+  cachorrada: Object.freeze({
+    origin: "dog", kind: "run", launchAt: 430, travel: 950,
+    model: "assets/models/professores/fabi_cao.glb", size: 0.4, hop: 0.07, hops: 7,
+    fire: ["#ffffff", "#d9a066"], smoke: "#c9b49a",
+  }),
+  // O sushi sai da mão dela (quadro 18) girando em arco.
+  sayonaralho: Object.freeze({
+    origin: "hand", kind: "model", launchAt: 600, travel: 650,
+    model: "assets/models/professores/fabi_sushi.glb", size: 0.2, spin: 12, arc: 0.5,
+    fire: ["#ffffff", "#f58a55"], smoke: "#f4efe6",
+  }),
+  // Mãos juntas à frente (quadros 8 a 34): raio verde tremeluzente (tipo grama).
+  "raio-verde": Object.freeze({
+    origin: "hand", kind: "bolt", launchAt: 300, travel: 120, duration: 850,
+    core: "#eaffdc", color: "#5cff4d", fire: ["#eaffdc", "#5cff4d"], smoke: "#2e6b2a",
+  }),
+  // Depois da voltinha (quadro 23): espiral roxa de três fios até o alvo.
+  tda: Object.freeze({
+    origin: "hand", kind: "spiral", launchAt: 760, travel: 700, duration: 450,
+    colors: ["#c06bff", "#ff5ce6"], turns: 3.5, radius: 0.16,
+    fire: ["#f3d9ff", "#c06bff"], smoke: "#4a1f6b",
   }),
 });
 

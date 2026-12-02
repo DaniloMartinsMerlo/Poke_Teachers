@@ -1,6 +1,6 @@
 # Status Report — Poke Teachers VR
 
-Danilo · atualizado em 01/12/2026
+Danilo · atualizado em 02/12/2026
 
 ## Sobre o projeto
 
@@ -388,11 +388,30 @@ apagado.
   deixei o filho e a pokébola como peças separadas, então foi simples fazê-los
   sumir da mão no arremesso e voar até o adversário.
 
+### 02/12 — Fabi completa o trio de professores em 3D
+
+**Decisões:**
+
+- Modelei a Fabi destacando o sorriso tranquilo, o cabelo longo e liso, os
+  óculos dourados e o piercing no septo, com os bracinhos abertos como na foto
+  e o cachorrinho dela ao lado.
+- Os golpes dela também refletem a personalidade: Cachorrada (o cachorro corre
+  até o adversário), Sayonaralho (arremessa um sushi), Raio Verde (um raio,
+  ela é do tipo planta) e TDA (uma espiral roxa).
+- Com ela, os três professores do jogo têm modelo, animações, golpes e efeitos
+  próprios.
+
+**O que aprendi:**
+
+- O retorno do professor de perto foi essencial: detalhes que eu achava
+  aceitáveis (o cabelo parecendo capuz, o piercing virado, o salto) só ficaram
+  bons depois de comparar com fotos de referência que ele mandou.
+
 ## Próximos passos
 
 1. Aplicar a rodada de testes de aceitação no Quest 3 com alunos e coletar as
    respostas do questionário (imersão, conforto e compreensão dos turnos).
-2. Testar Rodinha e Murilo (golpes, efeitos e o easter egg) no Quest 3;
-   depois modelar a Fabi no mesmo estilo, com golpes e efeitos próprios.
+2. Testar os três professores (golpes, efeitos e o easter egg do Murilo) no
+   Quest 3, principalmente o desempenho com dois modelos em campo.
 3. Implementar o plano B de conexão (servidor TURN ou canal via HTTPS) para
    partidas J1 x J2 em redes que bloqueiam P2P direto.

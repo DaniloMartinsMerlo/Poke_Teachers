@@ -863,3 +863,61 @@ professores.
   com os dois modelos em campo.
 - Fabi: modelo, golpes e efeitos.
 
+## 2026-12-02 — Fabi: modelo, animações, golpes e efeitos
+
+### Mudanças
+- Modelo (`blender/scripts/fabi.py`, `fabi.blend` fora do git): chibi com
+  cabeça 1,45×, olhos amendoados e puxados (canto de fora levantado, linha dos
+  cílios), sorriso com dentes, argola de frente no septo, óculos de armação
+  fina dourada, colar com pingente; cabelo longo e liso em dois objetos (casco
+  + mechas da frente, para o metaball não criar "membranas" no pescoço);
+  camiseta com estampa de praia projetada no corpo, jeans flare, sandália de
+  salto; bracinhos abertos; cachorrinho (rabo em curva) e sushi (nigiri) na mão.
+- Rig (`fabi_rig.py`): braços por direção, `Mouth`, `Sushi` (escondido; só
+  aparece no Sayonaralho — `DEFAULTS` no primeiro/último quadro), cachorro com
+  esqueleto próprio sem pai (`Dog`, `DogHead`, `DogTail`). 7 animações:
+  Parado, Cachorrada, Sayonaralho, RaioVerde, TDA, Dano, Desmaio. `fabi.glb`
+  (756 KB) + `fabi_cao.glb` e `fabi_sushi.glb` (projéteis).
+- Golpes da Fabi em `config/teachers.js`: Cachorrada (40/90/10), Sayonaralho
+  (30/100/15), Raio Verde (60/65/5), TDA (50/80/8). Agora os três professores
+  têm golpes próprios; `ATTACKS` fica como reserva.
+- `attack-vfx`: tipos `run` (o cachorro corre aos pulinhos até o alvo, com
+  poeira, e para antes dele), `bolt` (raio redesenhado a cada ~45 ms) e
+  `spiral` (três fios girando em espiral); moldes guardam o ponto mais baixo
+  (pés no chão).
+- `blender/scripts/stitch.py`: folha de contato montada dentro do Blender (o
+  Pillow deixou de estar disponível no Python do sistema).
+
+### Decisões e motivos
+- **Olhos puxados a pedido do usuário**, no mesmo estilo cartum dos outros
+  (amêndoa inclinada), sem exagero.
+- **Cabelo em dois objetos:** com um só metaball, o casco e as mechas se
+  fundiam perto do pescoço em membranas estranhas.
+- **Cachorro e sushi independentes:** somem da cena no lançamento e o jogo
+  lança um clone; o cachorro volta trotando no fim da animação.
+
+### Pendências
+- Testar no Quest: tamanho, leitura do raio/espiral, desempenho com dois
+  modelos em campo.
+
+## 2026-12-02 — Fabi: ajustes de visual
+
+### Mudanças
+- Sem bochechas rosadas; camiseta azul petróleo com estampa de girassol
+  (projetada no peito); calça branca; nariz vermelho no cachorro.
+- Cabelo refeito: em vez de metaball, uma superfície contínua montada em
+  colunas ao redor da cabeça (casco que acompanha a cabeça, risca no meio,
+  testa à mostra; abaixo da cabeça desce liso e assenta nos ombros/costas;
+  mechas da frente emoldurando o rosto; sulcos de fios e pontas em V).
+  `fabi.glb` 727 KB, ~33 mil triângulos.
+
+### Decisões e motivos
+- **Cabelo por colunas (loft) em vez de metaball:** o metaball deixava o
+  cabelo com cara de capacete brilhante e mechas em tubo; a superfície
+  controlada por função dá a silhueta de cabelo liso caindo, sem emendas, e a
+  borda do rosto sai lisa (cada coluna da frente termina na linha do cabelo).
+- **Girassol como estampa** (o pedido inicial era na mão; o usuário corrigiu).
+- Hastes dos óculos rosa-claro (frente continua dourada); boca e dentes mais
+  rentes, acompanhando a curva do rosto (cada vértice segue a superfície da
+  cabeça), para não saltarem de perfil.
+- Golpe "Raio Verde" renomeado para "Raio Verde Lesbico" (só o rótulo; o id `raio-verde` segue igual).

@@ -62,6 +62,19 @@ export const TEACHER_MODELS = Object.freeze({
     // "Ball": osso da pokébola na mão direita. "Mouth": osso da boca.
     anchors: Object.freeze({ hand: "Ball", mouth: "Mouth" }),
   }),
+  Fabi: Object.freeze({
+    file: "fabi.glb",
+    // Um pouco menor que o Rodinha (ela é mais baixa).
+    height: 1.25,
+    attacks: Object.freeze({
+      cachorrada: "Cachorrada",
+      sayonaralho: "Sayonaralho",
+      "raio-verde": "RaioVerde",
+      tda: "TDA",
+    }),
+    // "Sushi": osso do sushi na mão direita. "Dog": osso do cachorro (nos pés dele).
+    anchors: Object.freeze({ hand: "Sushi", dog: "Dog" }),
+  }),
 });
 
 /** Configuração do modelo do professor, ou null se ele não tiver modelo. */

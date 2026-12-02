@@ -189,7 +189,9 @@ AFRAME.registerComponent("attack-vfx", {
         const box = new THREE.Box3().setFromObject(mesh)
           .applyMatrix4(new THREE.Matrix4().copy(mesh.matrixWorld).invert());
         const dims = box.getSize(new THREE.Vector3());
-        this.templates[src] = { mesh, center: box.getCenter(new THREE.Vector3()), maxDim: Math.max(dims.x, dims.y, dims.z) };
+        this.templates[src] = {
+          mesh, center: box.getCenter(new THREE.Vector3()), minY: box.min.y, maxDim: Math.max(dims.x, dims.y, dims.z),
+        };
       }, { once: true });
       holder.setAttribute("gltf-model", src);
       this.el.appendChild(holder);
@@ -555,6 +557,159 @@ AFRAME.registerComponent("attack-vfx", {
     return since >= fx.duration;
   },
 
+  // Um .glb (o cachorro) corre pelo chão aos pulinhos até o alvo, virado para ele.
+  runRun(job, dt) {
+    const { fx, detail } = job;
+    if (!job.launched) {
+      const from = new THREE.Vector3();
+      const aim = new THREE.Vector3();
+      const ground = new THREE.Vector3();
+      const target = this.creatureOf(detail.target);
+      if (!this.originOf(detail.player, fx.origin, from) || !this.aimOf(detail.target, aim) || !target) {
+        return true;
+      }
+      target.object3D.getWorldPosition(ground);
+      const to = this.destination(job, from, aim);
+      to.y = ground.y;
+      // para um pouco antes do alvo (para "morder", não atravessar)
+      const back = from.clone().sub(to).setY(0);
+      if (back.length() > 0.3) to.addScaledVector(back.normalize(), 0.22);
+      job.from = from;
+      job.to = to;
+      job.launched = true;
+      const template = this.templates[fx.model];
+      if (template) {
+        const inner = template.mesh.clone(true);
+        // centralizado no chão: os pés (ponto mais baixo) ficam na origem do grupo
+        inner.position.set(-template.center.x, -template.minY, -template.center.z);
+        job.object = new THREE.Group();
+        job.object.add(inner);
+        job.object.scale.setScalar(fx.size / template.maxDim);
+        this.el.sceneEl.object3D.add(job.object);
+      }
+    }
+    const k = Math.min(1, (job.t - fx.launchAt) / fx.travel);
+    const p = this.tmp.lerpVectors(job.from, job.to, k);
+    p.y += Math.abs(Math.sin(Math.PI * fx.hops * k)) * fx.hop;
+    if (job.object) {
+      job.object.position.copy(p);
+      job.object.lookAt(job.to.x, p.y, job.to.z);
+    }
+    if (Math.random() < 0.35) {
+      this.smoke.spawn({
+        at: new THREE.Vector3(p.x, job.from.y + 0.02, p.z), vel: [rand(-0.1, 0.1), rand(0.1, 0.25), rand(-0.1, 0.1)],
+        life: rand(350, 550), size: [0.06, 0.18], color: [fx.smoke, fx.smoke], alpha: [0.5, 0],
+      });
+    }
+    if (k >= 1) {
+      if (job.object) {
+        this.el.sceneEl.object3D.remove(job.object);
+        job.object = null;
+      }
+      const bite = new THREE.Vector3();
+      if (!detail.missed && this.aimOf(detail.target, bite)) {
+        this.burst(bite, fx, { fire: 30, smoke: 12, speed: 2.2 });
+      } else {
+        this.burst(job.to, fx, { fire: 6, smoke: 10, speed: 0.8, scale: 0.7 });
+      }
+      return true;
+    }
+    return false;
+  },
+
+  // Raio tremeluzente: um zigue-zague redesenhado a cada ~45 ms, feito de
+  // partículas curtas (miolo claro + brilho colorido).
+  runBolt(job, dt) {
+    const { fx, detail } = job;
+    const since = job.t - fx.launchAt;
+    const aim = new THREE.Vector3();
+    if (!this.aimOf(detail.target, aim)) {
+      return true;
+    }
+    const from = new THREE.Vector3();
+    if (since <= fx.duration && since >= (job.nextBolt || 0) && this.originOf(detail.player, fx.origin, from)) {
+      job.nextBolt = (job.nextBolt || 0) + 45;
+      const to = this.destination(job, from, aim);
+      const dir = to.clone().sub(from);
+      const length = dir.length();
+      dir.normalize();
+      const side = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+      const up = new THREE.Vector3().crossVectors(side, dir).normalize();
+      const segments = 12;
+      let prev = from.clone();
+      for (let i = 1; i <= segments; i++) {
+        const t = i / segments;
+        const amp = i === segments ? 0 : 0.13 * Math.sin(Math.PI * t);
+        const point = from.clone().addScaledVector(dir, length * t)
+          .addScaledVector(side, rand(-amp, amp)).addScaledVector(up, rand(-amp, amp));
+        const seg = point.clone().sub(prev);
+        const steps = Math.max(1, Math.round(seg.length() / 0.07));
+        for (let k = 0; k < steps; k++) {
+          const q = prev.clone().addScaledVector(seg, k / steps);
+          this.fire.spawn({ at: q, life: 60, size: [0.07, 0.05], color: [fx.core, fx.core], alpha: [1, 0.6] });
+          this.fire.spawn({ at: q, life: 90, size: [0.17, 0.1], color: [fx.color, fx.color], alpha: [0.45, 0] });
+        }
+        prev = point;
+      }
+    }
+    if (!job.impacted && since >= fx.travel) {
+      job.impacted = true;
+      if (!detail.missed) {
+        this.burst(aim, fx, { fire: 25, smoke: 6, speed: 2 });
+      }
+    }
+    if (job.impacted && !detail.missed && since <= fx.duration && Math.random() < 0.5) {
+      this.fire.spawn({
+        at: aim, vel: [rand(-1.5, 1.5), rand(-0.5, 1.5), rand(-1.5, 1.5)], life: 250, size: [0.06, 0.01],
+        color: [fx.core, fx.color], alpha: [1, 0], gravity: -2,
+      });
+    }
+    return since >= fx.duration;
+  },
+
+  // Espiral: "cabeças" saem a cada ~110 ms e vão até o alvo; cada uma deixa
+  // três fios de partículas girando em volta da linha.
+  runSpiral(job, dt) {
+    const { fx, detail } = job;
+    job.heads = job.heads || [];
+    const since = job.t - fx.launchAt;
+    const aim = new THREE.Vector3();
+    if (!this.aimOf(detail.target, aim)) {
+      return true;
+    }
+    if (since <= fx.duration && since >= (job.nextHead || 0)) {
+      job.nextHead = (job.nextHead || 0) + 110;
+      const from = new THREE.Vector3();
+      if (this.originOf(detail.player, fx.origin, from)) {
+        const to = this.destination(job, from, aim);
+        const dir = to.clone().sub(from).normalize();
+        const side = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+        const up = new THREE.Vector3().crossVectors(side, dir).normalize();
+        job.heads.push({ from, to, side, up, age: 0, phase: job.heads.length * 0.7 });
+      }
+    }
+    job.heads = job.heads.filter((head) => {
+      head.age += dt * 1000;
+      const k = Math.min(1, head.age / fx.travel);
+      const base = this.tmp.lerpVectors(head.from, head.to, k);
+      const theta = k * fx.turns * Math.PI * 2 + head.phase;
+      const radius = fx.radius * (1 - 0.4 * k);
+      for (let j = 0; j < 3; j++) {
+        const a = theta + (j * Math.PI * 2) / 3;
+        const p = base.clone().addScaledVector(head.side, Math.cos(a) * radius).addScaledVector(head.up, Math.sin(a) * radius);
+        this.fire.spawn({ at: p, life: 380, size: [0.11, 0.02], color: [fx.colors[j % 2], fx.colors[(j + 1) % 2]], alpha: [1, 0] });
+      }
+      return k < 1;
+    });
+    if (!job.impacted && since >= fx.travel) {
+      job.impacted = true;
+      if (!detail.missed) {
+        this.burst(aim, fx, { fire: 35, smoke: 10, speed: 2.4 });
+      }
+    }
+    return since >= fx.duration + fx.travel && job.heads.length === 0;
+  },
+
   removeRing(ring) {
     this.el.sceneEl.object3D.remove(ring.mesh);
     ring.mesh.material.dispose();
@@ -584,6 +739,7 @@ AFRAME.registerComponent("attack-vfx", {
         const run = {
           projectile: this.runProjectile, stream: this.runStream, mark: this.runMark,
           model: this.runModel, shout: this.runShout, cloud: this.runCloud,
+          run: this.runRun, bolt: this.runBolt, spiral: this.runSpiral,
         }[job.fx.kind];
         const done = run ? run.call(this, job, dt) : true;
         return !done;

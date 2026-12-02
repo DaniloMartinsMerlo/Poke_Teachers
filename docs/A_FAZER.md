@@ -112,7 +112,10 @@ Fim de partida: "Jogar de novo" (mesma sala, mesmos jogadores) e
     Capturar (arremessa o filho).
   - [ ] Testar o Murilo no Quest (tamanho 1,4 m, leitura dos anéis/nuvem,
     desempenho com dois modelos em campo).
-  - [ ] Modelar a Fabi (mandar fotos de frente, perfil e corpo inteiro).
+  - [x] Fabi: modelo (com o cachorrinho e o sushi), rig, 7 animações, golpes
+    próprios (Cachorrada, Sayonaralho, Raio Verde, TDA) e efeitos.
+  - [ ] Testar a Fabi no Quest (1,25 m, leitura do raio e da espiral, cachorro
+    correndo).
 ## Validar no Quest 3
 
 - [ ] Salas J1 x J2 (PC x Quest, no roteador de casa): criar a sala

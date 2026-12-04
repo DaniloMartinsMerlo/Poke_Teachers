@@ -921,3 +921,47 @@ professores.
   rentes, acompanhando a curva do rosto (cada vértice segue a superfície da
   cabeça), para não saltarem de perfil.
 - Golpe "Raio Verde" renomeado para "Raio Verde Lesbico" (só o rótulo; o id `raio-verde` segue igual).
+
+## 2026-12-04 — HUD compacto na luta; óculos e delineado da Fabi
+
+### Mudanças
+- HUD (feedback: ocupava a maior parte da tela e tirava o foco da luta):
+  - Modo compacto enquanto o turno resolve (`domain/hud.js → isHudCompact`):
+    some a grade de botões e o registro, o painel fica só com título + status
+    e os cartões dos PokeProfs encolhem para 70% (`HUD_COMPACT_CARD_SCALE`).
+    Volta completo quando o turno termina (`hud.dataset.compact`).
+  - HUD em escala 0,8 (`HUD_SCALE`), mais para o lado (44°) e mais baixo
+    (0,36 m abaixo dos olhos); alcance da pinça corrigido pela escala.
+  - Registro da batalha do lado de fora do painel (longe do campo), 5 linhas.
+- Fabi: delineado refeito como traço liso (curva com espessura que afina até
+  a ponta do "gatinho") e óculos com contorno entre o oval e o quadrado
+  (superelipse) e o canto de fora de cima puxado. Helper `tube()` (curva
+  NURBS com espessura → malha) em `fabi.py`.
+
+### Decisões e motivos
+- **Compacto só durante a resolução, não enquanto espera o adversário:**
+  esperando, o jogador ainda pode trocar a escolha (Trocar); resolvendo, a
+  luta acontece no campo e o menu não tem nada a oferecer.
+- **Cartões continuam no compacto (menores):** a vida caindo é a informação
+  mais importante durante a luta.
+- e2e: `logRightOfPanel` virou `logOutsideLeftOfPanel`; `switchLockedWhileResolving`
+  virou `hudCompactWhileResolving`/`hudNoButtonsWhileResolving`/`hudLogHiddenWhileResolving`;
+  novo `hudFullAfterTurn`.
+
+### Pendências
+- Validar no Quest se o HUD na nova posição continua confortável de alcançar
+  com a pinça e o laser.
+- Cartões dos PokeProfs lado a lado na linha de cima (pedido do usuário): o
+  do jogador sobre o painel, o do adversário à esquerda, em cima do registro
+  da batalha, com lugar fixo. e2e: `opponentCardBesideMine`,
+  `opponentCardKeepsPlace`.
+- Pendência: no PC, o registro da batalha (à esquerda do painel desde a
+  mudança do HUD compacto) fica fora da tela; no VR aparece ao virar a cabeça.
+- Removidos os balões de texto sobre os PokeProfs (nome do golpe, dano,
+  "Errou!", efetividade, desmaio): componente `battle-callouts` apagado, com
+  `FIELD_CALLOUT` (`config/hud.js`) e `calloutTexts`/`effectivenessNote`
+  (`domain/hud.js`) e seus testes. Motivo (pedido do usuário): poluíam o
+  campo e se sobrepunham; agora os efeitos dos golpes, a barra de vida nos
+  cartões e o registro do HUD contam o que aconteceu.
+- Registro da batalha com a mesma largura do painel e dos cartões (`HUD_LOG.width` 0,439, `wrapCount` 52): o cartão do adversário fica alinhado em cima dele.
+

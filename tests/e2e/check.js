@@ -500,11 +500,13 @@ async function run() {
   out.rodinhaFeetY = rodinhaBox ? +rodinhaBox.min.y.toFixed(2) : null;
   const ringColor = (p) => document.querySelector(`.released-pokemon[data-player="${p}"] .owner-ring`)?.getAttribute("material").color;
   out.ownerColorsDiffer = ringColor("p1") !== ringColor("p2");
-  // Cartão do adversário também acima do HUD, empilhado acima do meu.
+  // Cartão do adversário também acima do HUD, ao lado do meu.
   await frame();
   out.opponentCardShown = !!opponentCard();
-  out.opponentCardAboveMine = opponentCard() && fieldCard()
-    ? opponentCard().object3D.position.y > fieldCard().object3D.position.y : false;
+  // Cartões lado a lado: mesma altura, o do adversário à esquerda (em cima do registro).
+  out.opponentCardBesideMine = opponentCard() && fieldCard()
+    ? Math.abs(opponentCard().object3D.position.y - fieldCard().object3D.position.y) < 1e-6
+      && opponentCard().object3D.position.x < fieldCard().object3D.position.x : false;
   out.opponentCardLabel = opponentCard()?.querySelector("a-text").getAttribute("value");
   // Atributos, tipo e vida no card.
   const battle = scene.systems.battle;
@@ -536,9 +538,11 @@ async function run() {
   for (let i = 0; i < 45; i++) await frame(); // 0,5 s + um pouco: 1ª ação
   out.rodinhaClipAfterAttack = rodinhaModel()?.current ?? null; // Rodinha age primeiro: Bigodada
   const vfx = scene.querySelector("[attack-vfx]").components["attack-vfx"];
-  out.calloutsAfterFirstAction = [...document.querySelectorAll(".battle-callout-text")].map((t) => t.getAttribute("value"));
   out.resolvingStatus = status();
-  out.switchLockedWhileResolving = buttonLocked("switch");
+  // Turno resolvendo: HUD compacto (só título + status, sem botões nem registro).
+  out.hudCompactWhileResolving = hud.dataset.compact === "true";
+  out.hudNoButtonsWhileResolving = hudButtons().length === 0;
+  out.hudLogHiddenWhileResolving = !hud.querySelector(".hud-log").object3D.visible;
   let vfxPeak = 0;
   await until(() => { vfxPeak = Math.max(vfxPeak, vfx.fire.count + vfx.smoke.count); return !battle.isResolving(); }, 300);
   out.vfxParticlesDuringAttack = vfxPeak; // onda do bigode voando até o alvo
@@ -580,12 +584,13 @@ async function run() {
   out.vfxFabiCleaned = vfx.jobs.length === 0;
   out.rodinhaWasHit = actions.some((a) => a.target === rodinhaPlayer && !a.missed);
   out.logLines = [...hud.querySelectorAll(".hud-log-line")].map((t) => t.getAttribute("value")).filter(Boolean);
-  out.logRightOfPanel = hud.querySelector(".hud-log").object3D.position.x > 0.2;
+  out.logOutsideLeftOfPanel = hud.querySelector(".hud-log").object3D.position.x < -0.2; // longe do campo
   out.cardHpAfterAttack = hpText();
   out.ppAfterFirstTurn = battle.ppLeft("p1", "cachorrada");
   out.firstTurnMissed = actions.filter((a) => a.missed).map((a) => a.player);
   out.opponentCardHpAfterAttack = opponentCard()?.querySelector(".hp-text").getAttribute("value");
   out.hpBarScale = +p2Card.hpBar.object3D.scale.x.toFixed(2);
+  out.hudFullAfterTurn = hud.dataset.compact === "false" && hudButtons().length > 0;
   out.attackUnlockedAfterTurn = buttonLocked("attack");
   // Power-up: Feriado do J1 vale no turno seguinte; J2 cura na hora.
   const p2HpBeforeHeal = p2Ball.components.pokeprof.prof.hp;
@@ -616,7 +621,7 @@ async function run() {
   out.boostClearedOnRecall = p1Ball.components.pokeprof.prof.activeBoost === null;
   out.hudFieldCardGoneAfterSwitch = !fieldCard();
   out.opponentCardStaysAfterSwitch = !!opponentCard();
-  out.opponentCardMovedDown = opponentCard()
+  out.opponentCardKeepsPlace = opponentCard() // lugar fixo: não pula quando o meu sai
     ? Math.abs(opponentCard().object3D.position.y - out.hudFieldCardY) < 1e-6 : false;
   await frame();
   out.previewBackAfterSwitch = p1Ball.components["pokemon-preview"].card.object3D.visible;

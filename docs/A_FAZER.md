@@ -75,16 +75,9 @@ Fim de partida: "Jogar de novo" (mesma sala, mesmos jogadores) e
   power-up (25%), mira do arremesso (`CPU` em `config/battle.js`).
 - [ ] Definir os professores do adversário quando houver mais imagens
   (hoje são os mesmos 3, em outra ordem).
-- [ ] **Balões no campo se sobrepõem** (visto no Quest 3). O dano tomado
-  muitas vezes fica coberto por outros balões, e o balão de um PokeProf
-  fica na frente do balão do adversário, sem dar para ler. Ideias:
-  empilhar/deslocar os balões que aparecem ao mesmo tempo, atrasar o
-  balão do segundo a agir. O registro no HUD lateral já resolve, então a
-  prioridade é baixa (`battle-callouts`, `FIELD_CALLOUT` em
-  `config/hud.js`).
-- [ ] **"Super efetivo!" / "Pouco efetivo..." apagados.** O texto amarelo
-  abaixo do PokeProf fica fraco: aumentar o contraste (contorno ou fundo
-  escuro, cor mais forte).
+- [x] ~~Balões no campo se sobrepõem / "Super efetivo!" apagado~~: os balões
+  sobre os PokeProfs foram removidos (04/12); o registro no HUD e os efeitos
+  dos golpes mostram o que aconteceu.
 
 ## Interação e VR
 
@@ -183,3 +176,6 @@ Detalhes de cada uma em `docs/HISTORICO.md`.
 
 - [x] Mouse e teclado: pegar e arremessar a pokébola, botões do menu e do
   HUD.
+- [x] HUD compacto durante a resolução do turno (feedback: tirava o foco da luta).
+- [ ] Validar no Quest o alcance do HUD na nova posição (44°, mais baixo, escala 0,8).
+

@@ -85,37 +85,10 @@ export function optionDetail(option, estimate = null, ppLeft = null) {
   return "";
 }
 
-/** "Super efetivo!" / "Pouco efetivo..." pelo multiplicador de tipo, ou "". */
-export function effectivenessNote(multiplier) {
-  if (multiplier > 1) return "Super efetivo!";
-  if (multiplier > 0 && multiplier < 1) return "Pouco efetivo...";
-  return "";
-}
-
 /** Efeito curto do power-up: "DEF +100%" ou "+42 HP" (cura). */
 function powerupEffect(detail) {
   const { powerup } = detail;
   return powerup.effect === "heal" ? `+${detail.healed} HP` : `${powerup.short} +${powerup.percent}%`;
-}
-
-/**
- * Textos que flutuam sobre os PokeProfs no campo para uma ação do turno
- * (TURN_ACTION). `actor`: sobre quem agiu (nome do golpe/power-up);
- * `target`: sobre quem levou o golpe (dano) e `note` (efetividade ou
- * desmaio), ou null.
- */
-export function calloutTexts(detail) {
-  if (detail.kind === "switch") {
-    return { actor: `Vai, ${detail.actorName}!`, target: null, note: "" };
-  }
-  if (detail.kind === "attack" && detail.missed) {
-    return { actor: `${detail.label}!`, target: "Errou!", note: "" };
-  }
-  if (detail.kind === "attack") {
-    const notes = [effectivenessNote(detail.multiplier), detail.fainted ? "Desmaiou!" : ""].filter(Boolean);
-    return { actor: `${detail.label}!`, target: `-${detail.damage} HP`, note: notes.join(" ") };
-  }
-  return { actor: `${detail.label}! ${powerupEffect(detail)}`, target: null, note: "" };
 }
 
 /**
@@ -136,3 +109,13 @@ export function logLine(detail, owner) {
   }
   return `${who}: ${detail.label} ${powerupEffect(detail)}`;
 }
+
+/**
+ * Modo compacto do HUD: enquanto o turno resolve (a luta acontecendo no
+ * campo), o menu esconde os botões e o registro e fica só com o título e o
+ * status, para não tirar o foco da batalha. Fim de jogo nunca é compacto.
+ */
+export function isHudCompact({ resolving = false, gameOver = false, page = "" } = {}) {
+  return Boolean(resolving) && !gameOver && page !== "gameover";
+}
+

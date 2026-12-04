@@ -99,7 +99,7 @@ test("analógico para frente afasta, para trás puxa, zona morta ignora", () => 
 import { approachAngle, arcPoint, canSendOut, isOutsideArena, returnSlot } from "../site/src/domain/battle.js";
 import { ARENA_BOUNDS } from "../site/src/config/arena.js";
 import {
-  calloutTexts, chooseHudOption, effectivenessNote, logLine, optionDetail, pullWithin, pullWithin1D,
+  chooseHudOption, logLine, optionDetail, pullWithin, pullWithin1D,
 } from "../site/src/domain/hud.js";
 
 test("batalha: um pokémon por jogador, jogadores independentes", () => {
@@ -163,22 +163,15 @@ test("HUD: poder/dano, precisão e PP embaixo dos ataques; efeito no badge dos p
   assert.equal(optionDetail({ action: "back" }), "");
 });
 
-test("balões e registro: golpe, dano, efetividade, desmaio, power-up", () => {
+test("registro: golpe, dano, efetividade, power-up, erro e troca", () => {
   const hit = { kind: "attack", player: "p2", target: "p1", actorName: "Rodinha", label: "Chamada Oral", damage: 16, multiplier: 1.5, fainted: false };
-  assert.deepEqual(calloutTexts(hit), { actor: "Chamada Oral!", target: "-16 HP", note: "Super efetivo!" });
-  assert.equal(calloutTexts({ ...hit, multiplier: 1, fainted: true }).note, "Desmaiou!");
-  assert.equal(effectivenessNote(0.67), "Pouco efetivo...");
-  assert.equal(effectivenessNote(1), "");
   assert.equal(logLine(hit, "J2"), "J2 Rodinha: Chamada Oral -16 (super)");
   const heal = { kind: "powerup", actorName: "Fabi", label: "Intervalo", healed: 35, powerup: { effect: "heal" } };
-  assert.deepEqual(calloutTexts(heal), { actor: "Intervalo! +35 HP", target: null, note: "" });
   const boost = { kind: "powerup", actorName: "Murilo", label: "Feriado", powerup: { effect: "boost", short: "DEF", percent: 100 } };
   assert.equal(logLine(boost, "J1"), "J1 Murilo: Feriado DEF +100%");
   // Errou e troca.
-  assert.deepEqual(calloutTexts({ ...hit, damage: 0, missed: true }), { actor: "Chamada Oral!", target: "Errou!", note: "" });
   assert.equal(logLine({ ...hit, damage: 0, missed: true }, "J2"), "J2 Rodinha: Chamada Oral errou!");
   const swap = { kind: "switch", player: "p1", target: "p2", actorName: "Murilo", label: "Troca" };
-  assert.deepEqual(calloutTexts(swap), { actor: "Vai, Murilo!", target: null, note: "" });
   assert.equal(logLine(swap, "J1"), "J1 trocou: Murilo entrou");
   // Todas as linhas possíveis cabem numa linha do registro (HUD_LOG.wrapCount).
   for (const t of ["Fabi", "Murilo", "Rodinha"]) {
@@ -876,3 +869,16 @@ test("golpes: o turno usa os golpes do professor que age", () => {
   // Golpe de outro professor não vale para o Rodinha.
   assert.equal(performTurnAction(side(rodinha, "p2", "prova-surpresa"), side(fabi, "p1"), rules, () => 0), null);
 });
+
+// ---------------------------------------------------------------------
+// HUD compacto enquanto o turno resolve (domain/hud.js)
+import { isHudCompact } from "../site/src/domain/hud.js";
+
+test("HUD: compacto só enquanto o turno resolve, nunca no fim de jogo", () => {
+  assert.equal(isHudCompact({ resolving: true }), true);
+  assert.equal(isHudCompact({ resolving: false }), false);
+  assert.equal(isHudCompact({ resolving: true, gameOver: true }), false);
+  assert.equal(isHudCompact({ resolving: true, page: "gameover" }), false);
+  assert.equal(isHudCompact(), false);
+});
+

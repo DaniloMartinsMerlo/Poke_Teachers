@@ -10,6 +10,7 @@ import {
   HUD_BADGE_COLORS,
   HUD_BUTTON,
   HUD_CARD_GAP,
+  HUD_COMPACT_CARD_SCALE,
   HUD_COLORS,
   HUD_DETAIL,
   HUD_DETAIL_COLOR,
@@ -26,13 +27,14 @@ import {
   HUD_RECENTER_DELAY_MS,
   HUD_RECENTER_RATE,
   HUD_RESULT_COLORS,
+  HUD_SCALE,
   HUD_STATUS_MS,
   HUD_TEXTS,
   MAIN_OPTIONS,
 } from "../../config/hud.js";
 import { playerInfo } from "../../config/players.js";
 import { angleBetween, approachAngle } from "../../domain/battle.js";
-import { chooseHudOption, logLine, optionDetail, pullWithin, pullWithin1D } from "../../domain/hud.js";
+import { chooseHudOption, isHudCompact, logLine, optionDetail, pullWithin, pullWithin1D } from "../../domain/hud.js";
 import { frameSeconds } from "../../utils/time.js";
 import { createEntity, vec3, whenSceneLoaded } from "../../utils/entity.js";
 import { buttonAtPoint, pinchWorldPoint } from "../../utils/pinch.js";
@@ -73,6 +75,10 @@ const BACK_OPTION = Object.freeze({ action: HUD_ACTIONS.BACK, label: "Voltar" })
 // PokeProf do jogador em campo: o cartão dele (foto, vida, atributos) fica
 // logo acima do painel e acompanha a vida ao vivo; some ao recolher.
 //
+// Modo compacto (domain/hud.js → isHudCompact): enquanto o turno resolve, o
+// menu some com os botões e o registro e fica só com título + status, para a
+// luta no campo ser o foco. Volta completo quando o turno termina.
+//
 // Tela inicial (sistema "game-flow" no menu): o HUD some e fica sem
 // botões. Fim de jogo: "Jogar de novo" e "Menu".
 //
@@ -99,6 +105,7 @@ AFRAME.registerComponent("battle-hud", {
     this.eye = new THREE.Vector3();
     this.rigQuaternion = new THREE.Quaternion();
 
+    this.el.object3D.scale.setScalar(HUD_SCALE);
     this.hidden = this.el.sceneEl.systems["game-flow"]?.isMenu() ?? false;
     this.el.object3D.visible = !this.hidden;
     this.build();
@@ -228,8 +235,8 @@ AFRAME.registerComponent("battle-hud", {
     this.stripe?.setAttribute("material", "color", playerInfo(player).color);
   },
 
-  // Registro de batalha à direita do painel: "Turno N" e cada ação, na
-  // cor do dono; a mais nova embaixo.
+  // Registro de batalha do lado de fora do painel (longe do campo): "Turno N"
+  // e cada ação, na cor do dono; a mais nova embaixo.
   buildLog() {
     const { width, lines, lineHeight, wrapCount } = HUD_LOG;
     const { padding, title } = HUD_LAYOUT;
@@ -284,7 +291,7 @@ AFRAME.registerComponent("battle-hud", {
   layout(rows) {
     const { height, gap } = HUD_BUTTON;
     const { padding, title, status, stripe } = HUD_LAYOUT;
-    const gridHeight = rows * height + (rows - 1) * gap;
+    const gridHeight = rows > 0 ? rows * height + (rows - 1) * gap : 0;
     const panelHeight = padding + title + gridHeight + status + padding;
     const top = panelHeight / 2;
 
@@ -293,9 +300,9 @@ AFRAME.registerComponent("battle-hud", {
     this.title.object3D.position.set(0, top - padding - title / 2, 0.002);
     this.list.object3D.position.set(0, top - padding - title - height / 2, 0.003);
     this.status.object3D.position.set(0, -top + padding + status / 2, 0.002);
-    // Registro alinhado pelo topo, à direita do painel.
+    // Registro alinhado pelo topo, do lado de fora do painel (à esquerda).
     this.logPanel.object3D.position.set(
-      this.panelWidth / 2 + HUD_LOG.gap + HUD_LOG.width / 2, top - this.logHeight / 2, 0);
+      -(this.panelWidth / 2 + HUD_LOG.gap + HUD_LOG.width / 2), top - this.logHeight / 2, 0);
     this.panelTop = top;
     this.placeFieldCards();
   },
@@ -329,20 +336,24 @@ AFRAME.registerComponent("battle-hud", {
     this.placeFieldCards();
   },
 
-  // Empilha acima do painel: o do jogador embaixo, o adversário em cima
-  // (como nas batalhas Pokémon). A altura do painel muda com a página.
+  // Lado a lado na linha de cima: o do jogador em cima do painel e o do
+  // adversário à esquerda, em cima do registro da batalha. Cada um tem lugar
+  // fixo: recolher um não move o outro. A altura do painel muda com a página.
   placeFieldCards() {
     if (this.panelTop === undefined) {
       return;
     }
     const mine = this.data.player;
-    const order = [...this.fieldCards.keys()].sort((a, b) => (a === mine ? -1 : b === mine ? 1 : 0));
-    let y = this.panelTop + HUD_CARD_GAP;
-    order.forEach((player) => {
-      const { card } = this.fieldCards.get(player);
+    // Modo compacto: cartões menores, alinhados à borda esquerda do painel.
+    const k = this.el.dataset.compact === "true" ? HUD_COMPACT_CARD_SCALE : 1;
+    const width = this.panelWidth * k;
+    const y = this.panelTop + HUD_CARD_GAP;
+    this.fieldCards.forEach(({ card }, player) => {
+      const slot = player === mine ? 0 : 1;
+      const x = -(this.panelWidth * (1 - k)) / 2 - slot * (width + HUD_CARD_GAP);
       // setAttribute: vale mesmo antes de a entidade carregar.
-      card.el.setAttribute("position", { x: 0, y: y + card.height() / 2, z: 0 });
-      y += card.height() + HUD_CARD_GAP;
+      card.el.setAttribute("position", { x, y: y + (card.height() * k) / 2, z: 0 });
+      card.el.setAttribute("scale", { x: k, y: k, z: k });
     });
   },
 
@@ -371,6 +382,15 @@ AFRAME.registerComponent("battle-hud", {
       this.buttons = [];
       return;
     }
+    // Turno resolvendo: só título + status (sem botões nem registro).
+    const compact = this.isCompact();
+    this.el.dataset.compact = String(compact);
+    this.logPanel.object3D.visible = !compact;
+    if (compact) {
+      this.layout(0);
+      this.buttons = [];
+      return;
+    }
     if (page === HUD_PAGES.GAME_OVER) {
       this.layout(2);
       this.list.appendChild(this.buildResultText());
@@ -378,6 +398,11 @@ AFRAME.registerComponent("battle-hud", {
       this.layout(options.length > 4 ? 3 : 2);
     }
     this.buttons = options.map((option, index) => this.buildButton(option, this.slotOf(page, index)));
+  },
+
+  isCompact() {
+    const battle = this.el.sceneEl.systems.battle;
+    return isHudCompact({ resolving: battle?.isResolving(), gameOver: battle?.isGameOver(), page: this.page });
   },
 
   // Fim de jogo: resultado grande na 1ª linha, "Jogar de novo" na 2ª.
@@ -608,7 +633,9 @@ AFRAME.registerComponent("battle-hud", {
   // Mão rastreada: pinça encostada num botão.
   pressAtPinch(event) {
     const point = pinchWorldPoint(event);
-    const hit = point && buttonAtPoint(point, this.buttons, HUD_PINCH_REACH, ({ option }) => this.isLocked(option));
+    // Alcance em metros de mundo; os botões medem no espaço do HUD (escalado).
+    const reach = HUD_PINCH_REACH / HUD_SCALE;
+    const hit = point && buttonAtPoint(point, this.buttons, reach, ({ option }) => this.isLocked(option));
     if (hit) {
       this.choose(hit.option);
     }

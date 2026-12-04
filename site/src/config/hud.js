@@ -2,10 +2,12 @@
 // Textos sem acento: a fonte padrão do A-Frame não tem esses caracteres.
 
 // Posição relativa à cabeça: ângulo para a esquerda (graus), distância
-// horizontal e quanto fica abaixo dos olhos (m).
-export const HUD_ANGLE_DEG = 38;
+// horizontal e quanto fica abaixo dos olhos (m). Mais para o lado e para
+// baixo, e em escala menor (HUD_SCALE), para não tampar a luta.
+export const HUD_ANGLE_DEG = 44;
 export const HUD_DISTANCE = 0.75;
-export const HUD_DROP = 0.3;
+export const HUD_DROP = 0.36;
+export const HUD_SCALE = 0.8;
 // O HUD segue o corpo (rig), não a cabeça: virar a cabeça para olhar o
 // menu não o tira do lugar. Como o VR não sabe para onde o tronco aponta,
 // se a cabeça ficar virada mais que HUD_RECENTER_DEG para o mesmo lado por
@@ -26,6 +28,9 @@ export const HUD_BUTTON = Object.freeze({ width: 0.2, height: 0.075, gap: 0.015 
 export const HUD_LAYOUT = Object.freeze({ padding: 0.012, title: 0.045, status: 0.035, stripe: 0.006 });
 // Espaço entre o painel e o cartão do PokeProf em campo, acima dele (m).
 export const HUD_CARD_GAP = 0.015;
+// No modo compacto (turno resolvendo) os cartões encolhem para isto: a vida
+// continua legível e a luta fica mais à vista.
+export const HUD_COMPACT_CARD_SCALE = 0.7;
 // Distância máxima da pinça até o botão para apertá-lo (mão rastreada).
 export const HUD_PINCH_REACH = 0.05;
 // Quanto tempo a mensagem de status fica na tela (ms).
@@ -88,15 +93,8 @@ export const HUD_RESULT_COLORS = Object.freeze({ win: "#4cd964", lose: "#ff6b5e"
 
 // Ataques e power-ups do menu: config/battle.js.
 
-// Registro de batalha: painel à direita do menu com as últimas ações.
-export const HUD_LOG = Object.freeze({ width: 0.36, lines: 7, lineHeight: 0.03, gap: 0.015, wrapCount: 44 });
+// Registro de batalha: painel do lado de FORA do menu (à esquerda, longe do
+// campo) com as últimas ações. Mesma largura do painel e dos cartões (o do
+// adversário fica em cima dele).
+export const HUD_LOG = Object.freeze({ width: 0.439, lines: 5, lineHeight: 0.03, gap: 0.015, wrapCount: 52 });
 export const HUD_LOG_COLORS = Object.freeze({ p1: "#7fb6ff", p2: "#ff8a75", turn: "#9aa4b5" });
-
-// Balões sobre os PokeProfs no campo, a cada ação do turno.
-//   height: acima do chão (m); rise: quanto sobem enquanto somem;
-//   duration (ms); scalePerMeter: crescem com a distância até a câmera
-//   para continuar legíveis do outro lado do campo (mínimo 1).
-export const FIELD_CALLOUT = Object.freeze({
-  height: 1.1, noteOffset: 0.17, rise: 0.3, duration: 2200, scalePerMeter: 0.22,
-  damageColor: "#ff5a4a", missColor: "#ffffff", healColor: "#4cd964", noteColor: "#ffd23f",
-});

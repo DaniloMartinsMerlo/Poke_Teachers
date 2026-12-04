@@ -1,6 +1,6 @@
 # Status Report — Poke Teachers VR
 
-Danilo · atualizado em 02/12/2026
+Danilo · atualizado em 04/12/2026
 
 ## Sobre o projeto
 
@@ -406,6 +406,28 @@ apagado.
 - O retorno do professor de perto foi essencial: detalhes que eu achava
   aceitáveis (o cabelo parecendo capuz, o piercing virado, o salto) só ficaram
   bons depois de comparar com fotos de referência que ele mandou.
+
+### 04/12 — HUD que sai da frente da luta
+
+**Decisões:**
+
+- Recebi o feedback de que o menu de batalha ocupava a maior parte da tela e
+  tirava o foco da luta. Fiz o menu ficar compacto enquanto o turno acontece:
+  somem os botões e o registro, sobra só o status e os cartões com a vida,
+  menores. Quando o turno termina, o menu volta completo para a próxima
+  escolha.
+- Deixei o menu um pouco menor, mais para o lado e mais baixo, e passei o
+  registro da batalha para o lado de fora, longe do campo.
+- Coloquei os cartões dos dois PokeProfs lado a lado e tirei os textos que
+  flutuavam sobre a cabeça deles (nome do golpe, dano): com os efeitos visuais
+  dos golpes e a vida nos cartões, eles só poluíam o campo.
+- Ajustei a Fabi: delineado mais limpo, com o "gatinho", e óculos menos
+  redondos, com mais pontas.
+
+**O que aprendi:**
+
+- A interface precisa mudar conforme o momento do jogo: na hora de escolher,
+  o menu é o foco; na hora da luta, ele deve sair da frente.
 
 ## Próximos passos
 

@@ -55,7 +55,7 @@ export const TEACHERS = Object.freeze({
     attacks: Object.freeze([
       { id: "cachorrada", label: "Cachorrada", power: 40, accuracy: 90, pp: 10 },
       { id: "sayonaralho", label: "Sayonaralho", power: 30, accuracy: 100, pp: 15 },
-      { id: "raio-verde", label: "Raio Verde Lesbico", power: 60, accuracy: 65, pp: 5 },
+      { id: "raio-verde", label: "Raio Verde", power: 60, accuracy: 65, pp: 5 },
       { id: "tda", label: "TDA", power: 50, accuracy: 80, pp: 8 },
     ].map(Object.freeze)),
   }),

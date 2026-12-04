@@ -965,3 +965,87 @@ professores.
   cartões e o registro do HUD contam o que aconteceu.
 - Registro da batalha com a mesma largura do painel e dos cartões (`HUD_LOG.width` 0,439, `wrapCount` 52): o cartão do adversário fica alinhado em cima dele.
 
+
+## 2026-12-04 — desmaios com cena, hashis da Fabi, Rodinha explode em fumaça
+
+### Mudanças
+- Golpe da Fabi volta a se chamar "Raio Verde" (pedido do usuário; id igual).
+- **Desmaios refeitos no Blender** (`*_rig.py`), com o objeto da mão caindo:
+  - `lib.py → bake_drop(...)`: solta um osso no quadro `f0` e grava um
+    quadro-chave por quadro (arco até o chão, quique, rolagem; `lay_flat`
+    deita objetos compridos). Calcula no espaço do armature e converte para o
+    osso, então funciona com o pai caindo junto.
+  - Rodinha: a caneta escapa das mãos no quadro 30 e cai deitada à frente
+    (sem giro: girando, ela atravessava o rosto dele). O IK das mãos é
+    desligado no mesmo quadro (influência animada; ligada em todas as outras
+    actions para o exportador não herdar o 0).
+  - Murilo: a pokébola cai e rola; o filho se assusta, corre até a barriga do
+    pai, dá tapinhas e termina olhando para a frente, preocupado. "Desmaio"
+    1,9 → 3,3 s.
+  - Fabi: o cachorro dá a volta pelo lado direito dela (contornando o braço
+    aberto), pula no peito e lambe o queixo. "Desmaio" 1,9 → 3,5 s.
+- **Hashis no lugar do sushi** (Fabi): dois palitos de laca vermelha com faixa
+  dourada e ponta de madeira, na linha do antebraço; osso/nó `Hashi`
+  (`anchors.hand`). Projétil `fabi_hashi.glb` (Sayonaralho, `size` 0,9 m:
+  "hashis gigantes"); `fabi_sushi.glb` apagado.
+- **Rodinha explode em fumaça ao desmaiar:** `FAINT_FX` / `faintFxFor` em
+  `config/vfx.js` (por professor) e tipo `poof` no `attack-vfx` (anel de
+  fumaça no chão, coluna subindo, fagulhas). Começa no impacto do golpe +
+  `after` (1,35 s = quando ele bate no chão).
+- `FAINT_RECALL_DELAY` 3600 → 5400 ms (impacto mais lento ~1,7 s + desmaio
+  mais longo ~3,5 s); `GAME_OVER_DELAY` cresce junto.
+- e2e: `fabiHandAnchor`, `faintClipsMs`, `faintFitsRecallDelay` (todo
+  "Desmaio" + impacto mais lento cabe no `FAINT_RECALL_DELAY`),
+  `rodinhaPoofQueued`, `rodinhaFaintSmoke`; esperas do desmaio ajustadas.
+
+### Decisões e motivos
+- **Queda do objeto no Blender, não no jogo:** a animação já roda nos dois
+  aparelhos pelo `TURN_ACTION`, sem código novo de física nem mensagem de rede;
+  filho e cachorro também precisavam de animação nova de qualquer jeito.
+- **Cachorro no peito, não ao lado da cabeça:** deitada, ela olha para cima e
+  de lado o focinho só alcançava o cabelo; em cima do peito a lambida fica
+  legível de longe.
+- **Fumaça sem esconder o Rodinha:** ele fica deitado sob a fumaça e, quando
+  ela baixa, a caneta caída continua à vista (os dois pedidos juntos).
+- **Checagens do e2e que medem o desmaio ficam depois dos golpes da Fabi:** um
+  `await import(...)` no meio deles mudava o tempo do carregamento e quebrava
+  `vfxDogRunning`/`vfxSpiralHeads`.
+
+### Pendências
+- Testar no Quest: leitura da caneta/pokébola caídas, do filho e do cachorro a
+  7 m; fumaça do Rodinha (desempenho com 68 puffs grandes); se 5,4 s até
+  recolher parece longo demais.
+- `vfxDogRunning` no e2e oscilou entre execuções com o mesmo código
+  (true/false); provável corrida com o carregamento do molde `fabi_cao.glb`.
+  Investigar.
+- Fontes do Blender (`blender/`) seguem fora do git: os `.blend` e scripts
+  novos só existem nesta máquina.
+
+## 2026-12-04 — Risada com efeito próprio; hashis voam como dardos
+
+### Mudanças
+- **Risada Ensurdecedora** deixa de usar os anéis do grito (era o mesmo
+  efeito do Senhores e Senhoritas): novo tipo `laugh` no `attack-vfx`. As
+  letras "H", "A", "H", "A"... saem da boca uma a cada 100 ms e vão pulando
+  em fila até o alvo, de frente para a câmera, crescendo e balançando, com
+  fagulhas amarelas. Senhores e Senhoritas fica só com os anéis de som.
+- **Hashis como dardos:** `aim: true` no tipo `model` (`config/vfx.js`): o
+  projétil voa de ponta seguindo a curva (olha para um ponto um pouco à
+  frente no arco), sem girar, com um leve balanço. `fabi_hashi.glb`
+  reexportado com a ponta em +Z (`export_part.py` ganhou `ALIGN_ROOT` /
+  `ALIGN_FROM`, que giram o pai só durante o export). Arco 0,5 → 0,35 m.
+- e2e: `laughLetters`, `laughLettersText`, `laughNoRings`, `shoutRings`,
+  `hashiFliesTipFirst` (produto escalar da frente do hashi com a direção do
+  alvo; 0,99) e `vfxLaughHashiCleaned`.
+
+### Decisões e motivos
+- **Letras espalhadas pelo caminho, não uma palavra só:** os jogadores veem o
+  golpe de trás (atacante) ou de frente (alvo); uma palavra voando na linha do
+  olhar parece parada. A fila de letras pulando mostra a risada avançando
+  (pedido do usuário: "ver ele indo para frente").
+- **Ponta no próprio .glb (+Z):** o `lookAt` do three.js aponta o +Z; alinhar
+  no export evita calcular o eixo do modelo no jogo.
+
+### Pendências
+- Ver no Quest se as letras (~0,35 m) ficam legíveis a 7 m e se os hashis
+  de ponta ficam claros vistos de trás da Fabi.

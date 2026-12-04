@@ -1,8 +1,11 @@
 import { EVENTS } from "../../config/constants.js";
+import { HIT_REACTION_DELAY } from "../../config/teacher-models.js";
 import {
   ATTACK_FX,
+  faintFxFor,
   fxFor,
   FX_AIM_RATIO,
+  impactDelay,
   MARK_DURATION,
   MAX_PARTICLES,
   MISS_OFFSET,
@@ -203,6 +206,13 @@ AFRAME.registerComponent("attack-vfx", {
     const fx = detail?.kind === ACTION_KINDS.ATTACK ? fxFor(detail.id, detail.ppLeft) : null;
     if (fx) {
       this.jobs.push({ fx, detail, t: 0, launched: false, impacted: false });
+    }
+    // Desmaio com efeito próprio (ex.: o Rodinha explode em fumaça): começa
+    // quando o golpe chega e a animação "Desmaio" já andou `after` ms.
+    const faintFx = detail?.fainted && !detail.missed ? faintFxFor(detail.targetName) : null;
+    if (faintFx) {
+      const hitAt = impactDelay(detail.id, detail.ppLeft) ?? HIT_REACTION_DELAY;
+      this.jobs.push({ fx: { ...faintFx, launchAt: hitAt + faintFx.after }, detail, t: 0 });
     }
   },
 
@@ -423,11 +433,17 @@ AFRAME.registerComponent("attack-vfx", {
       }
     }
     const k = Math.min(1, (job.t - fx.launchAt) / fx.travel);
-    const p = this.tmp.lerpVectors(job.from, job.to, k);
-    p.y += Math.sin(Math.PI * k) * fx.arc;
+    const p = this.arcPoint(job, k, this.tmp);
     if (job.object) {
       job.object.position.copy(p);
-      job.object.rotateX(fx.spin * dt);
+      if (fx.aim) {
+        // De ponta (dardo): olha para um ponto um pouco à frente na curva
+        // (passado o alvo, a curva continua descendo).
+        job.object.lookAt(this.arcPoint(job, k + 0.03, new THREE.Vector3()));
+        job.object.rotateZ(Math.sin(job.t * 0.03) * 0.15);
+      } else {
+        job.object.rotateX(fx.spin * dt);
+      }
     }
     if (Math.random() < 0.7) {
       this.fire.spawn({
@@ -446,8 +462,73 @@ AFRAME.registerComponent("attack-vfx", {
     return false;
   },
 
-  // Grito/gargalhada: anéis de som saem da boca a cada ~110 ms e vão até o
-  // alvo crescendo e sumindo; com `words`, a palavra também voa.
+  /** Ponto da trajetória em arco (k de 0 a 1; além de 1 a curva segue) do golpe `job`, em `out`. */
+  arcPoint(job, k, out) {
+    out.lerpVectors(job.from, job.to, k);
+    out.y += Math.sin(Math.PI * k) * job.fx.arc;
+    return out;
+  },
+
+  // Gargalhada: as letras (`letters`, em ciclo) saem da boca uma a cada
+  // `every` ms e vão pulando até o alvo, de frente para a câmera, crescendo.
+  // Espalhadas pelo caminho, mostram a risada avançando mesmo vista de trás.
+  runLaugh(job, dt) {
+    const { fx, detail } = job;
+    job.letters = job.letters || [];
+    const aim = new THREE.Vector3();
+    if (!this.aimOf(detail.target, aim)) {
+      this.clearJob(job);
+      return true;
+    }
+    const since = job.t - fx.launchAt;
+    if (since <= fx.duration && since >= (job.nextLetter || 0)) {
+      job.nextLetter = (job.nextLetter || 0) + fx.every;
+      const from = new THREE.Vector3();
+      if (this.originOf(detail.player, fx.origin, from)) {
+        const index = job.letterCount = (job.letterCount || 0) + 1;
+        const el = createEntity("a-text", {
+          // wrap-count baixo = letra grande (~0,35 m), legível do outro lado do campo
+          value: fx.letters[(index - 1) % fx.letters.length], align: "center", color: fx.color,
+          width: 1.4, "wrap-count": 4, position: vec3(from.x, from.y, from.z),
+        });
+        this.el.sceneEl.appendChild(el);
+        job.letters.push({ el, from, to: this.destination(job, from, aim), age: 0, phase: index * 1.3 });
+      }
+    }
+    const camera = this.el.sceneEl.camera;
+    camera.getWorldPosition(this.cameraPos);
+    job.letters = job.letters.filter((letter) => {
+      letter.age += dt * 1000;
+      const k = Math.min(1, letter.age / fx.travel);
+      const o = letter.el.object3D;
+      o.position.lerpVectors(letter.from, letter.to, k);
+      o.position.y += Math.abs(Math.sin(k * Math.PI * 3 + letter.phase)) * 0.18;
+      o.scale.setScalar(0.6 + 0.9 * k);
+      o.lookAt(this.cameraPos);
+      o.rotateZ(Math.sin(letter.age * 0.02 + letter.phase) * 0.35);
+      if (Math.random() < 0.3) {
+        this.fire.spawn({
+          at: o.position, vel: [rand(-0.2, 0.2), rand(0, 0.3), rand(-0.2, 0.2)], life: rand(200, 350),
+          size: [0.07, 0.01], color: [fx.fire[0], fx.fire[1]], alpha: [0.9, 0], drag: 1,
+        });
+      }
+      if (k >= 1) {
+        letter.el.remove();
+        return false;
+      }
+      return true;
+    });
+    if (!job.impacted && since >= fx.travel) {
+      job.impacted = true;
+      if (!detail.missed) {
+        this.burst(aim, fx, { fire: 22, smoke: 6, speed: 1.8, scale: 0.8 });
+      }
+    }
+    return since >= fx.duration + fx.travel && job.letters.length === 0;
+  },
+
+  // Grito: anéis de som saem da boca a cada ~110 ms e vão até o alvo
+  // crescendo e sumindo; com `words`, a palavra também voa.
   runShout(job, dt) {
     const { fx, detail } = job;
     job.rings = job.rings || [];
@@ -710,6 +791,37 @@ AFRAME.registerComponent("attack-vfx", {
     return since >= fx.duration + fx.travel && job.heads.length === 0;
   },
 
+  // Explosão de fumaça no PokeProf que desmaiou (uma vez): anel de fumaça
+  // espalhando pelo chão, coluna subindo e fagulhas.
+  runPoof(job) {
+    const at = this.tmp;
+    const creature = this.creatureOf(job.detail.target);
+    if (!creature) {
+      return true;
+    }
+    creature.object3D.getWorldPosition(at);
+    const height = creatureHeight(creature);
+    const { fx } = job;
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2;
+      const speed = rand(1.2, 2);
+      this.smoke.spawn({
+        at: new THREE.Vector3(at.x + Math.cos(a) * 0.15, at.y + 0.1, at.z + Math.sin(a) * 0.15),
+        vel: [Math.cos(a) * speed, rand(0.1, 0.4), Math.sin(a) * speed], life: rand(900, 1400),
+        size: [0.35, 0.9], color: [fx.smoke, fx.smoke], alpha: [0.75, 0], drag: 2.5,
+      });
+    }
+    for (let i = 0; i < 40; i++) {
+      this.smoke.spawn({
+        at: new THREE.Vector3(at.x + rand(-0.3, 0.3), at.y + rand(0.05, height * 0.5), at.z + rand(-0.3, 0.3)),
+        vel: [rand(-0.5, 0.5), rand(0.4, 1.4), rand(-0.5, 0.5)], life: rand(1000, 1700),
+        size: [0.4, 1.1], color: [fx.smoke, fx.smoke], alpha: [0.8, 0], drag: 1.5,
+      });
+    }
+    this.burst(at.clone().setY(at.y + height * 0.25), fx, { fire: 45, smoke: 0, speed: 3, scale: 1.1 });
+    return true;
+  },
+
   removeRing(ring) {
     this.el.sceneEl.object3D.remove(ring.mesh);
     ring.mesh.material.dispose();
@@ -720,6 +832,8 @@ AFRAME.registerComponent("attack-vfx", {
     job.text?.remove();
     (job.rings || []).forEach((ring) => this.removeRing(ring));
     job.rings = [];
+    (job.letters || []).forEach((letter) => letter.el.remove());
+    job.letters = [];
     if (job.object) {
       this.el.sceneEl.object3D.remove(job.object);
       job.object = null;
@@ -739,7 +853,8 @@ AFRAME.registerComponent("attack-vfx", {
         const run = {
           projectile: this.runProjectile, stream: this.runStream, mark: this.runMark,
           model: this.runModel, shout: this.runShout, cloud: this.runCloud,
-          run: this.runRun, bolt: this.runBolt, spiral: this.runSpiral,
+          run: this.runRun, bolt: this.runBolt, spiral: this.runSpiral, poof: this.runPoof,
+          laugh: this.runLaugh,
         }[job.fx.kind];
         const done = run ? run.call(this, job, dt) : true;
         return !done;

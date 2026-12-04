@@ -407,7 +407,7 @@ apagado.
   aceitáveis (o cabelo parecendo capuz, o piercing virado, o salto) só ficaram
   bons depois de comparar com fotos de referência que ele mandou.
 
-### 04/12 — HUD que sai da frente da luta, plano de sons e escolha do time
+### 04/12 — HUD que sai da frente da luta, desmaios, plano de sons e escolha do time
 
 **Decisões:**
 
@@ -448,6 +448,24 @@ apagado.
   torcida reagindo aos golpes: dá clima de arena sem cobrir os efeitos.
 - O menu inicial vai ter controle de volume, separando música e efeitos.
 
+**Desmaios com personalidade:**
+
+- Cada professor agora solta o que segura ao desmaiar: o Rodinha deixa a
+  caneta cair e explode em fumaça; o Murilo deixa a pokébola rolar e o filho
+  corre para dar tapinhas na barriga dele; o cachorro da Fabi pula no peito
+  dela e lambe o rosto. O desmaio virou um momento de recompensa para quem
+  venceu e de humor para quem perdeu.
+- Troquei o sushi da Fabi por hashis: no Sayonaralho ela arremessa hashis
+  gigantes. Também tirei uma palavra do nome do golpe Raio Verde.
+- Para caber a cena, o professor desmaiado demora mais para voltar à
+  pokébola; vou conferir no Quest se o ritmo continua bom.
+- Dois golpes do Murilo (a risada e o "Senhores e Senhoritas") tinham o
+  mesmo efeito visual. Dei à risada um efeito próprio: as letras "HAHAHA" saem
+  da boca em fila, pulando até o adversário. Como os jogadores veem o golpe
+  de trás ou de frente, uma palavra só parecia parada; espalhadas pelo
+  caminho, as letras mostram a risada avançando.
+- Os hashis da Fabi agora voam de ponta, como dardos, em vez de girar.
+
 **Mais professores e escolha do time (depois dos sons):**
 
 - Vou adicionar mais 2 professores, chegando a 5. Antes de cada partida o
@@ -473,7 +491,7 @@ apagado.
    da partida.
 3. Aplicar a rodada de testes de aceitação no Quest 3 com alunos e coletar as
    respostas do questionário (imersão, conforto e compreensão dos turnos).
-4. Testar os três professores (golpes, efeitos e o easter egg do Murilo) no
+4. Testar os três professores (golpes, efeitos, desmaios e o easter egg do Murilo) no
    Quest 3, principalmente o desempenho com dois modelos em campo.
 5. Implementar o plano B de conexão (servidor TURN ou canal via HTTPS) para
    partidas J1 x J2 em redes que bloqueiam P2P direto.

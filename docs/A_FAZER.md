@@ -258,6 +258,19 @@ Fim de partida: "Jogar de novo" (mesma sala, mesmos jogadores) e
     próprios (Cachorrada, Sayonaralho, Raio Verde, TDA) e efeitos.
   - [ ] Testar a Fabi no Quest (1,25 m, leitura do raio e da espiral, cachorro
     correndo).
+  - [x] Desmaios com cena: Rodinha solta a caneta e explode em fumaça; Murilo
+    solta a pokébola e o filho vem dar tapinhas; o cachorro da Fabi pula no
+    peito dela e lambe (04/12).
+  - [x] Fabi: hashis no lugar do sushi; Sayonaralho arremessa hashis gigantes.
+  - [x] Murilo: Risada com efeito próprio (letras "HAHA" pulando em fila até o
+    alvo); Senhores e Senhoritas fica com os anéis. Hashis voam de ponta,
+    como dardos.
+  - [ ] Testar no Quest: letras da Risada legíveis a 7 m; hashis de ponta
+    vistos de trás da Fabi.
+  - [ ] Testar os desmaios no Quest: leitura a 7 m, fumaça do Rodinha
+    (desempenho) e se 5,4 s até recolher o PokeProf não ficou longo demais.
+  - [ ] e2e: `vfxDogRunning` oscila entre execuções (corrida com o
+    carregamento do `fabi_cao.glb`?).
 ## Validar no Quest 3
 
 - [ ] Salas J1 x J2 (PC x Quest, no roteador de casa): criar a sala

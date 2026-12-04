@@ -567,6 +567,7 @@ async function run() {
     .applyMatrix4(new THREE.Matrix4().copy(fabi.el.object3D.matrixWorld).invert()) : null;
   out.fabiHeightM = fabiBox ? +(fabiBox.max.y - fabiBox.min.y).toFixed(2) : null;
   out.fabiClips = Object.keys(fabi?.actions || {}).length;
+  out.fabiHandAnchor = fabi?.anchors?.hand?.name ?? null; // hashis (Sayonaralho)
   const fabiAttack = (id) => scene.emit("turnaction", { kind: "attack", player: "p1", target: "p2", id, label: id, damage: 1, missed: false, fainted: false, ppLeft: 3 });
   fabiAttack("cachorrada");
   for (let i = 0; i < 40; i++) await frame(); // > lançamento (430 ms)
@@ -582,6 +583,15 @@ async function run() {
   out.vfxSpiralHeads = vfx.jobs.find((j) => j.fx.kind === "spiral")?.heads?.length ?? 0;
   for (let i = 0; i < 140; i++) await frame();
   out.vfxFabiCleaned = vfx.jobs.length === 0;
+  // Cada desmaio (com o objeto caindo, o filho, o cachorro) termina antes de
+  // o PokeProf voltar para a bola, mesmo depois do impacto mais demorado.
+  const { FAINT_RECALL_DELAY } = await import("./src/config/battle.js");
+  const { ATTACK_FX } = await import("./src/config/vfx.js");
+  const slowestImpact = Math.max(...Object.values(ATTACK_FX).map((fx) => fx.launchAt + (fx.travel || 0)));
+  const faintMs = [...document.querySelectorAll("[teacher-model]")].map((el) => el.components["teacher-model"])
+    .filter((m) => m?.actions?.Desmaio).map((m) => [m.data.name, Math.round(m.actions.Desmaio.getClip().duration * 1000)]);
+  out.faintClipsMs = Object.fromEntries(faintMs);
+  out.faintFitsRecallDelay = faintMs.length > 0 && faintMs.every(([, ms]) => ms + slowestImpact <= FAINT_RECALL_DELAY);
   out.rodinhaWasHit = actions.some((a) => a.target === rodinhaPlayer && !a.missed);
   out.logLines = [...hud.querySelectorAll(".hud-log-line")].map((t) => t.getAttribute("value")).filter(Boolean);
   out.logOutsideLeftOfPanel = hud.querySelector(".hud-log").object3D.position.x < -0.2; // longe do campo
@@ -654,9 +664,12 @@ async function run() {
   for (let i = 0; i < 70; i++) await frame(); // passa o impacto da Bigodada (~0,95 s)
   const p2Model = document.querySelector('.released-pokemon[data-player="p2"]')?.firstChild?.components["teacher-model"];
   out.rodinhaFaintClip = p2Model?.current ?? null; // Desmaio, ainda em campo
+  out.rodinhaPoofQueued = vfx.jobs.some((j) => j.fx.kind === "poof"); // explosão de fumaça a caminho
   out.foeStillOutDuringFaintAnim = pokemonsOf("p2");
   out.noChoiceWhileFoeFainted = !battle.canChoose("p1");
-  for (let i = 0; i < 170; i++) await frame(); // 70 + 170 quadros > FAINT_RECALL_DELAY (3600 ms)
+  for (let i = 0; i < 90; i++) await frame(); // impacto (~0,95 s) + 1,35 s: Rodinha bate no chão
+  out.rodinhaFaintSmoke = vfx.smoke.count; // explodiu em fumaça (config/vfx.js → FAINT_FX)
+  for (let i = 0; i < 190; i++) await frame(); // 70 + 90 + 190 quadros > FAINT_RECALL_DELAY (5400 ms)
   out.foeReturning = p2Ball.hasAttribute("data-returning");
   out.foeRecalled = p2Ball.components["pokemon-release"].creature === null;
   for (let i = 0; i < 100; i++) await frame();
@@ -695,6 +708,28 @@ async function run() {
   out.vfxKidFlying = vfx.jobs.some((j) => j.object && j.fx.model.includes("murilo_filho"));
   for (let i = 0; i < 140; i++) await frame();
   out.vfxModelsCleaned = vfx.jobs.length === 0;
+  // Risada (letras pulando, sem anéis) e Senhores e Senhoritas (anéis) são
+  // efeitos diferentes; os hashis da Fabi voam de ponta para o alvo.
+  const muriloSays = (id) => scene.emit("turnaction", { kind: "attack", player: "p2", target: "p1", id, label: id, damage: 1, missed: false, fainted: false, ppLeft: 3 });
+  muriloSays("risada-ensurdecedora");
+  for (let i = 0; i < 45; i++) await frame(); // > lançamento (330 ms) + algumas letras
+  const laugh = vfx.jobs.find((j) => j.fx.kind === "laugh");
+  out.laughLetters = laugh?.letters.length ?? 0;
+  out.laughLettersText = [...new Set((laugh?.letters || []).map((l) => l.el.getAttribute("value")))].sort().join("");
+  out.laughNoRings = !(laugh?.rings?.length);
+  for (let i = 0; i < 130; i++) await frame();
+  muriloSays("senhores-e-senhoritas");
+  for (let i = 0; i < 40; i++) await frame();
+  out.shoutRings = vfx.jobs.find((j) => j.fx.kind === "shout")?.rings.length ?? 0;
+  for (let i = 0; i < 130; i++) await frame();
+  scene.emit("turnaction", { kind: "attack", player: "p1", target: "p2", id: "sayonaralho", label: "Sayonaralho", damage: 1, missed: false, fainted: false, ppLeft: 3 });
+  for (let i = 0; i < 50; i++) await frame(); // > lançamento (600 ms)
+  const hashi = vfx.jobs.find((j) => j.object && j.fx.model.includes("fabi_hashi"));
+  const hashiDir = hashi ? hashi.object.getWorldDirection(new THREE.Vector3()) : null;
+  const hashiToTarget = hashi ? hashi.to.clone().sub(hashi.object.position).normalize() : null;
+  out.hashiFliesTipFirst = hashi ? +hashiDir.dot(hashiToTarget).toFixed(2) : null; // ~1 = ponta para o alvo
+  for (let i = 0; i < 120; i++) await frame();
+  out.vfxLaughHashiCleaned = vfx.jobs.length === 0 && !document.querySelector("a-text[value='H'], a-text[value='A']");
   scene.emit("gamereset"); await frame();
   out.cardHpAfterReset = hpText();
   out.noCardsAfterReset = hud.querySelectorAll(".hud-field-card").length === 0;

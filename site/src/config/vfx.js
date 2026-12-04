@@ -11,8 +11,11 @@
 //   kind      "projectile" (bola que voa com rastro), "stream" (jato
 //             contínuo de fumaça), "mark" (marca no alvo), "model" (um .glb
 //             que voa girando em arco: `model`, `size` = maior medida em m,
-//             `spin` rad/s, `arc` m), "shout" (anéis de som saindo da boca:
-//             `color`, `words` opcional) ou "cloud" (nuvem com chuva sobre o
+//             `spin` rad/s, `arc` m; com `aim`, voa de ponta como um dardo,
+//             seguindo a curva, sem girar: a ponta é o +Z do .glb), "shout"
+//             (anéis de som saindo da boca: `color`, `words` opcional),
+//             "laugh" (fila de letras `letters` pulando da boca até o alvo,
+//             uma a cada `every` ms: `color`) ou "cloud" (nuvem com chuva sobre o
 //             alvo: `cloud`, `rain`), "run" (um .glb que corre pelo chão aos
 //             pulinhos até o alvo: `model`, `size`, `hop` m, `hops`), "bolt"
 //             (raio tremeluzente: `core`, `color`) ou "spiral" (três fios
@@ -69,10 +72,11 @@ export const ATTACK_FX = Object.freeze({
     origin: "mouth", kind: "shout", launchAt: 400, travel: 600, duration: 850,
     color: "#8fd3ff", fire: ["#ffffff", "#8fd3ff"], smoke: "#d8f0ff",
   }),
-  // Gargalhada (quadros 11 a 41): anéis amarelos e "HA" voando até o alvo.
+  // Gargalhada (quadros 11 a 41): "H A H A H A..." sai da boca letra por letra,
+  // pulando em fila até o alvo (de longe dá para ver a risada avançando).
   "risada-ensurdecedora": Object.freeze({
-    origin: "mouth", kind: "shout", launchAt: 330, travel: 650, duration: 1000,
-    color: "#ffe066", words: "HA", fire: ["#ffffff", "#ffe066"], smoke: "#fff3c4",
+    origin: "mouth", kind: "laugh", launchAt: 330, travel: 900, duration: 1000, every: 100,
+    letters: "HA", color: "#ffe066", fire: ["#ffffff", "#ffe066"], smoke: "#fff3c4",
   }),
   // Aponta para o adversário (quadro 12): nuvem preta em cima dele, com chuva.
   "peso-na-consciencia": Object.freeze({
@@ -87,11 +91,11 @@ export const ATTACK_FX = Object.freeze({
     model: "assets/models/professores/fabi_cao.glb", size: 0.4, hop: 0.07, hops: 7,
     fire: ["#ffffff", "#d9a066"], smoke: "#c9b49a",
   }),
-  // O sushi sai da mão dela (quadro 18) girando em arco.
+  // Os hashis saem da mão dela (quadro 18) gigantes e voam de ponta, como dardos.
   sayonaralho: Object.freeze({
-    origin: "hand", kind: "model", launchAt: 600, travel: 650,
-    model: "assets/models/professores/fabi_sushi.glb", size: 0.2, spin: 12, arc: 0.5,
-    fire: ["#ffffff", "#f58a55"], smoke: "#f4efe6",
+    origin: "hand", kind: "model", launchAt: 600, travel: 600,
+    model: "assets/models/professores/fabi_hashi.glb", size: 0.9, spin: 0, arc: 0.35, aim: true,
+    fire: ["#ffffff", "#d9b36a"], smoke: "#f4efe6",
   }),
   // Mãos juntas à frente (quadros 8 a 34): raio verde tremeluzente (tipo grama).
   "raio-verde": Object.freeze({
@@ -105,6 +109,22 @@ export const ATTACK_FX = Object.freeze({
     fire: ["#f3d9ff", "#c06bff"], smoke: "#4a1f6b",
   }),
 });
+
+// Efeito ao desmaiar, por professor (nome em config/teachers.js). Começa
+// `after` ms depois de o golpe chegar (quando a animação "Desmaio" começa).
+//   kind "poof": explosão de fumaça no chão, com fagulhas (`fire`, `smoke`).
+export const FAINT_FX = Object.freeze({
+  // Bate no chão (quadro 42 do "Desmaio") e explode em fumaça; a fumaça
+  // baixa e ele fica deitado, com a caneta caída à frente.
+  Rodinha: Object.freeze({
+    kind: "poof", after: 1350, fire: ["#ff3b1f", "#ffb347"], smoke: "#6e6e6e",
+  }),
+});
+
+/** Efeito de desmaio do professor `name`, ou null. */
+export function faintFxFor(name) {
+  return FAINT_FX[name] || null;
+}
 
 // Limite de partículas vivas (Quest): acima disso, as novas são ignoradas.
 export const MAX_PARTICLES = 700;

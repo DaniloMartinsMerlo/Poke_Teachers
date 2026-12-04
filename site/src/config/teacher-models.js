@@ -72,8 +72,8 @@ export const TEACHER_MODELS = Object.freeze({
       "raio-verde": "RaioVerde",
       tda: "TDA",
     }),
-    // "Sushi": osso do sushi na mão direita. "Dog": osso do cachorro (nos pés dele).
-    anchors: Object.freeze({ hand: "Sushi", dog: "Dog" }),
+    // "Hashi": osso dos hashis na mão direita. "Dog": osso do cachorro (nos pés dele).
+    anchors: Object.freeze({ hand: "Hashi", dog: "Dog" }),
   }),
 });
 

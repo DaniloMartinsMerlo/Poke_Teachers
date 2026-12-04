@@ -407,7 +407,7 @@ apagado.
   aceitáveis (o cabelo parecendo capuz, o piercing virado, o salto) só ficaram
   bons depois de comparar com fotos de referência que ele mandou.
 
-### 04/12 — HUD que sai da frente da luta
+### 04/12 — HUD que sai da frente da luta, plano de sons e escolha do time
 
 **Decisões:**
 
@@ -429,11 +429,51 @@ apagado.
 - A interface precisa mudar conforme o momento do jogo: na hora de escolher,
   o menu é o foco; na hora da luta, ele deve sair da frente.
 
+**Planejamento dos sons (próxima semana):**
+
+- O jogo ainda é totalmente mudo. Na próxima semana o foco é o som: cada
+  ação importante (pegar e arremessar a pokébola, soltar o professor,
+  acertar, errar, desmaiar, vencer) precisa de um retorno sonoro, e cada
+  professor vai ganhar voz e som próprios nos golpes.
+- Decidi usar som espacial: em VR, ouvir o golpe vindo de onde o professor
+  está ajuda a imersão tanto quanto o visual.
+- Organizei por prioridade: primeiro o retorno da jogabilidade, depois a
+  identidade dos professores e por último ambiência e música, para que, se
+  faltar tempo, o essencial já esteja pronto.
+- Só vou usar sons livres (CC0) ou feitos por mim; nada da franquia Pokémon.
+- As vozes vão ser mistas: alguns golpes com gravações reais dos
+  professores (com a autorização deles), que dão mais personalidade, e os
+  demais com sons prontos.
+- Música só no menu, em estilo cartoon. Na batalha preferi o som de uma
+  torcida reagindo aos golpes: dá clima de arena sem cobrir os efeitos.
+- O menu inicial vai ter controle de volume, separando música e efeitos.
+
+**Mais professores e escolha do time (depois dos sons):**
+
+- Vou adicionar mais 2 professores, chegando a 5. Antes de cada partida o
+  jogador escolhe 3 deles; contra o computador, ele sorteia os 3 dele. Em
+  J1 x J2, os dois escolhem ao mesmo tempo e a luta começa quando ambos
+  confirmam.
+- A escolha do time dá mais estratégia (vantagem de tipo) e rejogabilidade:
+  cada partida pode ter uma combinação diferente.
+- As escolhas não se excluem: os dois jogadores podem ter o mesmo professor,
+  ou até o mesmo time. Assim ninguém fica sem o seu favorito.
+- O time do adversário fica escondido até ele soltar cada professor, para
+  manter a surpresa e a estratégia de troca.
+- Não haverá tempo limite para escolher: a escolha faz parte da diversão e
+  não quero pressionar quem está começando no VR.
+- Os dois novos professores ainda vou definir.
+
 ## Próximos passos
 
-1. Aplicar a rodada de testes de aceitação no Quest 3 com alunos e coletar as
+1. Semana de 07/12 a 11/12: colocar os sons na gameplay (pokébola, menu,
+   batalha, golpes e vozes dos professores, ambiência), por prioridade, e
+   testar o som espacial no Quest 3.
+2. Adicionar mais 2 professores e a tela de escolha do time (3 de 5) antes
+   da partida.
+3. Aplicar a rodada de testes de aceitação no Quest 3 com alunos e coletar as
    respostas do questionário (imersão, conforto e compreensão dos turnos).
-2. Testar os três professores (golpes, efeitos e o easter egg do Murilo) no
+4. Testar os três professores (golpes, efeitos e o easter egg do Murilo) no
    Quest 3, principalmente o desempenho com dois modelos em campo.
-3. Implementar o plano B de conexão (servidor TURN ou canal via HTTPS) para
+5. Implementar o plano B de conexão (servidor TURN ou canal via HTTPS) para
    partidas J1 x J2 em redes que bloqueiam P2P direto.

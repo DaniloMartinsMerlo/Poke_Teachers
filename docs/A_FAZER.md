@@ -7,6 +7,155 @@ certa.
 
 ---
 
+## Próxima semana (07/12–11/12): sons na gameplay
+
+Planejado com o usuário em 2026-12-04. Hoje o jogo não tem nenhum som.
+Objetivo: todo momento importante da partida ter um retorno sonoro, e cada
+professor ter "voz" e golpes com som próprio.
+
+### Decisões técnicas propostas
+
+- **Áudio espacial:** usar o componente `sound` do A-Frame
+  (`THREE.PositionalAudio`): o golpe soa de onde o professor está, a bola
+  soa onde quica. Sons de interface (HUD, menu) e música **não** são
+  posicionais.
+- **Um componente só ouve eventos:** `game-audio` (em
+  `components/scene/`) escuta os `EVENTS` que já existem (`ballthrown`,
+  `balllanded`, `pokemonreleased`, `turnaction`, `gameover`...) e toca o
+  som. Nenhum componente do jogo chama o áudio direto.
+- **Mapa evento → som em `config/sounds.js`** (arquivo, volume,
+  posicional ou não, variações). Decisão de *qual* som tocar (acerto,
+  errou, super efetivo, volume pelo impacto da bola) em
+  `domain/sound.js`, testável no Node.
+- **Arquivos em `site/assets/sounds/`**, `.mp3` curtos (toca no Quest e
+  em qualquer navegador), mono para os posicionais, poucos KB cada.
+  Licença de cada um em `site/assets/sounds/CREDITOS.md`.
+- **Fontes:** CC0 (Kenney, Freesound CC0, Pixabay) ou gerados (jsfxr,
+  Audacity). **Nada de música/efeito da franquia Pokémon** (direitos).
+- **Desbloqueio do áudio:** navegadores só tocam som depois de um gesto
+  do usuário; o primeiro clique no menu / entrar no VR libera o
+  `AudioContext`.
+- **J1 x J2:** cada headset toca os sons a partir dos eventos que já
+  chegam sincronizados; não se manda som pela rede.
+
+### Decidido com o usuário (04/12)
+
+- **Vozes: misto.** Alguns golpes com gravações reais dos professores
+  (com autorização deles), o resto com sons prontos (CC0). Escolher com
+  cada professor quais frases gravar; o que não for gravado usa efeito
+  pronto.
+- **Música só no menu**, em estilo **cartoon**. Na batalha **não há
+  música**: o clima vem da **torcida** da arena (loop baixo que reage a
+  golpe forte, desmaio e vitória). Jingle curto de vitória/derrota.
+- **Efeitos:** estilo livre, o que combinar melhor com cada ação.
+- **Volume no menu inicial**, com **música e efeitos separados** (e mudo).
+  Guardar a escolha no `localStorage` para valer na próxima vez.
+
+### Lista de sons (por prioridade)
+
+#### P1 — retorno da jogabilidade
+
+- [ ] Pokébola: pegar, arremesso ("vush", mais forte quanto mais rápido),
+  quicar no chão (volume pelo impacto), soltar o PokeProf ("pop" de
+  abertura), recolher (bola puxando de volta), bloqueada
+  (`sendoutblocked`: som de "não pode").
+- [ ] HUD/menu: passar o laser/dedo no botão, clicar, botão desativado.
+- [ ] Batalha genérica: acerto, errou, super efetivo, pouco efetivo,
+  desmaio, power-up de status (ATQ/DEF/VEL subindo) e de cura (Intervalo).
+- [ ] Fim de jogo: vitória e derrota.
+
+#### P2 — identidade dos professores
+
+- [ ] Grito de entrada de cada um ao sair da pokébola.
+- [ ] Rodinha: Canetada (rabisco + chama), Bigodada ("swish"), Fumaça
+  Neles (chiado de fumaça), Reprovar (carimbo + fogo).
+- [ ] Murilo: Capturar (pokébola fechando; easter egg do último PP com o
+  grito do filho), Senhores e Senhoritas (voz de anúncio com eco), Risada
+  Ensurdecedora (risada distorcida/alta), Peso na Consciência (impacto
+  grave).
+- [ ] Fabi: Cachorrada (latidos + patinhas correndo), Sayonaralho
+  ("vush" do sushi + "sayonara"), Raio Verde (zap elétrico), TDA
+  ("wobble" da espiral).
+- [ ] Golpes padrão (Prova Surpresa, Chamada Oral, Trabalho em Grupo,
+  Reprovar): um som cada ou reaproveitar os de acerto.
+
+#### P3 — ambiência e música
+
+- [ ] Torcida da arena em loop baixo, que reage a golpe forte, desmaio e
+  vitória (no lugar de música na batalha).
+- [ ] Música cartoon do menu.
+- [ ] Controle de volume (música / efeitos / mudo) no menu inicial.
+- [ ] Salas J1 x J2: adversário conectou, adversário saiu.
+
+### Etapas da semana
+
+- [ ] **Seg 07/12:** combinar com os professores quais frases gravar; estrutura (`config/sounds.js`,
+  `domain/sound.js`, componente `game-audio`, desbloqueio do áudio);
+  sons da pokébola.
+- [ ] **Ter 08/12:** HUD/menu e sons genéricos da batalha + fim de jogo.
+- [ ] **Qua 09/12:** golpes e gritos dos professores (gravar as vozes, se
+  for o caso).
+- [ ] **Qui 10/12:** torcida, música do menu, controle de volume;
+  equilibrar volumes; conferir J1 x J2.
+- [ ] **Sex 11/12:** testar no Quest 3 (posição do som, volume, atraso,
+  desempenho); testes de domínio (qual som para cada resultado) e e2e
+  (evento dispara o som certo).
+
+## Depois dos sons: 5 professores e seleção do time
+
+Pedido do usuário em 2026-12-04. Entram **mais 2 professores** (total 5)
+e cada jogador escolhe **3 dos 5** antes da partida.
+
+### Fluxo
+
+```text
+Tela inicial
+├── J1 x COMP → [Seleção do time] → partida
+│               o computador sorteia os 3 dele entre os 5
+└── J1 x J2   → sala conectada → [Seleção do time] (os dois escolhem
+                ao mesmo tempo) → partida quando os dois confirmarem
+```
+
+### Decisões propostas
+
+- Seleção em **painel 3D** como a tela inicial (laser e pinça): os 5
+  cartões (foto, tipo, atributos, golpes), tocar marca/desmarca, botão
+  **Confirmar** só libera com 3 marcados.
+- As 3 bolas do suporte recebem os escolhidos, na ordem em que foram
+  marcados. Hoje os professores de cada lado são fixos.
+- Regra de escolha (3 distintos de 5, sorteio do computador) em
+  `domain/`, testável no Node; lista dos professores continua em
+  `config/teachers.js`.
+- J1 x J2: cada lado manda a escolha ao anfitrião; o anfitrião só começa
+  a partida quando tem as duas (nova mensagem no protocolo). Enquanto um
+  espera, mostrar "Aguardando o adversário escolher...".
+- Prévia da bola (card do PokeProf ao mirar) só vale para as bolas do
+  próprio jogador; as do adversário ficam sem nome até saírem.
+
+### Decidido com o usuário (04/12)
+
+- **Escolhas independentes:** os dois lados podem ter o mesmo professor,
+  até o time inteiro igual. O computador sorteia entre os 5 sem olhar o
+  time do jogador.
+- **Time do adversário escondido:** cada professor dele só aparece quando
+  sai da pokébola (a bola/cartão não revela antes).
+- **Sem tempo limite** para escolher no J1 x J2: a partida espera os dois.
+
+### Para decidir
+
+- [ ] Quem são os 2 novos professores e seus tipos (hoje: fogo, água,
+  grama). O usuário vai definir mais para frente. Cada um precisa de foto,
+  atributos, golpes, modelo 3D, animações, efeitos e sons, como os outros 3.
+
+### Etapas
+
+- [ ] 1. Domínio da seleção + testes (validar 3 distintos, sorteio).
+- [ ] 2. Painel de seleção e ligação com as bolas do suporte (J1 x COMP).
+- [ ] 3. Seleção em J1 x J2 (protocolo + espera do outro jogador).
+- [ ] 4. Os 2 novos professores (dados, modelo, golpes, efeitos, sons),
+  quando o usuário definir quem são. As etapas 1–3 já funcionam com os 3
+  atuais (escolher 3 de 3) e ganham os novos sem mudar o código.
+
 ## Próximo: tela inicial e partida de 2 jogadores
 
 Planejado com o usuário em 2026-11-23. Fazer **na ordem das etapas**:

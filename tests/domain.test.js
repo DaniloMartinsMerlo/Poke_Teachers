@@ -564,17 +564,22 @@ test("bola segurada: segmento prolongado pelo raio", () => {
 // ------------------------------------------------------- tela inicial
 import { chooseMenuOption, panelPlacement, shouldReplacePanel, stackPositions } from "../site/src/domain/menu.js";
 import { MENU_OPTIONS } from "../site/src/config/menu.js";
+import {
+  adjustAudioVolume, DEFAULT_AUDIO_SETTINGS, normalizeAudioSettings,
+} from "../site/src/domain/audio-settings.js";
 
 test("menu: J1 x COMP abre a partida; J1 x J2 e créditos trocam de tela; Voltar volta", () => {
   const go = (screen, action, extra = {}) => chooseMenuOption(screen, { action, ...extra });
   assert.deepEqual(go("home", "vs-cpu"), { screen: "home", start: "cpu", notice: null, network: null });
   assert.equal(go("home", "vs-player").screen, "versus");
   assert.equal(go("home", "credits").screen, "credits");
+  assert.equal(go("home", "audio-settings").screen, "audio-settings");
   assert.equal(go("credits", "back").screen, "home");
+  assert.equal(go("audio-settings", "back").screen, "home");
   assert.equal(go("versus", "back").screen, "home");
   // Opção marcada "soon": só o aviso.
   assert.equal(go("versus", "create-room", { soon: true }).notice, "soon");
-  assert.deepEqual(MENU_OPTIONS.home.map((o) => o.action), ["vs-cpu", "vs-player", "credits"]);
+  assert.deepEqual(MENU_OPTIONS.home.map((o) => o.action), ["vs-cpu", "vs-player", "credits", "audio-settings"]);
   // Salas: criar abre a sala; entrar abre o teclado; Entrar conecta;
   // Cancelar/Voltar saem da sala e voltam para J1 x J2.
   assert.deepEqual(go("versus", "create-room"), { screen: "hosting", start: null, notice: null, network: "create" });
@@ -583,6 +588,18 @@ test("menu: J1 x COMP abre a partida; J1 x J2 e créditos trocam de tela; Voltar
   assert.deepEqual(go("hosting", "back"), { screen: "versus", start: null, notice: null, network: "leave" });
   assert.deepEqual(go("join", "back"), { screen: "versus", start: null, notice: null, network: "leave" });
   assert.equal(go("versus", "back").network, null);
+});
+
+test("audio: volume configuravel em passos, limitado a 0-100%, com mute persistivel", () => {
+  assert.deepEqual(normalizeAudioSettings(), DEFAULT_AUDIO_SETTINGS);
+  assert.deepEqual(normalizeAudioSettings({
+    musicVolume: -0.5, effectsVolume: 1.5, muted: "sim",
+  }), { musicVolume: 0, effectsVolume: 1, muted: false });
+  assert.deepEqual(adjustAudioVolume(DEFAULT_AUDIO_SETTINGS, "music", -0.1), {
+    musicVolume: 0.9, effectsVolume: 1, muted: false,
+  });
+  assert.deepEqual(adjustAudioVolume({ musicVolume: 0.05 }, "music", -0.1).musicVolume, 0);
+  assert.throws(() => adjustAudioVolume(DEFAULT_AUDIO_SETTINGS, "unknown", 0.1), RangeError);
 });
 
 test("menu: painel à frente da cabeça e botões empilhados de cima para baixo", () => {
@@ -880,5 +897,64 @@ test("HUD: compacto só enquanto o turno resolve, nunca no fim de jogo", () => {
   assert.equal(isHudCompact({ resolving: true, gameOver: true }), false);
   assert.equal(isHudCompact({ resolving: true, page: "gameover" }), false);
   assert.equal(isHudCompact(), false);
+});
+
+// ---------------------------------------------------------------------
+// Catálogo de sons (config/sounds.js e arquivos em site/assets/sounds/)
+import { existsSync } from "node:fs";
+import { SOUNDS, soundSrc } from "../site/src/config/sounds.js";
+import { cryForTeacher, soundsForTurnAction } from "../site/src/domain/sound.js";
+
+test("sons: todo som configurado tem arquivo .mp3 e cada golpe possui áudio", () => {
+  for (const [id, entry] of Object.entries(SOUNDS)) {
+    const fileUrl = new URL(`../site/${soundSrc(id)}`, import.meta.url);
+    assert.ok(existsSync(fileUrl), `Arquivo ausente para ${id}: ${entry.file}`);
+    assert.ok(entry.volume >= 0 && entry.volume <= 1, `Volume inválido para ${id}`);
+  }
+  ALL_ATTACKS.forEach(({ id }) => {
+    assert.ok(SOUNDS[id], `Golpe sem som no catálogo: ${id}`);
+  });
+  Object.keys(ATTACK_FX).forEach((id) => {
+    assert.ok(SOUNDS[id], `Efeito visual sem som no catálogo: ${id}`);
+  });
+});
+
+test("sons: professor toca seu golpe próprio, mas golpe padrão não usa áudio individual", () => {
+  const ownMove = soundsForTurnAction({
+    kind: "attack", id: "canetada", actorName: "Rodinha", missed: false,
+    multiplier: 1.5, fainted: false,
+  });
+  assert.ok(ownMove.some(({ id }) => id === "canetada"));
+  assert.ok(ownMove.some(({ id }) => id === "super-effective"));
+  assert.ok(!ownMove.some(({ id }) => id === "prova-surpresa"));
+
+  const defaultMove = soundsForTurnAction({
+    kind: "attack", id: "prova-surpresa", actorName: "PokeProf", missed: false,
+    multiplier: 1, fainted: false,
+  });
+  assert.deepEqual(defaultMove, [{ id: "hit", source: "target" }]);
+});
+
+test("sons: erro, desmaio, power-up e grito de entrada escolhem os sons certos", () => {
+  const missed = soundsForTurnAction({
+    kind: "attack", id: "bigodada", actorName: "Rodinha", missed: true,
+  });
+  assert.deepEqual(missed.map(({ id }) => id), ["bigodada", "miss", "crowd-ooh"]);
+
+  const fainted = soundsForTurnAction({
+    kind: "attack", id: "capturar", actorName: "Murilo", missed: false,
+    multiplier: 1, fainted: true, ppLeft: 0,
+  });
+  assert.ok(fainted.some(({ id }) => id === "capturar-filho"));
+  assert.ok(fainted.some(({ id }) => id === "faint"));
+
+  assert.deepEqual(soundsForTurnAction({ kind: "powerup", healed: 20 }), [
+    { id: "heal", source: "actor" },
+  ]);
+  assert.deepEqual(soundsForTurnAction({ kind: "powerup", id: "feriado" }), [
+    { id: "boost", source: "actor" },
+  ]);
+  assert.equal(cryForTeacher("Fabi"), "cry-fabi");
+  assert.equal(cryForTeacher("Unknown"), null);
 });
 

@@ -52,3 +52,4 @@ import "./components/scene/ball-rack.js";
 import "./components/scene/generic-pokemon.js";
 import "./components/scene/teacher-model.js";
 import "./components/scene/attack-vfx.js";
+import "./components/scene/game-audio.js";

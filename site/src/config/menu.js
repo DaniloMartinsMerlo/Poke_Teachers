@@ -8,7 +8,7 @@ export const GAME_MODES = Object.freeze({ MENU: "menu", MATCH: "match" });
 export const OPPONENTS = Object.freeze({ CPU: "cpu", PLAYER: "player" });
 
 export const MENU_SCREENS = Object.freeze({
-  HOME: "home", VERSUS: "versus", CREDITS: "credits",
+  HOME: "home", VERSUS: "versus", CREDITS: "credits", AUDIO_SETTINGS: "audio-settings",
   // J1 x J2: sala criada (mostra o código) e entrar (teclado numérico).
   HOSTING: "hosting", JOIN: "join",
 });
@@ -17,6 +17,12 @@ export const MENU_ACTIONS = Object.freeze({
   VS_CPU: "vs-cpu",
   VS_PLAYER: "vs-player",
   CREDITS: "credits",
+  AUDIO_SETTINGS: "audio-settings",
+  MUSIC_DOWN: "music-down",
+  MUSIC_UP: "music-up",
+  EFFECTS_DOWN: "effects-down",
+  EFFECTS_UP: "effects-up",
+  MUTE_TOGGLE: "mute-toggle",
   CREATE_ROOM: "create-room",
   JOIN_ROOM: "join-room",
   BACK: "back",
@@ -31,6 +37,7 @@ export const MENU_ACTIONS = Object.freeze({
 export const MENU_BACK = Object.freeze({
   [MENU_SCREENS.VERSUS]: MENU_SCREENS.HOME,
   [MENU_SCREENS.CREDITS]: MENU_SCREENS.HOME,
+  [MENU_SCREENS.AUDIO_SETTINGS]: MENU_SCREENS.HOME,
   [MENU_SCREENS.HOSTING]: MENU_SCREENS.VERSUS,
   [MENU_SCREENS.JOIN]: MENU_SCREENS.VERSUS,
 });
@@ -51,6 +58,7 @@ export const MENU_OPTIONS = Object.freeze({
     { action: MENU_ACTIONS.VS_CPU, label: "J1 x COMP" },
     { action: MENU_ACTIONS.VS_PLAYER, label: "J1 x J2" },
     { action: MENU_ACTIONS.CREDITS, label: "Creditos" },
+    { action: MENU_ACTIONS.AUDIO_SETTINGS, label: "Som" },
   ]),
   [MENU_SCREENS.VERSUS]: Object.freeze([
     { action: MENU_ACTIONS.CREATE_ROOM, label: "Criar sala" },
@@ -58,6 +66,9 @@ export const MENU_OPTIONS = Object.freeze({
     { action: MENU_ACTIONS.BACK, label: "Voltar" },
   ]),
   [MENU_SCREENS.CREDITS]: Object.freeze([
+    { action: MENU_ACTIONS.BACK, label: "Voltar" },
+  ]),
+  [MENU_SCREENS.AUDIO_SETTINGS]: Object.freeze([
     { action: MENU_ACTIONS.BACK, label: "Voltar" },
   ]),
   [MENU_SCREENS.HOSTING]: Object.freeze([
@@ -72,6 +83,7 @@ export const MENU_OPTIONS = Object.freeze({
 export const MENU_TEXTS = Object.freeze({
   title: "POKE TEACHERS",
   [MENU_SCREENS.HOME]: "Escolha o modo de jogo",
+  [MENU_SCREENS.AUDIO_SETTINGS]: "Configure musica e efeitos",
   [MENU_SCREENS.VERSUS]: "J1 x J2: um cria a sala, o outro entra",
   [MENU_SCREENS.HOSTING]: "Sala criada! Passe o codigo:",
   [MENU_SCREENS.JOIN]: "Digite o codigo da sala",
@@ -99,6 +111,8 @@ export const MENU_LAYOUT = Object.freeze({
   maxBelow: 1,
   width: 0.9,
   height: 0.8,
+  homeHeight: 0.94,
+  audioSettingsHeight: 0.94,
   button: Object.freeze({ width: 0.5, height: 0.1, gap: 0.03 }),
   creditsImage: 0.5,
   // Tela "Entrar": painel mais alto, teclado 3 x 4 e o código digitado.

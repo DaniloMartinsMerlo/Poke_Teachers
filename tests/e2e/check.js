@@ -21,6 +21,13 @@ async function run() {
   cpuEl.setAttribute("cpu-player", "enabled", false);
   for (let i = 0; i < 10; i++) await frame(); step("frames");
   const out = {};
+  const gameAudio = scene.components["game-audio"];
+  const sounded = [];
+  const playSound = gameAudio.playSound.bind(gameAudio);
+  gameAudio.playSound = (id, options) => {
+    sounded.push(id);
+    playSound(id, options);
+  };
 
   // Tela inicial: o jogo começa no menu; bolas travadas, HUD escondido.
   const flow = scene.systems["game-flow"];
@@ -28,17 +35,41 @@ async function run() {
   const hudEl = scene.querySelector("[battle-hud]");
   const menuButtons = () => [...menuEl.querySelectorAll(".menu-button")];
   const pressMenu = async (option) => { menuButtons().find((b) => b.dataset.option === option).emit("click"); await frame(); };
+  menuButtons()[0].emit("mouseenter"); await frame();
+  out.menuHoverSound = sounded.includes("ui-hover");
+  menuButtons()[0].emit("mouseleave"); await frame();
   out.startsInMenu = flow.isMenu();
   out.menuVisible = menuEl.object3D.visible;
   out.menuHomeOptions = menuButtons().map((b) => b.dataset.option);
+  out.menuMusicOnlyInMenu = [...gameAudio.desiredLoops].join() === "menu-music";
   out.menuInFrontOfPlayer = +menuEl.object3D.position.z.toFixed(2);
   out.hudHiddenInMenu = !hudEl.object3D.visible && hudEl.querySelectorAll(".hud-button").length === 0;
+  await pressMenu("audio-settings");
+  out.audioSettingsScreen = menuEl.dataset.screen === "audio-settings"
+    && menuEl.querySelector(".audio-setting-value[data-channel='music']") !== null
+    && menuEl.querySelector(".audio-setting-value[data-channel='effects']") !== null;
+  await pressMenu("music-down");
+  await pressMenu("effects-down");
+  await pressMenu("mute-toggle");
+  const savedAudioSettings = JSON.parse(localStorage.getItem("poke-teachers.audio-settings"));
+  out.audioSettingsPersisted = savedAudioSettings.musicVolume === 0.9
+    && savedAudioSettings.effectsVolume === 0.9
+    && savedAudioSettings.muted === true;
+  await pressMenu("mute-toggle");
+  await pressMenu("music-up");
+  await pressMenu("effects-up");
+  await pressMenu("back");
+  const restoredAudioSettings = JSON.parse(localStorage.getItem("poke-teachers.audio-settings"));
+  out.audioSettingsRestored = restoredAudioSettings.musicVolume === 1
+    && restoredAudioSettings.effectsVolume === 1
+    && restoredAudioSettings.muted === false;
   // Entrar no VR: a cabeça começa na altura 0 até o headset mandar a
   // posição; o painel não pode ir para baixo do chão.
   const cam = scene.camera.el.object3D;
   const camY = cam.position.y;
   cam.position.y = 0;
   scene.emit("enter-vr");
+  out.audioBufferQueuedOnUnlock = gameAudio.buffers.has("menu-music");
   for (let i = 0; i < 20; i++) await frame();
   out.menuYWhileHeadUnknown = +menuEl.object3D.position.y.toFixed(2);
   cam.position.y = 1.7;
@@ -94,12 +125,27 @@ async function run() {
   out.hostSentHello = hostT.sent.some((m) => m.type === "hello" && m.role === "host");
   hostT.emit("message", { v: 1, type: "hello", role: "guest" }); await settle();
   out.hostMatch = [flow.mode, flow.opponent, flow.role, net.state, menuEl.object3D.visible];
+  out.hudHiddenUntilOwnPokeprof = !hudEl.object3D.visible
+    && hudEl.querySelectorAll(".hud-button").length === 0;
   out.cpuIdleInOnlineMatch = cpuEl.dataset.cpuState;
   // Anfitrião (J1) escolhe primeiro e o convidado (J2) escolhe por último:
   // o `choose` do J2 precisa disparar e enviar `turnStarted` ao J2 (sem
   // engolir o evento por `applyingRemote`), senão o HUD do J2 fica travado.
   const hostP1Ball = scene.querySelector('[pokeprof][data-player="p1"]');
   const hostP2Ball = scene.querySelector('[pokeprof][data-player="p2"]');
+  hostP1Ball.components["pokemon-release"].releaseAt({ x: 0, y: 0.088, z: 4 });
+  await settle();
+  out.hudVisibleWithOwnPokeprof = hudEl.object3D.visible
+    && hudEl.querySelectorAll(".hud-button").length > 0;
+  hudEl.querySelector('.hud-button[data-option="attack"]').emit("click");
+  await frame();
+  const displayedAttacks = [...hudEl.querySelectorAll(".hud-button")].map((button) => button.dataset.option);
+  out.hudShowsOwnAttacksOnly = displayedAttacks.includes("sayonaralho")
+    && !displayedAttacks.some((id) => ["prova-surpresa", "chamada-oral", "trabalho-em-grupo", "reprovacao"].includes(id));
+  hostP1Ball.components["pokemon-release"].recall(false);
+  await settle();
+  out.hudHiddenAfterOwnRecall = !hudEl.object3D.visible
+    && hudEl.querySelectorAll(".hud-button").length === 0;
   hostP1Ball.components["pokemon-release"].releaseAt({ x: 0, y: 0.088, z: 4 });
   hostP2Ball.components["pokemon-release"].releaseAt({ x: 0, y: 0.088, z: -4 });
   await settle();
@@ -201,8 +247,10 @@ async function run() {
   menuEl.components["main-menu"].showScreen("home"); await frame();
   await pressMenu("vs-cpu");
   out.matchStarted = [flow.mode, flow.opponent];
+  out.matchUsesCrowdNotMenuMusic = [...gameAudio.desiredLoops].join() === "crowd-ambient"
+    && !gameAudio.loops.has("menu-music");
   out.menuHiddenInMatch = !menuEl.object3D.visible && menuButtons().length === 0;
-  out.hudShownInMatch = hudEl.object3D.visible && hudEl.querySelectorAll(".hud-button").length === 4;
+  out.hudHiddenBeforePokeprof = !hudEl.object3D.visible && hudEl.querySelectorAll(".hud-button").length === 0;
   const balls = [...document.querySelectorAll(".grabbable")];
   out.balls = balls.map((b) => b.object3D.position.toArray().map((n) => +n.toFixed(2)));
   out.obstacles = document.querySelectorAll(".player-obstacle").length;
@@ -379,6 +427,9 @@ async function run() {
   // HUD de batalha: acompanha o jogador e navega entre páginas.
   scene.emit("gamereset"); await frame(); await frame();
   const hud = scene.querySelector("[battle-hud]");
+  const hudTestBall = scene.querySelector('[pokeprof][data-player="p1"]');
+  hudTestBall.components["pokemon-release"].releaseAt({ x: 0, y: 0.088, z: 4 });
+  await settle();
   const hudButtons = () => [...hud.querySelectorAll(".hud-button")];
   const press = async (option) => { hudButtons().find((b) => b.dataset.option === option).emit("click"); await frame(); };
   out.hudMainOptions = hudButtons().map((b) => b.dataset.option);
@@ -807,7 +858,7 @@ async function run() {
   };
   // Fim de jogo → Menu: volta para a tela inicial, sem partida.
   battle.result = { winner: "p1", loser: "p2", wait: 0 };
-  hud.components["battle-hud"].showGameOver(true);
+  scene.emit("gameover", { winner: "p1", loser: "p2" }, false);
   await press("menu");
   for (let i = 0; i < 3; i++) await frame();
   out.backToMenu = {
@@ -851,6 +902,7 @@ async function run() {
   out.mouseCursorOffInVr = cursor.getAttribute("raycaster").enabled === false;
   scene.emit("exit-vr"); await frame();
   out.mouseCursorBackAfterVr = cursor.getAttribute("raycaster").enabled === true;
+  out.gameAudioEvents = [...new Set(sounded)];
   out.errors = errors;
   report(out);
 }

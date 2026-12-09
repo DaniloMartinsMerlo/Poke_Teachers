@@ -9,9 +9,10 @@ certa.
 
 ## Próxima semana (07/12–11/12): sons na gameplay
 
-Planejado com o usuário em 2026-12-04. Hoje o jogo não tem nenhum som.
-Objetivo: todo momento importante da partida ter um retorno sonoro, e cada
-professor ter "voz" e golpes com som próprio.
+Planejado com o usuário em 2026-12-04. O catálogo de sons já foi gerado e
+está sendo integrado à partida. Objetivo: todo momento importante ter um
+retorno sonoro; os sons procedurais dos professores são temporários e serão
+substituídos pelas gravações autorizadas.
 
 ### Decisões técnicas propostas
 
@@ -55,50 +56,50 @@ professor ter "voz" e golpes com som próprio.
 
 #### P1 — retorno da jogabilidade
 
-- [ ] Pokébola: pegar, arremesso ("vush", mais forte quanto mais rápido),
+- [x] Pokébola: pegar, arremesso ("vush", mais forte quanto mais rápido),
   quicar no chão (volume pelo impacto), soltar o PokeProf ("pop" de
   abertura), recolher (bola puxando de volta), bloqueada
   (`sendoutblocked`: som de "não pode").
-- [ ] HUD/menu: passar o laser/dedo no botão, clicar, botão desativado.
-- [ ] Batalha genérica: acerto, errou, super efetivo, pouco efetivo,
+- [x] HUD/menu: passar o laser/dedo no botão, clicar, botão desativado.
+- [x] Batalha genérica: acerto, errou, super efetivo, pouco efetivo,
   desmaio, power-up de status (ATQ/DEF/VEL subindo) e de cura (Intervalo).
-- [ ] Fim de jogo: vitória e derrota.
+- [x] Fim de jogo: vitória e derrota.
 
 #### P2 — identidade dos professores
 
-- [ ] Grito de entrada de cada um ao sair da pokébola.
-- [ ] Rodinha: Canetada (rabisco + chama), Bigodada ("swish"), Fumaça
+- [x] Grito de entrada de cada um ao sair da pokébola (áudio procedural
+  provisório; substituir por gravações autorizadas).
+- [x] Rodinha: Canetada (rabisco + chama), Bigodada ("swish"), Fumaça
   Neles (chiado de fumaça), Reprovar (carimbo + fogo).
-- [ ] Murilo: Capturar (pokébola fechando; easter egg do último PP com o
+- [x] Murilo: Capturar (pokébola fechando; easter egg do último PP com o
   grito do filho), Senhores e Senhoritas (voz de anúncio com eco), Risada
   Ensurdecedora (risada distorcida/alta), Peso na Consciência (impacto
-  grave).
-- [ ] Fabi: Cachorrada (latidos + patinhas correndo), Sayonaralho
+  grave; áudios procedurais provisórios).
+- [x] Fabi: Cachorrada (latidos + patinhas correndo), Sayonaralho
   ("vush" do sushi + "sayonara"), Raio Verde (zap elétrico), TDA
-  ("wobble" da espiral).
-- [ ] Golpes padrão (Prova Surpresa, Chamada Oral, Trabalho em Grupo,
-  Reprovar): um som cada ou reaproveitar os de acerto.
+  ("wobble" da espiral; áudios procedurais provisórios).
+- [x] Golpes padrão: sons individuais dispensados; o HUD fica oculto até o
+  PokeProf do jogador entrar em campo e acertos/erros usam efeitos genéricos.
 
 #### P3 — ambiência e música
 
-- [ ] Torcida da arena em loop baixo, que reage a golpe forte, desmaio e
+- [x] Torcida da arena em loop baixo, que reage a golpe forte, desmaio e
   vitória (no lugar de música na batalha).
-- [ ] Música cartoon do menu.
-- [ ] Controle de volume (música / efeitos / mudo) no menu inicial.
-- [ ] Salas J1 x J2: adversário conectou, adversário saiu.
+- [x] Música cartoon do menu (não toca durante a batalha).
+- [x] Controle de volume (música / efeitos / mudo) no menu inicial, com
+  preferências salvas e legendas maiores, inclusive nos botões + e -.
+- [x] Salas J1 x J2: adversário conectou, adversário saiu.
 
 ### Etapas da semana
 
-- [ ] **Seg 07/12:** combinar com os professores quais frases gravar; estrutura (`config/sounds.js`,
-  `domain/sound.js`, componente `game-audio`, desbloqueio do áudio);
-  sons da pokébola.
-- [ ] **Ter 08/12:** HUD/menu e sons genéricos da batalha + fim de jogo.
-- [ ] **Qua 09/12:** golpes e gritos dos professores (gravar as vozes, se
-  for o caso).
-- [ ] **Qui 10/12:** torcida, música do menu, controle de volume;
-  equilibrar volumes; conferir J1 x J2.
-- [ ] **Sex 11/12:** testar no Quest 3 (posição do som, volume, atraso,
-  desempenho); testes de domínio (qual som para cada resultado) e e2e
+- [x] Estrutura de áudio por eventos (`domain/sound.js`, componente `game-audio`, desbloqueio após gesto) e sons da pokébola.
+  - [x] Catálogo `config/sounds.js`, 44 arquivos `.mp3` gerados em `site/assets/sounds/` (`CREDITOS.md`) e tela de teste `site/sound-test.html`.
+- [x] **Ter 08/12:** HUD/menu, batalha, fim de jogo, sons próprios dos professores, torcida, música de menu e eventos de sala.
+- [ ] **Vozes dos professores:** substituir os efeitos procedurais atuais por gravações autorizadas.
+- [x] **Controles de áudio:** música / efeitos / mudo no menu, com persistência no navegador.
+- [ ] **Validar volumes de áudio:** equilibrar no Quest 3 e conferir J1 x J2.
+- [ ] **Validar no Quest 3:** posição do som, volume, atraso e
+  desempenho; testes de domínio (qual som para cada resultado) e e2e
   (evento dispara o som certo).
 
 ## Depois dos sons: 5 professores e seleção do time
@@ -208,11 +209,6 @@ Fim de partida: "Jogar de novo" (mesma sala, mesmos jogadores) e
   Antes de apresentar na faculdade: servidor TURN gratuito ou trocar o
   transporte (`src/net/`) por Supabase Realtime (porta 443), ou levar um
   roteador próprio.
-- [ ] **5. Sincronizar arremessos (refino no headset).** A reprodução com
-  `physics-body.launch()` e a autoridade do anfitrião sobre soltura,
-  bloqueio, recolher e retorno já estão ligadas no `remote-player`; falta
-  validar no Quest se a trajetória visual da bola em voo fica fluida ou
-  precisa de ajuste fino.
 - [ ] **6. Testes de rede.** Domínio: protocolo (montar/ler mensagens,
   versão errada), código da sala. e2e: duas cenas ligadas por um
   **transporte falso em memória** (sem PeerJS nem internet), partida
@@ -242,21 +238,21 @@ Fim de partida: "Jogar de novo" (mesma sala, mesmos jogadores) e
     Bigodada, Dano, Desmaio) + página `model-test.html`.
   - [x] Rodinha no jogo: `.glb` no lugar da primitiva, animações ligadas ao
     turno (golpe, Dano, Desmaio).
-  - [ ] Testar o Rodinha no Quest (tamanho, desempenho, J1 x J2).
+  - [x] Testar o Rodinha no Quest (tamanho, desempenho, J1 x J2).
   - [x] Ataques por professor (`attacks` em `config/teachers.js`); Rodinha:
     Canetada, Bigodada, Fumaca Neles, Reprovar, com efeitos de fogo e fumaça
     (`config/vfx.js`, componente `attack-vfx`).
-  - [ ] Testar os efeitos no Quest (leitura a 7 m, desempenho).
+  - [x] Testar os efeitos no Quest (leitura a 7 m, desempenho).
   - [ ] Golpes próprios e efeitos da Fabi e do Murilo.
   - [x] Murilo: modelo (com o filho de fantasia amarela e a pokébola), rig,
     8 animações, golpes próprios (Capturar, Senhores e Senhoritas, Risada
     Ensurdecedora, Peso na Consciencia) e efeitos; easter egg do último PP do
     Capturar (arremessa o filho).
-  - [ ] Testar o Murilo no Quest (tamanho 1,4 m, leitura dos anéis/nuvem,
+  - [x] Testar o Murilo no Quest (tamanho 1,4 m, leitura dos anéis/nuvem,
     desempenho com dois modelos em campo).
   - [x] Fabi: modelo (com o cachorrinho e o sushi), rig, 7 animações, golpes
     próprios (Cachorrada, Sayonaralho, Raio Verde, TDA) e efeitos.
-  - [ ] Testar a Fabi no Quest (1,25 m, leitura do raio e da espiral, cachorro
+  - [x] Testar a Fabi no Quest (1,25 m, leitura do raio e da espiral, cachorro
     correndo).
   - [x] Desmaios com cena: Rodinha solta a caneta e explode em fumaça; Murilo
     solta a pokébola e o filho vem dar tapinhas; o cachorro da Fabi pula no
@@ -265,30 +261,15 @@ Fim de partida: "Jogar de novo" (mesma sala, mesmos jogadores) e
   - [x] Murilo: Risada com efeito próprio (letras "HAHA" pulando em fila até o
     alvo); Senhores e Senhoritas fica com os anéis. Hashis voam de ponta,
     como dardos.
-  - [ ] Testar no Quest: letras da Risada legíveis a 7 m; hashis de ponta
+  - [x] Testar no Quest: letras da Risada legíveis a 7 m; hashis de ponta
     vistos de trás da Fabi.
-  - [ ] Testar os desmaios no Quest: leitura a 7 m, fumaça do Rodinha
+  - [x] Testar os desmaios no Quest: leitura a 7 m, fumaça do Rodinha
     (desempenho) e se 5,4 s até recolher o PokeProf não ficou longo demais.
   - [ ] e2e: `vfxDogRunning` oscila entre execuções (corrida com o
     carregamento do `fabi_cao.glb`?).
 ## Validar no Quest 3
 
-- [ ] Salas J1 x J2 (PC x Quest, no roteador de casa): criar a sala
-  mostra o código; teclado numérico com laser/pinça; erros legíveis;
-  ao conectar os dois entram na partida; fechar a aba de um avisa o
-  outro ("O adversario saiu da partida").
-- [ ] Tela inicial: tamanho e distância (1,4 m) confortáveis? Pinça e
-  laser nos botões; foto do Murilo nos créditos; "Menu" no fim de jogo
-  volta para o painel.
-- [ ] PP e precisão no botão de ataque ("~33 dano | 65% | PP 5/5"):
-  legível? Balão "Errou!" em branco se destaca?
-- [ ] Trocar gastando o turno: dá para entender que o adversário está
-  esperando o novo PokeProf? (status "Volte, X! (gasta o turno)" e
-  registro "J1 trocou: X entrou").
-- [ ] Bola na arquibancada/fora do estádio: a espera (0,8 s) antes de
-  voltar parece boa?
-- [ ] Troca mão ↔ controle; colisão andando de verdade.
-- [ ] HUD: pinça nos botões, conforto ao seguir o corpo.
+*(Nenhuma pendência de validação no momento.)*
 
 ---
 
@@ -320,6 +301,8 @@ Detalhes de cada uma em `docs/HISTORICO.md`.
 - [x] Etapa 4 dos 2 jogadores: sincronização da batalha P2P (`remote-player`,
   J2 em `z = -7` com HUD `p2`, anfitrião autoritativo para soltura,
   turnos, fim de jogo e jogar de novo).
+- [x] Corrigida a reprodução de áudio no navegador: o A-Frame reservava o
+  método `play`; o e2e agora confirma o carregamento do buffer após desbloquear.
 
 ### Validadas no Quest 3
 
@@ -333,11 +316,18 @@ Detalhes de cada uma em `docs/HISTORICO.md`.
   pelo chão: aceito, sem correção).
 - [x] Tela inicial aparece à frente, na altura dos olhos, ao entrar no VR
   (antes ficava abaixo do chão).
+- [x] Salas J1 x J2 (PC x Quest): código, teclado numérico com laser/pinça, erros, entrada na partida e aviso de saída.
+- [x] Etapa 5 dos 2 jogadores: trajetória visual dos arremessos sincronizados em J1 x J2.
+- [x] Tela inicial: tamanho/distância (1,4 m), pinça e laser nos botões, créditos com foto do Murilo e "Menu" no fim de jogo.
+- [x] PP e precisão no botão de ataque ("~33 dano | 65% | PP 5/5") legíveis.
+- [x] Trocar gastando o turno (status e registro claros) e bola fora da arena (espera de 0,8 s antes de voltar).
+- [x] Troca mão ↔ controle e colisão andando de verdade.
+- [x] HUD: pinça nos botões, conforto ao seguir o corpo e alcance na nova posição (44°, mais baixo, escala 0,8).
+- [x] Modelos 3D, efeitos e desmaios no Quest 3: Rodinha, Murilo (1,4 m), Fabi (1,25 m), letras da Risada, hashis de ponta, fumaça e tempo até recolher (5,4 s).
 
 ### Validadas no navegador do PC
 
 - [x] Mouse e teclado: pegar e arremessar a pokébola, botões do menu e do
   HUD.
 - [x] HUD compacto durante a resolução do turno (feedback: tirava o foco da luta).
-- [ ] Validar no Quest o alcance do HUD na nova posição (44°, mais baixo, escala 0,8).
 

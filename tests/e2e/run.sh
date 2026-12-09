@@ -31,3 +31,4 @@ if [ -z "$RESULT" ]; then
   exit 1
 fi
 echo "$RESULT" | python3 -m json.tool
+echo "$RESULT" | python3 -c 'import json,sys; result=json.load(sys.stdin); checks=("audioBufferQueuedOnUnlock","audioSettingsScreen","audioSettingsPersisted","audioSettingsRestored","menuMusicOnlyInMenu","matchUsesCrowdNotMenuMusic"); failed=[key for key in checks if not result.get(key)]; assert not failed, "audio regression checks failed: "+", ".join(failed)'

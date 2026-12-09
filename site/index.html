@@ -18,7 +18,8 @@
       background="color: #b9e5ff"
       vr-mode-ui="enabled: true"
       renderer="colorManagement: true"
-      keyboard-reset>
+      keyboard-reset
+      game-audio>
       <a-assets>
         <a-asset-item id="pokeball-model" src="assets/models/pokeball-pack-brynleabuilds/pokeball.glb"></a-asset-item>
         <a-asset-item id="greatball-model" src="assets/models/pokeball-pack-brynleabuilds/greatball.glb"></a-asset-item>
@@ -37,7 +38,6 @@
         <a-entity arena-scoreboard="title: ARENA POKEMON" position="0 0 -11.2"></a-entity>
         <a-entity arena-light-towers></a-entity>
       </a-entity>
-
       <!-- Suportes das pokébolas, cada um à direita do seu treinador, com
            as bolas enfileiradas ao longo do corpo. "pokemon" = professor
            guardado em cada bola, na ordem (nomes em src/config/teachers.js).

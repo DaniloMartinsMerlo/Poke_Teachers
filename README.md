@@ -159,6 +159,7 @@ O jogo abre com um painel à sua frente:
 - **J1 x COMP**: começa a partida contra o computador.
 - **J1 x J2**: partida online entre dois aparelhos (PC ou Quest). Um toca em **Criar sala** (anfitrião, J1) e passa o código de 4 dígitos; o outro toca em **Entrar** (convidado, J2, posicionado do outro lado da arena) e digita o código. O anfitrião é a autoridade da partida e sincroniza arremessos, soltura dos PokeProfs, turnos, fim de jogo e "Jogar de novo". A rede precisa permitir conexão direta entre os aparelhos (a da faculdade bloqueia; em casa funciona).
 - **Creditos**.
+- **Som**: ajusta música e efeitos separadamente (passos de 10%) ou ativa o mudo. As escolhas ficam salvas no navegador. A música toca só no menu; na partida, fica a torcida da arena.
 
 Aponte (laser ou mouse) e clique, ou encoste a pinça no botão. No fim da partida, **Menu** volta para esta tela.
 

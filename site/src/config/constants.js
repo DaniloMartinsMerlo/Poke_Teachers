@@ -44,6 +44,8 @@ export const EVENTS = Object.freeze({
   BALL_TAKEOFF: "balltakeoff",
   // Pokébola arremessada pela mão (detail: player, ball, from, velocity).
   BALL_THROWN: "ballthrown",
+  // Um objeto pegável foi agarrado (detail vem do objeto).
+  GRAB_STARTED: "grabstarted",
   // Um objeto acabou de ser solto (sobe da bola até a cena).
   GRAB_RELEASED: "grabreleased",
   // Batalha (detail.player = id do jogador, detail.ball = pokébola).
@@ -74,6 +76,9 @@ export const EVENTS = Object.freeze({
   GAME_OVER: "gameover",
   // Menu ↔ partida (sistema "game-flow"; detail: mode, opponent, role).
   GAME_MODE_CHANGED: "gamemodechanged",
+  AUDIO_SETTINGS_REQUEST: "audiosettingsrequest",
+  AUDIO_SETTINGS_CHANGED: "audiosettingschanged",
+  AUDIO_SETTINGS_UPDATED: "audiosettingsupdated",
   // Partida online (sistema "network"). Estado da conexão mudou (detail:
   // state, role, code, error = código do erro ou null).
   NETWORK_CHANGED: "networkchanged",

@@ -1,6 +1,6 @@
 # Status Report — Poke Teachers VR
 
-Danilo · atualizado em 04/12/2026
+Danilo · atualizado em 09/12/2026
 
 ## Sobre o projeto
 
@@ -482,16 +482,78 @@ apagado.
   não quero pressionar quem está começando no VR.
 - Os dois novos professores ainda vou definir.
 
+### 08/12 — Validação completa no Quest 3
+
+**Validação no headset:** testei no Meta Quest 3 todos os pontos que estavam
+pendentes desde a atualização de 24/11 e os modelos 3D novos — tudo foi
+aprovado em campo: partida online J1 x J2 entre PC e Quest (salas, arremessos
+sincronizados e saída do adversário), tela inicial e créditos, novo posicionamento
+e alcance do HUD compacto, troca gastando o turno, troca automática entre mãos e
+controles, além dos três professores em 3D (Rodinha, Murilo e Fabi), seus
+efeitos visuais a 7 m e as cenas de desmaio sem perda de desempenho.
+
+**Decisões (pacote de sons e tela de teste):**
+
+- Criei os 44 áudios do jogo de forma procedural (pokébola, menu, batalha,
+  golpes e gritos dos professores, torcida e música cartoon do menu) para
+  poder testar tudo sem depender de áudios da franquia Pokémon ou de terceiros.
+- Montei uma página de teste dedicada (`sound-test.html`) no mesmo formato da
+  página de modelos 3D: ao clicar no som de um golpe, o professor aparece no
+  pedestal fazendo a animação e o áudio toca na posição 3D dele, com
+  controles de volume separados para efeitos e música.
+
+**Decisões (sons na partida):**
+
+- Liguei os áudios à partida por eventos, com sons espaciais na posição da
+  bola e do professor. A música toca só no menu; durante a luta, uso a
+  torcida e reações aos golpes.
+- Refiz a torcida com camadas de vozes sintéticas depois de perceber que os
+  primeiros sons pareciam chiado. Também adicionei uma tela **Som** ao menu
+  inicial, com volumes independentes para música e efeitos, mudo e salvamento
+  das preferências no navegador.
+- Mantive os áudios procedurais dos professores como provisórios, para
+  substituí-los depois pelas gravações autorizadas. Não uso os sons
+  individuais dos golpes padrão: o HUD só aparece depois que o jogador
+  coloca um PokeProf em campo.
+
+**O que aprendi:**
+
+- Ter uma tela isolada para testar os sons junto da animação e do áudio 3D
+  ajuda a ajustar volumes e distinguir cada golpe antes de ligar tudo na
+  batalha principal.
+- Esconder o HUD até o jogador escolher um PokeProf também evita oferecer
+  ataques que não pertencem a nenhum professor em campo.
+- A torcida precisava de vozes e reações reconhecíveis para soar como público,
+  em vez de um ruído contínuo. A tela de configuração também deixa o jogador
+  equilibrar a música do menu sem mudar o volume dos efeitos da partida.
+
+**Ajuste no mesmo dia — áudio sem reprodução no navegador:**
+
+- Descobri que o A-Frame reserva o nome `play` para o ciclo de vida do
+  componente. Mudei o método de áudio para `playSound` e ajustei o teste para
+  verificar que o buffer da música é solicitado depois do desbloqueio.
+
+**O que aprendi:** interceptar um evento de áudio não garante que o som foi
+carregado. Agora verifico também o carregamento do buffer; no navegador, os
+arquivos responderam com sucesso e o contexto de áudio ficou ativo. Ainda
+preciso confirmar a audição e o equilíbrio no Quest 3.
+
+### 09/12 — Legendas dos controles de áudio
+
+**Decisões:** aumentei as legendas dos níveis de música e efeitos para que
+fiquem mais fáceis de ler na tela de configuração. Também ampliei os símbolos
+`+` e `-` dos botões de volume, mantendo o funcionamento igual.
+
+**O que aprendi:** em uma interface para VR, o tamanho do texto dos controles
+também precisa ser considerado para leitura confortável no headset.
+
 ## Próximos passos
 
-1. Semana de 07/12 a 11/12: colocar os sons na gameplay (pokébola, menu,
-   batalha, golpes e vozes dos professores, ambiência), por prioridade, e
-   testar o som espacial no Quest 3.
+1. Validar o áudio espacial e o equilíbrio dos volumes no Quest 3; substituir
+   os sons procedurais dos professores pelas gravações autorizadas.
 2. Adicionar mais 2 professores e a tela de escolha do time (3 de 5) antes
    da partida.
 3. Aplicar a rodada de testes de aceitação no Quest 3 com alunos e coletar as
    respostas do questionário (imersão, conforto e compreensão dos turnos).
-4. Testar os três professores (golpes, efeitos, desmaios e o easter egg do Murilo) no
-   Quest 3, principalmente o desempenho com dois modelos em campo.
-5. Implementar o plano B de conexão (servidor TURN ou canal via HTTPS) para
+4. Implementar o plano B de conexão (servidor TURN ou canal via HTTPS) para
    partidas J1 x J2 em redes que bloqueiam P2P direto.

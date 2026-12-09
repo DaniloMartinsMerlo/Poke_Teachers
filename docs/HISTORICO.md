@@ -1049,3 +1049,153 @@ professores.
 ### Pendências
 - Ver no Quest se as letras (~0,35 m) ficam legíveis a 7 m e se os hashis
   de ponta ficam claros vistos de trás da Fabi.
+
+## 2026-12-08 — validação completa no Quest 3
+
+### Validação no Quest 3 (usuário)
+- Aprovados no headset: salas J1 x J2 (PC x Quest, criação/entrada, erros e
+  aviso de saída), trajetória visual dos arremessos sincronizados (etapa 5
+  dos 2 jogadores), tela inicial (1,4 m, botões com pinça/laser, créditos e
+  "Menu"), PP/precisão no HUD, troca gastando o turno, espera de 0,8 s para
+  bola fora da arena, troca mão ↔ controle, colisão andando de verdade e
+  alcance/conforto do HUD na posição nova (44°, mais baixo, escala 0,8).
+- Modelos 3D, efeitos e desmaios aprovados no Quest 3: Rodinha, Murilo
+  (1,4 m) e Fabi (1,25 m) em campo, desempenho com dois modelos, letras
+  "HAHA" da Risada e hashis de ponta a 7 m, fumaça do desmaio do Rodinha e
+  tempo até recolher (5,4 s).
+
+### Pendências
+- Itens de código/teste ainda em aberto no `A_FAZER.md`: etapa 6 de rede
+  (e2e com duas cenas em memória), oscilação de `vfxDogRunning` no e2e,
+  plano B de rede para a faculdade, botão "Desistir", semana de sons e
+  seleção de 3 entre 5 professores.
+
+## 2026-12-08 — pacote de sons gerados e tela de teste (`sound-test.html`)
+
+### Mudanças
+- Gerados 44 arquivos `.mp3` procedurais (Python + FFmpeg) em
+  `site/assets/sounds/`, com licenças registradas em
+  `site/assets/sounds/CREDITOS.md` (CC0, sem áudios da franquia Pokémon):
+  - P1: pokébola (pegar, arremesso, quique, abrir, recolher, bloqueio),
+    HUD/menu (hover, clique, desativado), salas (entrou/saiu), batalha
+    (acerto, errou, super/pouco efetivo, desmaio, boost, cura) e fim de jogo
+    (vitória, derrota).
+  - P2: gritos de entrada e golpes próprios de Rodinha, Murilo (incluindo
+    `capturar-filho`) e Fabi, além dos golpes padrão.
+  - P3: loop da torcida da arena, reações da torcida (`crowd-cheer`,
+    `crowd-ooh`) e música cartoon de menu em loop (`menu-music`).
+- Criado `site/src/config/sounds.js` como catálogo único (`SOUNDS`,
+  `SOUND_GROUPS`, `SOUND_CHANNELS`, `soundSrc`).
+- Criada a página `site/sound-test.html` no mesmo estilo de
+  `model-test.html`: cena 3D com o professor no pedestal, abas por categoria,
+  atalhos `1–9`, controles de volume (efeitos/música/mudo), alternância de
+  áudio espacial 3D (`THREE.PositionalAudio`) vs global e disparo da
+  animação correspondente no modelo ao testar golpes de um professor.
+- Adicionados botões de troca de professor (`Rodinha`, `Murilo`, `Fabi`, via
+  `TEACHER_MODELS`) em `site/model-test.html` para alternar o modelo sem
+  mudar a URL (limpando o mixer e os listeners anteriores ao trocar).
+- Teste em `tests/domain.test.js` garante que toda entrada de `SOUNDS`
+  aponta para um `.mp3` existente e que todo golpe/efeito tem som.
+
+### Decisões e motivos
+- **Tela `sound-test.html` no molde de `model-test.html`:** permite ouvir
+  todos os áudios com o professor e a animação correspondente na cena 3D e
+  validar o posicionamento espacial antes de ligar o `game-audio` no jogo.
+- **Efeitos mono e música/torcida estéreo:** `THREE.PositionalAudio`
+  espacializa fontes mono no Quest 3; arquivos curtos (1,6–20 KB nos SFX)
+  mantêm o carregamento leve.
+
+### Pendências
+- Validar os áudios gerados em `sound-test.html` e ajustar os que precisar
+  (ou substituir vozes gravadas dos professores).
+- Implementar `domain/sound.js` e o componente `game-audio` para ligar os
+  sons aos eventos do jogo.
+
+## 2026-12-08 — sons na partida e HUD condicionado ao PokeProf
+
+### Mudanças
+- Ligado `game-audio` à cena: o áudio espacial toca junto da pokébola ou do
+  professor; clique/hover do HUD e menu, salas, batalha, vitória/derrota e
+  demais eventos usam os sons do catálogo. O arremesso e o quique variam o
+  volume com a velocidade; o último PP de Capturar usa `capturar-filho`.
+- Música cartoon toca no menu; na partida ela é substituída pelo loop da
+  torcida, com reações a golpes fortes, erros e desmaios. O áudio só começa
+  depois de um gesto do jogador.
+- `domain/sound.js` escolhe os sons por ação. Os arquivos de áudio próprios
+  dos golpes padrão não são usados: os impactos genéricos dão retorno sem
+  mostrar esses ataques.
+- O HUD fica oculto e sem botões até o PokeProf do jogador entrar em campo;
+  assim, não há como abrir a página que mostraria os ataques padrão. A tela
+  de resultado continua disponível após o fim da partida.
+- Testes cobrem o mapeamento de sons e a visibilidade do HUD no e2e.
+
+### Decisões e motivos
+- Mantive os sons atuais dos professores como temporários, conforme pedido:
+  poderão ser substituídos por gravações autorizadas sem mudar o fluxo da
+  partida.
+- Mantive som espacial para bolas e professores e sons globais para
+  interface, música e torcida, para que o som acompanhe a origem correta no
+  Quest.
+
+### Pendências
+- Validar posição e equilíbrio dos sons no Quest 3.
+- Trocar os sons procedurais dos professores por gravações autorizadas e
+  adicionar controles de volume separados para música/efeitos e mudo.
+
+## 2026-12-08 — correção da reprodução de áudio no navegador
+
+### Mudanças
+- Renomeado o método do componente de áudio de `play` para `playSound`.
+  O A-Frame reserva `play` para o ciclo de vida e substituía a implementação,
+  impedindo que qualquer som carregasse.
+- O e2e agora confirma que o desbloqueio solicita o buffer da música do menu,
+  em vez de apenas registrar que um evento tentou tocar um som.
+
+### Decisões e motivos
+- A causa foi confirmada no navegador: `play` era o wrapper de ciclo de vida do
+  A-Frame. O teste anterior interceptava esse wrapper e passava sem verificar
+  o carregamento real.
+- Após a correção, o navegador carregou os arquivos de áudio com HTTP 200,
+  deixou o contexto em estado `running` e iniciou o loop ambiente.
+
+### Pendências
+- Confirmar no Quest 3 que os sons são audíveis e equilibrar a posição e o
+  volume; a verificação no navegador não substitui o teste no headset.
+
+## 2026-12-08 — torcida mais clara e configuração de áudio
+
+### Mudanças
+- Refeitos os três sons de torcida (`crowd-ambient`, `crowd-cheer` e
+  `crowd-ooh`) com camadas de vozes sintéticas, para substituir o chiado
+  parecido com ruído branco.
+- Adicionada a tela **Som** ao menu inicial: volume de música e efeitos em
+  passos de 10%, botão de mudo e persistência das preferências no navegador.
+- Confirmado que a música fica restrita ao menu; durante a partida toca a
+  torcida. A tela de configuração foi conferida visualmente no navegador.
+- README, pendências e relatório de status atualizados.
+
+### Decisões e motivos
+- Usei vozes sintéticas sobrepostas para dar à torcida uma textura de
+  pessoas reagindo, sem adicionar gravações de terceiros nem dependência em
+  tempo de execução.
+- Separei música e efeitos para permitir que o jogador ajuste a ambiência do
+  menu sem alterar os sons da partida; mantive o mudo como controle rápido.
+
+### Validação e pendências
+- `npm test` (83 testes), `npm run test:e2e` e `git diff --check` passaram.
+- Ainda falta ouvir e equilibrar os sons no Quest 3; os sons dos professores
+  continuam provisórios até haver gravações autorizadas.
+
+## 2026-12-09 — legendas maiores nos controles de áudio
+
+### Mudanças e decisões
+- Aumentado o tamanho das legendas de música e efeitos na tela de configuração
+  de áudio, inclusive os símbolos `+` e `-` dos botões de volume. O ajuste
+  melhora a leitura sem alterar o tamanho dos controles.
+- Motivo: o usuário pediu para deixar maior a legenda dos botões de música e
+  volume.
+
+### Validação e pendências
+- Validar a legibilidade no Quest 3; os testes automatizados verificam a
+  tela e a persistência das preferências, mas não substituem a leitura no
+  headset.

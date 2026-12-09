@@ -1,0 +1,19 @@
+# Créditos e licenças dos sons (`site/assets/sounds/`)
+
+Todos os arquivos `.mp3` desta pasta foram **gerados proceduralmente** em
+Python + FFmpeg especificamente para o **Poke Teachers VR**, sem uso de
+áudios da franquia Pokémon ou de terceiros com direitos autorais.
+
+- **Autor:** Danilo Martins Merlo (síntese procedural do projeto, 08/12/2026)
+- **Licença:** CC0 1.0 (domínio público)
+
+## Lista de arquivos
+
+- **P1 — Pokébola:** `ball-grab.mp3`, `ball-throw.mp3`, `ball-bounce.mp3`, `ball-open.mp3`, `ball-recall.mp3`, `ball-blocked.mp3`
+- **P1 — HUD e Menu:** `ui-hover.mp3`, `ui-click.mp3`, `ui-disabled.mp3`, `room-joined.mp3`, `room-left.mp3`
+- **P1 — Batalha e Fim de Jogo:** `hit.mp3`, `miss.mp3`, `super-effective.mp3`, `not-effective.mp3`, `faint.mp3`, `boost.mp3`, `heal.mp3`, `victory.mp3`, `defeat.mp3`
+- **P2 — Rodinha:** `cry-rodinha.mp3`, `canetada.mp3`, `bigodada.mp3`, `fumaca-neles.mp3`, `reprovar.mp3`
+- **P2 — Murilo:** `cry-murilo.mp3`, `capturar.mp3`, `capturar-filho.mp3`, `senhores-e-senhoritas.mp3`, `risada-ensurdecedora.mp3`, `peso-na-consciencia.mp3`
+- **P2 — Fabi:** `cry-fabi.mp3`, `cachorrada.mp3`, `sayonaralho.mp3`, `raio-verde.mp3`, `tda.mp3`
+- **P2 — Golpes padrão:** `prova-surpresa.mp3`, `chamada-oral.mp3`, `trabalho-em-grupo.mp3`, `reprovacao.mp3`
+- **P3 — Ambiência e Música:** `menu-music.mp3`, `crowd-ambient.mp3`, `crowd-cheer.mp3`, `crowd-ooh.mp3`

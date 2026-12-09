@@ -106,16 +106,16 @@ AFRAME.registerComponent("battle-hud", {
     this.rigQuaternion = new THREE.Quaternion();
 
     this.el.object3D.scale.setScalar(HUD_SCALE);
-    this.hidden = this.el.sceneEl.systems["game-flow"]?.isMenu() ?? false;
+    this.hidden = true;
     this.el.object3D.visible = !this.hidden;
     this.build();
     this.showPage(HUD_PAGES.MAIN);
     this.onModeChanged = () => {
       const flow = this.el.sceneEl.systems["game-flow"];
-      this.hidden = flow.isMenu();
-      this.el.object3D.visible = !this.hidden;
       this.anchor = null;
       this.setPlayer(flow.localPlayer());
+      this.page = HUD_PAGES.MAIN;
+      this.updateVisibility();
       this.showPage(HUD_PAGES.MAIN);
     };
     this.el.sceneEl.addEventListener(EVENTS.GAME_MODE_CHANGED, this.onModeChanged);
@@ -143,6 +143,8 @@ AFRAME.registerComponent("battle-hud", {
     this.onTurnChanged = () => this.refreshLocks();
     this.onGameOver = ({ detail }) => {
       this.addLog(`Fim de jogo: ${playerInfo(detail.winner).label} venceu!`, HUD_LOG_COLORS.turn);
+      this.hidden = false;
+      this.el.object3D.visible = true;
       this.showGameOver(detail.winner === this.data.player);
     };
     this.onGameReset = () => {
@@ -151,6 +153,8 @@ AFRAME.registerComponent("battle-hud", {
       this.logEntries = [];
       this.renderLog();
       this.lockKey = this.computeLockKey();
+      this.page = HUD_PAGES.MAIN;
+      this.updateVisibility();
       this.showPage(HUD_PAGES.MAIN);
     };
     const sceneEvents = [
@@ -171,11 +175,20 @@ AFRAME.registerComponent("battle-hud", {
     };
     this.onSentOut = ({ detail }) => {
       this.showFieldCard(detail.player, detail.ball);
+      if (detail.player === this.data.player) {
+        const wasHidden = this.hidden;
+        this.updateVisibility();
+        if (wasHidden && !this.hidden) this.showPage(HUD_PAGES.MAIN);
+      }
       this.refreshAttackPage();
     };
     this.onRecalled = ({ detail }) => {
       if (this.fieldCards.get(detail.player)?.ball === detail.ball) {
         this.hideFieldCard(detail.player);
+      }
+      if (detail.player === this.data.player) {
+        this.updateVisibility();
+        if (this.hidden) this.showPage(HUD_PAGES.MAIN);
       }
       this.refreshAttackPage();
     };
@@ -233,6 +246,13 @@ AFRAME.registerComponent("battle-hud", {
       this.el.setAttribute("battle-hud", "player", player);
     }
     this.stripe?.setAttribute("material", "color", playerInfo(player).color);
+  },
+
+  updateVisibility() {
+    const flow = this.el.sceneEl.systems["game-flow"];
+    const activeBall = this.el.sceneEl.systems.battle?.activeBall(this.data.player);
+    this.hidden = Boolean(flow?.isMenu() || (!activeBall && this.page !== HUD_PAGES.GAME_OVER));
+    this.el.object3D.visible = !this.hidden;
   },
 
   // Registro de batalha do lado de fora do painel (longe do campo): "Turno N"
@@ -377,7 +397,8 @@ AFRAME.registerComponent("battle-hud", {
       this.list.removeChild(this.list.firstChild);
     }
     const options = this.optionsOf(page);
-    // Escondido (menu): sem botões, para nenhum raio ou pinça acertá-los.
+    // Sem PokeProf em campo (ou no menu): sem botões, para nenhum raio ou
+    // pinça acertá-los nem revelar os golpes padrão.
     if (this.hidden) {
       this.buttons = [];
       return;

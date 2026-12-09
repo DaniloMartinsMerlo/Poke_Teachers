@@ -5,42 +5,67 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Teste de modelos</title>
     <!-- Página de teste dos modelos .glb dos professores (fora do jogo).
-         Uso: /model-test.html?prof=rodinha[&clip=Canetada] — botões ou teclas 1..9 tocam as
+         Uso: /model-test.html[?prof=rodinha&clip=Canetada] — botões trocam de
+         professor sem recarregar a página; botões ou teclas 1..9 tocam as
          animações; "Parado" fica em loop e as demais voltam para ele;
          "Desmaio" para no último quadro. -->
     <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
     <style>
-      #painel {
+      #topo {
         position: fixed; left: 12px; top: 12px; z-index: 10;
-        display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100vw - 24px);
+        display: flex; flex-direction: column; gap: 6px;
+        max-width: calc(100vw - 24px);
         font: 14px system-ui, sans-serif;
       }
-      #painel button {
+      #profs, #painel {
+        display: flex; flex-wrap: wrap; gap: 6px;
+      }
+      #topo button {
         padding: 8px 12px; border: 0; border-radius: 6px; cursor: pointer;
         background: #ffffffdd; color: #222;
       }
+      #profs button { background: #1d2533dd; color: #fff; font-weight: 600; }
+      #profs button.ativo { background: #ffd23f; color: #1d1d1d; }
       #painel button.ativo { background: #d3262a; color: #fff; }
       #info { position: fixed; left: 12px; bottom: 12px; z-index: 10; font: 13px system-ui, sans-serif; color: #fff; }
     </style>
   </head>
   <body>
-    <div id="painel"></div>
+    <div id="topo">
+      <div id="profs"></div>
+      <div id="painel"></div>
+    </div>
     <div id="info">Arraste para girar a câmera · WASD para andar</div>
 
-    <script>
+    <script type="module">
+      import { TEACHER_MODELS, teacherModelSrc } from "./src/config/teacher-models.js";
+
       AFRAME.registerComponent("clip-player", {
         init() {
           this.mixer = null;
           this.actions = {};
+          this.current = null;
+          this.clips = [];
           this.onLoaded = (e) => this.setup(e.detail.model);
+          this.onKey = (e) => {
+            const i = Number(e.key) - 1;
+            if (this.clips[i]) this.playClip(this.clips[i].name);
+          };
           this.el.addEventListener("model-loaded", this.onLoaded);
+          window.addEventListener("keydown", this.onKey);
         },
 
         setup(model) {
+          if (this.mixer) {
+            this.mixer.stopAllAction();
+            this.mixer.removeEventListener("finished", this.onFinished);
+          }
+          this.actions = {};
+          this.current = null;
           // Parado primeiro, depois os golpes, Dano e Desmaio por último
           const ORDER = ["Parado", "Dano", "Desmaio"];
           const rank = (n) => (n === "Parado" ? 0 : ORDER.includes(n) ? 2 + ORDER.indexOf(n) : 1);
-          const clips = [...(model.animations || [])].sort((a, b) => rank(a.name) - rank(b.name));
+          this.clips = [...(model.animations || [])].sort((a, b) => rank(a.name) - rank(b.name));
           this.mixer = new THREE.AnimationMixer(model);
           // ao terminar o golpe atual volta para "Parado"; o Desmaio fica no chão.
           // (ignora o golpe anterior que terminou durante a transição)
@@ -50,7 +75,7 @@
           this.mixer.addEventListener("finished", this.onFinished);
           const painel = document.getElementById("painel");
           painel.innerHTML = "";
-          clips.forEach((clip, i) => {
+          this.clips.forEach((clip, i) => {
             const action = this.mixer.clipAction(clip);
             const loop = clip.name === "Parado";
             action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce);
@@ -62,11 +87,6 @@
             b.onclick = () => this.playClip(clip.name);
             painel.appendChild(b);
           });
-          this.onKey = (e) => {
-            const i = Number(e.key) - 1;
-            if (clips[i]) this.playClip(clips[i].name);
-          };
-          window.addEventListener("keydown", this.onKey);
           const first = new URLSearchParams(location.search).get("clip");
           this.playClip(this.actions[first] ? first : "Parado");
         },
@@ -89,14 +109,33 @@
 
         remove() {
           this.el.removeEventListener("model-loaded", this.onLoaded);
-          if (this.onKey) window.removeEventListener("keydown", this.onKey);
+          window.removeEventListener("keydown", this.onKey);
           if (this.mixer) this.mixer.removeEventListener("finished", this.onFinished);
         },
       });
 
-      const prof = new URLSearchParams(location.search).get("prof") || "rodinha";
+      const names = Object.keys(TEACHER_MODELS);
+      const param = (new URLSearchParams(location.search).get("prof") || "").toLowerCase();
+      let activeProf = names.find((n) => n.toLowerCase() === param) || names[0];
+
+      function selectProf(name) {
+        activeProf = name;
+        document.querySelector("#prof").setAttribute("gltf-model", teacherModelSrc(name));
+        document.querySelectorAll("#profs button").forEach((b) => {
+          b.classList.toggle("ativo", b.dataset.prof === name);
+        });
+      }
+
       document.addEventListener("DOMContentLoaded", () => {
-        document.querySelector("#prof").setAttribute("gltf-model", `assets/models/professores/${prof}.glb`);
+        const box = document.getElementById("profs");
+        names.forEach((name) => {
+          const b = document.createElement("button");
+          b.textContent = name;
+          b.dataset.prof = name;
+          b.onclick = () => selectProf(name);
+          box.appendChild(b);
+        });
+        selectProf(activeProf);
       });
     </script>
 

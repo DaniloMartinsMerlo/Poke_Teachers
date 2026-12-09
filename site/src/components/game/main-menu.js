@@ -5,6 +5,9 @@ import {
   MENU_SCREENS, MENU_TEXTS,
 } from "../../config/menu.js";
 import { NETWORK_STATES, NETWORK_TEXTS, ROOM } from "../../config/network.js";
+import {
+  AUDIO_VOLUME_STEP, normalizeAudioSettings, adjustAudioVolume,
+} from "../../domain/audio-settings.js";
 import { teacherImage } from "../../config/teachers.js";
 import { chooseMenuOption, panelPlacement, shouldReplacePanel, stackPositions } from "../../domain/menu.js";
 import { displayRoomCode, isValidRoomCode, typeRoomKey } from "../../domain/room.js";
@@ -43,12 +46,17 @@ AFRAME.registerComponent("main-menu", {
     this.typed = "";
     // Aviso a mostrar quando o menu abrir (ex.: o adversário saiu).
     this.pendingNotice = null;
+    this.audioSettings = normalizeAudioSettings();
     this.head = new THREE.Vector3();
     this.forward = new THREE.Vector3();
     this.build();
 
     this.onModeChanged = () => this.refresh();
     this.onNetwork = ({ detail }) => this.showNetwork(detail);
+    this.onAudioSettingsUpdated = ({ detail }) => {
+      this.audioSettings = normalizeAudioSettings(detail);
+      this.refreshAudioSettings();
+    };
     // Entrou/saiu do VR: acompanha a cabeça por um tempo (tick).
     this.sinceViewMs = null;
     this.onViewChanged = () => {
@@ -58,6 +66,7 @@ AFRAME.registerComponent("main-menu", {
     const sceneEl = this.el.sceneEl;
     sceneEl.addEventListener(EVENTS.GAME_MODE_CHANGED, this.onModeChanged);
     sceneEl.addEventListener(EVENTS.NETWORK_CHANGED, this.onNetwork);
+    sceneEl.addEventListener(EVENTS.AUDIO_SETTINGS_UPDATED, this.onAudioSettingsUpdated);
     sceneEl.addEventListener("enter-vr", this.onViewChanged);
     sceneEl.addEventListener("exit-vr", this.onViewChanged);
     whenSceneLoaded(sceneEl, () => {
@@ -162,7 +171,14 @@ AFRAME.registerComponent("main-menu", {
     const credits = screen === SCREENS.CREDITS;
     const join = screen === SCREENS.JOIN;
     const hosting = screen === SCREENS.HOSTING;
-    const top = this.layout(join ? MENU_LAYOUT.joinHeight : MENU_LAYOUT.height);
+    const height = join
+      ? MENU_LAYOUT.joinHeight
+      : screen === SCREENS.HOME
+        ? MENU_LAYOUT.homeHeight
+        : screen === SCREENS.AUDIO_SETTINGS
+          ? MENU_LAYOUT.audioSettingsHeight
+          : MENU_LAYOUT.height;
+    const top = this.layout(height);
     this.panel.setAttribute("material", "color", credits ? MENU_COLORS.credits : MENU_COLORS.panel);
     this.title.setAttribute("visible", !credits);
     this.subtitle.setAttribute("visible", !credits);
@@ -171,6 +187,11 @@ AFRAME.registerComponent("main-menu", {
     this.roomCode.setAttribute("visible", join || hosting);
     this.setStatus("");
     this.clearButtons();
+    if (screen === SCREENS.AUDIO_SETTINGS) {
+      this.buildAudioSettings();
+      this.requestAudioSettings();
+      return;
+    }
     const options = MENU_OPTIONS[screen];
     const { button } = MENU_LAYOUT;
     if (join) {
@@ -210,6 +231,65 @@ AFRAME.registerComponent("main-menu", {
     return firstY - (KEYPAD_KEYS.length - 1) * (height + gap) - height / 2;
   },
 
+  buildAudioSettings() {
+    const { button } = MENU_LAYOUT;
+    const channels = [
+      { id: "music", label: "Musica", y: 0.06, down: MENU_ACTIONS.MUSIC_DOWN, up: MENU_ACTIONS.MUSIC_UP },
+      { id: "effects", label: "Efeitos", y: -0.08, down: MENU_ACTIONS.EFFECTS_DOWN, up: MENU_ACTIONS.EFFECTS_UP },
+    ];
+    this.audioSettingLabels = {};
+    for (const channel of channels) {
+      const value = createEntity("a-text", {
+        class: "audio-setting-value",
+        "data-channel": channel.id,
+        value: "",
+        align: "center",
+        color: MENU_COLORS.subtitle,
+        width: 0.4,
+        scale: "4 4 1",
+        position: vec3(0, channel.y, 0.002),
+      });
+      this.list.appendChild(value);
+      this.audioSettingLabels[channel.id] = value;
+      const volumeButtons = [
+        this.buildButton({ action: channel.down, label: "-" }, -0.28, channel.y, { width: 0.14, height: button.height }),
+        this.buildButton({ action: channel.up, label: "+" }, 0.28, channel.y, { width: 0.14, height: button.height }),
+      ];
+      volumeButtons.forEach(({ label }) => label.setAttribute("scale", "3 3 1"));
+      this.buttons.push(...volumeButtons);
+    }
+    this.soundMuteButton = this.buildButton(
+      { action: MENU_ACTIONS.MUTE_TOGGLE, label: "" },
+      0,
+      -0.24,
+      { width: 0.52, height: button.height },
+    );
+    this.buttons.push(this.soundMuteButton);
+    this.buttons.push(this.buildButton(MENU_OPTIONS[SCREENS.AUDIO_SETTINGS][0], 0, -0.4));
+    this.refreshAudioSettings();
+  },
+
+  refreshAudioSettings() {
+    if (!this.audioSettingLabels) return;
+    for (const channel of ["music", "effects"]) {
+      const key = channel === "music" ? "musicVolume" : "effectsVolume";
+      const label = channel === "music" ? "Musica" : "Efeitos";
+      this.audioSettingLabels[channel].setAttribute("value", `${label} ${Math.round(this.audioSettings[key] * 100)}%`);
+    }
+    this.soundMuteButton?.label.setAttribute(
+      "value",
+      this.audioSettings.muted ? "Mudo: LIGADO" : "Mudo: DESLIGADO",
+    );
+  },
+
+  requestAudioSettings() {
+    this.el.sceneEl.emit(EVENTS.AUDIO_SETTINGS_REQUEST, null, false);
+  },
+
+  changeAudioSettings(patch) {
+    this.el.sceneEl.emit(EVENTS.AUDIO_SETTINGS_CHANGED, { patch }, false);
+  },
+
   showTyped() {
     this.roomCode.setAttribute("value", displayRoomCode(this.typed, ROOM.codeLength));
   },
@@ -247,12 +327,32 @@ AFRAME.registerComponent("main-menu", {
     plane.addEventListener("click", () => this.choose(option));
     this.list.appendChild(plane);
     this.list.appendChild(label);
-    return { plane, option, width, height };
+    return { plane, label, option, width, height };
   },
 
   choose(option) {
     if (!this.isOpen()) {
       return;
+    }
+    if (this.screen === SCREENS.AUDIO_SETTINGS) {
+      const adjustments = {
+        [MENU_ACTIONS.MUSIC_DOWN]: ["music", -AUDIO_VOLUME_STEP],
+        [MENU_ACTIONS.MUSIC_UP]: ["music", AUDIO_VOLUME_STEP],
+        [MENU_ACTIONS.EFFECTS_DOWN]: ["effects", -AUDIO_VOLUME_STEP],
+        [MENU_ACTIONS.EFFECTS_UP]: ["effects", AUDIO_VOLUME_STEP],
+      };
+      const adjustment = adjustments[option.action];
+      if (adjustment) {
+        const [channel, delta] = adjustment;
+        const next = adjustAudioVolume(this.audioSettings, channel, delta);
+        const key = channel === "music" ? "musicVolume" : "effectsVolume";
+        this.changeAudioSettings({ [key]: next[key] });
+        return;
+      }
+      if (option.action === MENU_ACTIONS.MUTE_TOGGLE) {
+        this.changeAudioSettings({ muted: !this.audioSettings.muted });
+        return;
+      }
     }
     if (option.action === MENU_ACTIONS.KEY || option.action === MENU_ACTIONS.DELETE) {
       this.typed = typeRoomKey(this.typed, option.key ?? "delete", ROOM.codeLength);
@@ -372,6 +472,7 @@ AFRAME.registerComponent("main-menu", {
     const sceneEl = this.el.sceneEl;
     sceneEl.removeEventListener(EVENTS.GAME_MODE_CHANGED, this.onModeChanged);
     sceneEl.removeEventListener(EVENTS.NETWORK_CHANGED, this.onNetwork);
+    sceneEl.removeEventListener(EVENTS.AUDIO_SETTINGS_UPDATED, this.onAudioSettingsUpdated);
     sceneEl.removeEventListener("enter-vr", this.onViewChanged);
     sceneEl.removeEventListener("exit-vr", this.onViewChanged);
     (this.hands || []).forEach((hand) => hand.removeEventListener("pinchstarted", this.onPinch));

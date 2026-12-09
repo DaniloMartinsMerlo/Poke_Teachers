@@ -9,7 +9,10 @@ import { findNearest } from "../../domain/nearest.js";
 export const isHeld = (el) => el.hasAttribute(HELD_ATTRIBUTE);
 // Voltando sozinha para o suporte (animação): não pode ser pega.
 export const isReturning = (el) => el.hasAttribute(RETURNING_ATTRIBUTE);
-export const markHeld = (el) => el.setAttribute(HELD_ATTRIBUTE, "true");
+export function markHeld(el) {
+  el.setAttribute(HELD_ATTRIBUTE, "true");
+  el.emit(EVENTS.GRAB_STARTED, null, true);
+}
 // Solta e avisa a cena (o evento sobe até ela): o suporte usa isso para
 // encaixar a bola. Quem solta deve chamar isto depois de devolver o objeto
 // à cena, com a posição de mundo final.

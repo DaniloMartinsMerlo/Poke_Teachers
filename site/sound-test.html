@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Teste de sons</title>
+    <!-- Página de teste dos áudios (no mesmo estilo de model-test.html).
+         Uso: /sound-test.html[?group=rodinha&prof=Rodinha]
+         Botões tocam os arquivos de site/src/config/sounds.js; sons de um
+         professor trocam o modelo no pedestal e disparam a animação do golpe.
+         Posicional 3D usa THREE.PositionalAudio na posição do professor;
+         use WASD ou gire a câmera para ouvir a direção do som. -->
+    <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 14px system-ui, sans-serif; color: #fff; }
+      #painel {
+        position: fixed; left: 12px; top: 12px; z-index: 10;
+        display: flex; flex-direction: column; gap: 8px;
+        max-width: min(720px, calc(100vw - 24px));
+        max-height: calc(100vh - 54px);
+        padding: 12px; border-radius: 10px;
+        background: #1d2533e6; backdrop-filter: blur(6px);
+        overflow: auto;
+      }
+      .topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .titulo { font-weight: 700; color: #ffd23f; font-size: 16px; margin-right: 6px; }
+      .controles {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+        padding: 8px 10px; border-radius: 8px; background: #26303fcc; font-size: 13px;
+      }
+      .controles label { display: inline-flex; align-items: center; gap: 6px; color: #c9d6ea; }
+      .controles input[type="range"] { width: 90px; accent-color: #ffd23f; }
+      .abas, .lista { display: flex; flex-wrap: wrap; gap: 6px; }
+      button {
+        padding: 8px 12px; border: 0; border-radius: 6px; cursor: pointer;
+        background: #3a4a63; color: #fff; font: inherit;
+      }
+      button:hover { background: #4d6282; }
+      button.ativo { background: #ffd23f; color: #1d1d1d; font-weight: 600; }
+      button.tocando { background: #d3262a; color: #fff; }
+      button.aba { padding: 6px 10px; font-size: 13px; background: #2c384b; color: #c9d6ea; }
+      button.aba.ativo { background: #ffd23f; color: #1d1d1d; }
+      .grupo-titulo {
+        width: 100%; margin: 6px 0 2px; font-size: 12px; font-weight: 700;
+        text-transform: uppercase; letter-spacing: 0.05em; color: #ffd23f;
+      }
+      #status { font-size: 13px; color: #c9d6ea; min-height: 18px; }
+      #info {
+        position: fixed; left: 12px; bottom: 12px; z-index: 10;
+        font: 13px system-ui, sans-serif; color: #fff;
+        background: #1d2533aa; padding: 4px 10px; border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="painel">
+      <div class="topo">
+        <span class="titulo">Teste de sons</span>
+        <div id="profs" class="abas"></div>
+      </div>
+      <div class="controles">
+        <label>Efeitos <input id="vol-sfx" type="range" min="0" max="1" step="0.05" value="1" /></label>
+        <label>Musica <input id="vol-music" type="range" min="0" max="1" step="0.05" value="0.7" /></label>
+        <label><input id="mute" type="checkbox" /> Mudo</label>
+        <label><input id="spatial" type="checkbox" checked /> Espacial 3D</label>
+        <button id="stop-all">Parar loops</button>
+      </div>
+      <div id="abas" class="abas"></div>
+      <div id="lista" class="lista"></div>
+      <div id="status">Clique em um som para ouvir (teclas 1–9 tocam os primeiros da lista visivel).</div>
+    </div>
+    <div id="info">Arraste para girar a câmera · WASD para andar e testar o áudio espacial 3D</div>
+
+    <a-scene background="color: #5b6b7a" renderer="colorManagement: true">
+      <a-entity light="type: hemisphere; color: #ffffff; groundColor: #556; intensity: 1.2"></a-entity>
+      <a-entity light="type: directional; intensity: 1.5" position="2 4 3"></a-entity>
+      <a-cylinder radius="0.8" height="0.05" position="0 0.025 -2.4" color="#8aa36b"></a-cylinder>
+      <a-entity id="prof" clip-player position="0 0.05 -2.4"></a-entity>
+      <a-entity id="rig" position="0 0 0" wasd-controls="acceleration: 20">
+        <a-camera position="0 0.9 0"></a-camera>
+      </a-entity>
+    </a-scene>
+
+    <script type="module">
+      import { MODEL_CLIPS, TEACHER_MODELS, teacherModelSrc } from "./src/config/teacher-models.js";
+      import { SOUND_CHANNELS, SOUND_GROUPS, SOUNDS, soundSrc } from "./src/config/sounds.js";
+
+      // Mesmo tocador de animações do model-test.html para visualizar o golpe
+      // junto do som.
+      AFRAME.registerComponent("clip-player", {
+        init() {
+          this.mixer = null;
+          this.actions = {};
+          this.current = null;
+          this.pendingClip = null;
+          this.onLoaded = (e) => this.setup(e.detail.model);
+          this.el.addEventListener("model-loaded", this.onLoaded);
+        },
+
+        setup(model) {
+          this.actions = {};
+          this.mixer = new THREE.AnimationMixer(model);
+          this.onFinished = (e) => {
+            if (e.action === this.actions[this.current] && this.current !== MODEL_CLIPS.faint) {
+              this.playClip(MODEL_CLIPS.idle);
+            }
+          };
+          this.mixer.addEventListener("finished", this.onFinished);
+          (model.animations || []).forEach((clip) => {
+            const action = this.mixer.clipAction(clip);
+            const loop = clip.name === MODEL_CLIPS.idle;
+            action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce);
+            action.clampWhenFinished = !loop;
+            this.actions[clip.name] = action;
+          });
+          const next = this.pendingClip && this.actions[this.pendingClip] ? this.pendingClip : MODEL_CLIPS.idle;
+          this.pendingClip = null;
+          this.playClip(next);
+        },
+
+        playClip(name) {
+          const next = this.actions[name];
+          if (!next) {
+            this.pendingClip = name;
+            return;
+          }
+          const prev = this.actions[this.current];
+          next.reset().play();
+          if (prev && prev !== next) next.crossFadeFrom(prev, 0.15, false);
+          this.current = name;
+        },
+
+        tick(t, dt) {
+          if (this.mixer) this.mixer.update(Math.min(dt, 100) / 1000);
+        },
+
+        remove() {
+          this.el.removeEventListener("model-loaded", this.onLoaded);
+          if (this.mixer) this.mixer.removeEventListener("finished", this.onFinished);
+        },
+      });
+
+      const $ = (id) => document.getElementById(id);
+      const profEl = $("prof");
+      const sceneEl = document.querySelector("a-scene");
+      const params = new URLSearchParams(location.search);
+
+      let activeProf = Object.keys(TEACHER_MODELS).find(
+        (n) => n.toLowerCase() === (params.get("prof") || "Rodinha").toLowerCase(),
+      ) || "Rodinha";
+      let activeGroup = params.get("group") || "all";
+
+      // Áudio: THREE.AudioListener preso à câmera para o teste posicional 3D.
+      let listener = null;
+      const audioLoader = new THREE.AudioLoader();
+      const bufferCache = new Map();
+      const activeLoops = new Map(); // id → { audio, entry }
+      let visibleIds = [];
+
+      function ensureListener() {
+        if (listener) {
+          if (listener.context.state === "suspended") listener.context.resume();
+          return listener;
+        }
+        listener = new THREE.AudioListener();
+        const attach = () => sceneEl.camera?.add(listener);
+        if (sceneEl.camera) attach();
+        else sceneEl.addEventListener("camera-set-active", attach, { once: true });
+        return listener;
+      }
+
+      function channelGain(entry) {
+        if ($("mute").checked) return 0;
+        const slider = entry.channel === SOUND_CHANNELS.MUSIC ? $("vol-music") : $("vol-sfx");
+        return Number(slider.value) * entry.volume;
+      }
+
+      function loadBuffer(id) {
+        if (bufferCache.has(id)) return bufferCache.get(id);
+        const promise = new Promise((resolve, reject) => {
+          audioLoader.load(soundSrc(id), resolve, undefined, reject);
+        });
+        bufferCache.set(id, promise);
+        return promise;
+      }
+
+      function setProf(name, clip = MODEL_CLIPS.idle) {
+        if (!TEACHER_MODELS[name]) return;
+        if (activeProf !== name) {
+          activeProf = name;
+          profEl.setAttribute("gltf-model", teacherModelSrc(name));
+          renderProfTabs();
+        }
+        profEl.components["clip-player"]?.playClip(clip);
+      }
+
+      function stopLoop(id) {
+        const current = activeLoops.get(id);
+        if (!current) return;
+        try { current.audio.stop(); } catch {}
+        current.audio.parent?.remove(current.audio);
+        activeLoops.delete(id);
+      }
+
+      function stopAllLoops() {
+        [...activeLoops.keys()].forEach(stopLoop);
+        renderList();
+      }
+
+      function refreshLoopVolumes() {
+        activeLoops.forEach(({ audio, entry }) => audio.setVolume(channelGain(entry)));
+      }
+
+      async function playSound(id) {
+        const entry = SOUNDS[id];
+        if (!entry) return;
+        ensureListener();
+        if (entry.prof) {
+          setProf(entry.prof, entry.clip || MODEL_CLIPS.idle);
+        }
+        if (entry.loop && activeLoops.has(id)) {
+          stopLoop(id);
+          $("status").textContent = `Loop parado: ${entry.label} (${entry.file})`;
+          renderList();
+          return;
+        }
+        $("status").textContent = `Carregando ${entry.file}...`;
+        try {
+          const buffer = await loadBuffer(id);
+          const useSpatial = entry.positional && $("spatial").checked;
+          const audio = useSpatial ? new THREE.PositionalAudio(listener) : new THREE.Audio(listener);
+          audio.setBuffer(buffer);
+          audio.setLoop(Boolean(entry.loop));
+          audio.setVolume(channelGain(entry));
+          if (useSpatial) {
+            audio.setRefDistance(2.2);
+            audio.setRolloffFactor(1.2);
+            profEl.object3D.add(audio);
+          } else {
+            sceneEl.object3D.add(audio);
+          }
+          audio.play();
+          const btn = document.querySelector(`button[data-sound="${id}"]`);
+          if (entry.loop) {
+            activeLoops.set(id, { audio, entry });
+            renderList();
+          } else {
+            btn?.classList.add("tocando");
+            setTimeout(() => {
+              btn?.classList.remove("tocando");
+              audio.parent?.remove(audio);
+            }, Math.ceil(buffer.duration * 1000) + 120);
+          }
+          $("status").textContent =
+            `${entry.label} — ${entry.file} (${buffer.duration.toFixed(2)}s, ${useSpatial ? "3D no professor" : "global"})`;
+        } catch (err) {
+          $("status").textContent = `Erro ao tocar ${entry.file}: ${err.message || err}`;
+        }
+      }
+
+      function renderProfTabs() {
+        const box = $("profs");
+        box.innerHTML = "";
+        Object.keys(TEACHER_MODELS).forEach((name) => {
+          const b = document.createElement("button");
+          b.className = `aba${name === activeProf ? " ativo" : ""}`;
+          b.textContent = name;
+          b.onclick = () => setProf(name, MODEL_CLIPS.idle);
+          box.appendChild(b);
+        });
+      }
+
+      function renderGroupTabs() {
+        const box = $("abas");
+        box.innerHTML = "";
+        [{ id: "all", label: "Todos" }, ...SOUND_GROUPS].forEach((g) => {
+          const b = document.createElement("button");
+          b.className = `aba${g.id === activeGroup ? " ativo" : ""}`;
+          b.textContent = g.label;
+          b.onclick = () => {
+            activeGroup = g.id;
+            renderGroupTabs();
+            renderList();
+          };
+          box.appendChild(b);
+        });
+      }
+
+      function renderList() {
+        const box = $("lista");
+        box.innerHTML = "";
+        visibleIds = [];
+        const groups = activeGroup === "all"
+          ? SOUND_GROUPS
+          : SOUND_GROUPS.filter((g) => g.id === activeGroup);
+
+        groups.forEach((group) => {
+          const items = Object.entries(SOUNDS).filter(([, entry]) => entry.group === group.id);
+          if (!items.length) return;
+          const h = document.createElement("div");
+          h.className = "grupo-titulo";
+          h.textContent = group.label;
+          box.appendChild(h);
+          items.forEach(([id, entry]) => {
+            visibleIds.push(id);
+            const idx = visibleIds.length;
+            const b = document.createElement("button");
+            b.dataset.sound = id;
+            b.className = activeLoops.has(id) ? "tocando" : "";
+            const prefix = idx <= 9 ? `${idx}. ` : "";
+            const suffix = entry.loop ? (activeLoops.has(id) ? " [parar]" : " [loop]") : "";
+            b.textContent = `${prefix}${entry.label}${suffix}`;
+            b.onclick = () => playSound(id);
+            box.appendChild(b);
+          });
+        });
+      }
+
+      $("vol-sfx").addEventListener("input", refreshLoopVolumes);
+      $("vol-music").addEventListener("input", refreshLoopVolumes);
+      $("mute").addEventListener("change", refreshLoopVolumes);
+      $("stop-all").addEventListener("click", stopAllLoops);
+
+      window.addEventListener("keydown", (e) => {
+        const idx = Number(e.key) - 1;
+        if (idx >= 0 && idx < 9 && visibleIds[idx]) {
+          playSound(visibleIds[idx]);
+        }
+      });
+
+      document.addEventListener("DOMContentLoaded", () => {
+        profEl.setAttribute("gltf-model", teacherModelSrc(activeProf));
+        renderProfTabs();
+        renderGroupTabs();
+        renderList();
+      });
+    </script>
+  </body>
+</html>

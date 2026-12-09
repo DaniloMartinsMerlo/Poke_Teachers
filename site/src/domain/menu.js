@@ -28,6 +28,7 @@ export function chooseMenuOption(screen, option) {
         case ACTIONS.VS_CPU: return { ...stay, start: OPPONENTS.CPU };
         case ACTIONS.VS_PLAYER: return { ...stay, screen: SCREENS.VERSUS };
         case ACTIONS.CREDITS: return { ...stay, screen: SCREENS.CREDITS };
+        case ACTIONS.AUDIO_SETTINGS: return { ...stay, screen: SCREENS.AUDIO_SETTINGS };
         default: return stay;
       }
     case SCREENS.VERSUS:

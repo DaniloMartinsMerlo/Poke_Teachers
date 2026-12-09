@@ -204,7 +204,7 @@ test("carretilha anda paralela ao laser inclinado, mantendo o desvio", () => {
 
 import { Pokeprof } from "../site/src/domain/pokeprof.js";
 import {
-  advantageMultiplier, calculateDamage, isAdvantageCycle, simulateDuel, turnOrder,
+  advantageMultiplier, beatsOf, calculateDamage, isValidAdvantageMap, simulateDuel, turnOrder,
 } from "../site/src/domain/combat.js";
 import {
   TEACHER_NAMES, TYPES, TYPE_BEATS, teacherStats, teacherType,
@@ -243,15 +243,24 @@ test("dano: defesa reduz com retorno decrescente, vantagem de tipo multiplica", 
   assert.equal(advantageMultiplier(null, "grama", beats, rules), 1);
 });
 
-test("tipos: Rodinha fogo, Fabi grama, Murilo agua; Fogo > Grama > Agua > Fogo", () => {
+test("tipos: Fogo > Grama > Agua > Fogo; Eletrico > Agua; Grama > Eletrico", () => {
   assert.equal(teacherType("Rodinha"), "fogo");
   assert.equal(teacherType("Fabi"), "grama");
   assert.equal(teacherType("Murilo"), "agua");
-  assert.equal(TYPE_BEATS.fogo, "grama");
-  assert.equal(TYPE_BEATS.grama, "agua");
-  assert.equal(TYPE_BEATS.agua, "fogo");
-  assert.ok(isAdvantageCycle(TYPE_BEATS, Object.keys(TYPES)));
-  assert.equal(isAdvantageCycle({ A: "B", B: "A", C: "A" }, ["A", "B", "C"]), false);
+  assert.equal(teacherType("Andre"), "eletrico");
+  assert.deepEqual(beatsOf(TYPE_BEATS, "fogo"), ["grama"]);
+  assert.deepEqual(beatsOf(TYPE_BEATS, "grama"), ["agua", "eletrico"]);
+  assert.deepEqual(beatsOf(TYPE_BEATS, "agua"), ["fogo"]);
+  assert.deepEqual(beatsOf(TYPE_BEATS, "eletrico"), ["agua"]);
+  assert.ok(isValidAdvantageMap(TYPE_BEATS, Object.keys(TYPES)));
+  // Vantagem mútua ou tipo que nunca perde: inválido.
+  assert.equal(isValidAdvantageMap({ A: ["B"], B: ["A"], C: ["A"] }, ["A", "B", "C"]), false);
+  assert.equal(isValidAdvantageMap({ A: ["B", "C"], B: ["C"], C: [] }, ["A", "B", "C"]), false);
+  // Multiplicador com lista: Grama forte contra Eletrico; Eletrico fraco contra Grama.
+  const r = { strong: 1.5, weak: 0.67 };
+  assert.equal(advantageMultiplier("grama", "eletrico", TYPE_BEATS, r), 1.5);
+  assert.equal(advantageMultiplier("eletrico", "grama", TYPE_BEATS, r), 0.67);
+  assert.equal(advantageMultiplier("eletrico", "fogo", TYPE_BEATS, r), 1);
 });
 
 test("velocidade: o mais rápido ataca primeiro; empate sorteia", () => {
@@ -265,15 +274,17 @@ test("velocidade: o mais rápido ataca primeiro; empate sorteia", () => {
 });
 
 // Rode `npm test` depois de mudar config/teachers.js ou config/battle.js:
-// cada tipo vence o tipo que ele bate, nos dois sentidos.
+// cada professor vence todos os dos tipos que ele bate, nos dois sentidos.
 const fighterOf = (name) => ({ name, type: teacherType(name), stats: teacherStats(name) });
 for (const winner of TEACHER_NAMES) {
-  const loser = TEACHER_NAMES.find((name) => teacherType(name) === TYPE_BEATS[teacherType(winner)]);
-  test(`balanceamento: ${winner} vence ${loser} nos dois sentidos`, () => {
-    const args = [BALANCE_TEST_POWER, TYPE_BEATS, DAMAGE_RULES];
-    assert.equal(simulateDuel(fighterOf(winner), fighterOf(loser), ...args), winner);
-    assert.equal(simulateDuel(fighterOf(loser), fighterOf(winner), ...args), winner);
-  });
+  const losers = TEACHER_NAMES.filter((name) => beatsOf(TYPE_BEATS, teacherType(winner)).includes(teacherType(name)));
+  for (const loser of losers) {
+    test(`balanceamento: ${winner} vence ${loser} nos dois sentidos`, () => {
+      const args = [BALANCE_TEST_POWER, TYPE_BEATS, DAMAGE_RULES];
+      assert.equal(simulateDuel(fighterOf(winner), fighterOf(loser), ...args), winner);
+      assert.equal(simulateDuel(fighterOf(loser), fighterOf(winner), ...args), winner);
+    });
+  }
 }
 
 // ---------------------------------------------------------------- turnos
@@ -927,6 +938,7 @@ test("sons: professor toca seu golpe próprio, mas golpe padrão não usa áudio
   assert.ok(ownMove.some(({ id }) => id === "canetada"));
   assert.ok(ownMove.some(({ id }) => id === "super-effective"));
   assert.ok(!ownMove.some(({ id }) => id === "prova-surpresa"));
+  assert.ok(!ownMove.some(({ id }) => id.startsWith("crowd-")));
 
   const defaultMove = soundsForTurnAction({
     kind: "attack", id: "prova-surpresa", actorName: "PokeProf", missed: false,
@@ -939,7 +951,7 @@ test("sons: erro, desmaio, power-up e grito de entrada escolhem os sons certos",
   const missed = soundsForTurnAction({
     kind: "attack", id: "bigodada", actorName: "Rodinha", missed: true,
   });
-  assert.deepEqual(missed.map(({ id }) => id), ["bigodada", "miss", "crowd-ooh"]);
+  assert.deepEqual(missed.map(({ id }) => id), ["bigodada", "miss"]);
 
   const fainted = soundsForTurnAction({
     kind: "attack", id: "capturar", actorName: "Murilo", missed: false,
@@ -947,6 +959,7 @@ test("sons: erro, desmaio, power-up e grito de entrada escolhem os sons certos",
   });
   assert.ok(fainted.some(({ id }) => id === "capturar-filho"));
   assert.ok(fainted.some(({ id }) => id === "faint"));
+  assert.ok(!fainted.some(({ id }) => id.startsWith("crowd-")));
 
   assert.deepEqual(soundsForTurnAction({ kind: "powerup", healed: 20 }), [
     { id: "heal", source: "actor" },
@@ -958,3 +971,65 @@ test("sons: erro, desmaio, power-up e grito de entrada escolhem os sons certos",
   assert.equal(cryForTeacher("Unknown"), null);
 });
 
+
+test("sons: André tem entrada própria e o 'Ain' quando leva golpe (não no desmaio)", () => {
+  assert.equal(cryForTeacher("Andre"), "cry-andre");
+  const hitAndre = soundsForTurnAction({ kind: "attack", id: "cachorrada", actorName: "Fabi", targetName: "Andre", damage: 20, missed: false, multiplier: 1.5, fainted: false });
+  assert.ok(hitAndre.some((s) => s.id === "hurt-andre" && s.source === "target"));
+  const faintedAndre = soundsForTurnAction({ kind: "attack", id: "cachorrada", actorName: "Fabi", targetName: "Andre", damage: 20, missed: false, multiplier: 1, fainted: true });
+  assert.ok(!faintedAndre.some((s) => s.id === "hurt-andre"));
+  const missedAndre = soundsForTurnAction({ kind: "attack", id: "cachorrada", actorName: "Fabi", targetName: "Andre", damage: 0, missed: true, multiplier: 1, fainted: false });
+  assert.ok(!missedAndre.some((s) => s.id === "hurt-andre"));
+  const hitOther = soundsForTurnAction({ kind: "attack", id: "iai", actorName: "Andre", targetName: "Fabi", damage: 10, missed: false, multiplier: 0.67, fainted: false });
+  assert.ok(hitOther.some((s) => s.id === "iai") && !hitOther.some((s) => s.id.startsWith("hurt-")));
+});
+
+// ---------------------------------------------------------------------
+// Seleção do time (domain/team.js)
+import { togglePick, isTeamComplete, isValidTeam, randomTeam } from "../site/src/domain/team.js";
+import { TEAM_SIZE } from "../site/src/config/team.js";
+import { isValidBattleMessage as isValidMsg } from "../site/src/domain/protocol.js";
+
+test("time: marcar/desmarcar respeita o limite e guarda a ordem", () => {
+  let picks = [];
+  picks = togglePick(picks, "Fabi", 3);
+  picks = togglePick(picks, "Andre", 3);
+  picks = togglePick(picks, "Murilo", 3);
+  assert.deepEqual(picks, ["Fabi", "Andre", "Murilo"]);
+  assert.ok(isTeamComplete(picks, 3));
+  // Cheio: um 4º não entra.
+  assert.deepEqual(togglePick(picks, "Rodinha", 3), ["Fabi", "Andre", "Murilo"]);
+  // Desmarcar tira e abre vaga.
+  picks = togglePick(picks, "Andre", 3);
+  assert.deepEqual(picks, ["Fabi", "Murilo"]);
+  assert.equal(isTeamComplete(picks, 3), false);
+});
+
+test("time: válido só com 3 distintos e conhecidos", () => {
+  assert.ok(isValidTeam(["Fabi", "Murilo", "Andre"], TEACHER_NAMES, TEAM_SIZE));
+  assert.equal(isValidTeam(["Fabi", "Fabi", "Andre"], TEACHER_NAMES, TEAM_SIZE), false);
+  assert.equal(isValidTeam(["Fabi", "Murilo"], TEACHER_NAMES, TEAM_SIZE), false);
+  assert.equal(isValidTeam(["Fabi", "Murilo", "Ninguem"], TEACHER_NAMES, TEAM_SIZE), false);
+  assert.equal(isValidTeam("Fabi", TEACHER_NAMES, TEAM_SIZE), false);
+});
+
+test("time: o computador sorteia 3 distintos entre todos", () => {
+  for (let i = 0; i < 50; i++) {
+    const team = randomTeam(TEACHER_NAMES, TEAM_SIZE);
+    assert.ok(isValidTeam(team, TEACHER_NAMES, TEAM_SIZE), team.join(","));
+  }
+  // Sorteio injetado: determinístico.
+  const seq = [0.1, 0.9, 0.5, 0.3];
+  let k = 0;
+  const r = () => seq[k++ % seq.length];
+  const a = randomTeam(TEACHER_NAMES, TEAM_SIZE, r);
+  k = 0;
+  assert.deepEqual(randomTeam(TEACHER_NAMES, TEAM_SIZE, r), a);
+});
+
+test("time: mensagens team/teams validadas no protocolo", () => {
+  assert.ok(isValidMsg({ type: "team", team: ["Fabi", "Murilo", "Andre"] }));
+  assert.equal(isValidMsg({ type: "team", team: ["Fabi", "Fabi", "Andre"] }), false);
+  assert.ok(isValidMsg({ type: "teams", p1: ["Fabi", "Murilo", "Andre"], p2: ["Rodinha", "Murilo", "Fabi"] }));
+  assert.equal(isValidMsg({ type: "teams", p1: ["Fabi", "Murilo", "Andre"] }), false);
+});

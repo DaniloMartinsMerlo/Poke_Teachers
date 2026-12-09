@@ -1199,3 +1199,159 @@ professores.
 - Validar a legibilidade no Quest 3; os testes automatizados verificam a
   tela e a persistência das preferências, mas não substituem a leitura no
   headset.
+
+## 2026-12-09 — André (elétrico) e seleção do time
+
+### Mudanças
+- **André** (4º professor, tipo **Elétrico**): modelo (`blender/scripts/andre.py`:
+  topete alto, cavanhaque moldado no rosto por grade projetada na cabeça,
+  chave de fenda gigante amarela com nó `Chave` na ponta, tatuagem, relógio),
+  rig e 7 animações (`andre_rig.py`: Parado, Iai, SaiCachorro, Peteleco, Que,
+  Dano, Desmaio com a chave caindo via `bake_drop`). `andre.glb` (675 KB),
+  foto `assets/img/Andre.jpg`.
+- Golpes: Peteleco (30/100/15), IAI (40/90/10), Que? (50/80/8), Sai Cachorro
+  (60/65/5). Atributos 95/60/40/75 (o mais rápido, frágil).
+- **Tipo elétrico:** `TYPE_BEATS` virou lista por tipo (`beatsOf`): Eletrico >
+  Agua, Grama > Agua e Eletrico. `isAdvantageCycle` → `isValidAdvantageMap`
+  (todo tipo vence e perde de alguém, sem vantagem mútua — já serve para o
+  pentágono com o 5º tipo). Cartão mostra "Tipo Grama > Agua/Eletrico".
+  Balanceamento testa cada vantagem nos dois sentidos (André vence Murilo,
+  Fabi vence André).
+- **Efeitos novos** (`attack-vfx`): `quake` (Sai Cachorro: anéis correndo pelo
+  chão do ponto da batida até o alvo, com poeira e faíscas) e `dizzy` (Que?:
+  "?" girando na cabeça do alvo); projétil com `arc` (Peteleco reto e rápido,
+  saindo da mão esquerda — anchor `flick: "MaoL"`); IAI reusa `shout` com
+  "IAI" voando.
+- **Sons:** `iai`, `sai-cachorro`, `cry-andre` ("Fimose", entrada) e
+  `hurt-andre` ("Ain") convertidos das gravações na raiz (FFmpeg, mono,
+  loudnorm); `peteleco` e `que` (provisório) gerados. `domain/sound.js →
+  hurtForTeacher`: som próprio de quem leva golpe (não toca no desmaio nem no
+  erro). Removidos o primeiro segundo e um segundo final sem fala de
+  `cry-andre.mp3`, para cortar a introdução e a pausa. Créditos em
+  `site/assets/sounds/CREDITOS.md`.
+- **Seleção do time** (etapas 1–3 do plano "5 professores"):
+  - `domain/team.js` (`togglePick`, `isTeamComplete`, `isValidTeam`,
+    `randomTeam`) + testes; `config/team.js` (`TEAM_SIZE` 3, textos, layout).
+  - Sistema `team`: J1 x COMP → o computador sorteia 3 entre todos e a partida
+    começa; J1 x J2 → depois do "hello" os dois escolhem; o J2 manda `team`,
+    o J1 (com os dois) manda `teams` e os dois começam. Mensagens validadas em
+    `domain/protocol.js`. Ganchos de teste: `cpuTeamOverride`, `random`.
+  - Tela `team` dentro do menu inicial (`main-menu`): cartões com foto, nome,
+    tipo e ordem marcada; "Confirmar (x/3)" só libera com 3; "Voltar" (online
+    sai da sala); "Aguardando o adversario escolher..." no J1 x J2.
+  - `ball-rack.setTeam` (evento `TEAMS_CHOSEN`): recria `pokeprof`, prévia e
+    soltura nas bolas, na ordem escolhida; só o suporte local tem prévia (time
+    do adversário escondido).
+- e2e: seleção no anfitrião, no convidado e contra o computador
+  (`hostTeamScreen`, `teamConfirmLockedWith2`, `hostWaitsGuestTeam`,
+  `hostSentTeams`, `guestSentTeam`, `cpuTeamsApplied`, `opponentBallsHidden`,
+  `ownBallsPreview`); o cartão do adversário passou a ser lido no HUD;
+  `hudPointableByMouse` medido com o PokeProf em campo (antes passava por
+  causa de botões do menu já removidos).
+
+### Decisões e motivos
+- **Seleção dentro do menu inicial**, não em modo novo: herda painel, laser,
+  pinça e posicionamento já validados no Quest, e o jogo segue "no menu"
+  durante a escolha (bolas travadas, HUD escondido, CPU parada, música).
+- **Times pelo anfitrião:** o J1 só começa com os dois times e manda os dois
+  ao J2 — os dois aparelhos montam as bolas iguais.
+- **`startMatch` direto continua funcionando** com os times do HTML (testes e
+  telas de teste não precisam passar pela seleção).
+
+### Pendências
+- Validar no Quest: tela de seleção (leitura dos cartões, pinça), efeitos do
+  André a 7 m (no Chrome headless os textos grandes "?"/"IAI" aparecem com uma
+  placa amarela, como as letras da Risada, que no Quest estão corretas).
+- Gravação do "Que?" (hoje provisória). Os arquivos originais `.m4a.mp4` na
+  raiz do repositório podem ser apagados (já convertidos).
+- 5º professor e 5º tipo (fechar o pentágono de vantagens).
+
+## 2026-12-09 — remoção dos sons provisórios de plateia
+
+### Mudanças e decisões
+- Removidos `crowd-ambient`, `crowd-cheer` e `crowd-ooh` do catálogo, da
+  reprodução na partida e dos arquivos de áudio.
+- As ações de erro, acerto super efetivo e desmaio mantêm seus efeitos
+  próprios, sem as reações de plateia. A partida fica sem som de fundo até a
+  escolha de novos áudios.
+- Motivo: o usuário considerou os três sons ruins e vai procurar substitutos.
+
+### Validação e pendências
+- `npm test` (90 testes) e `npm run test:e2e` passaram; o e2e confirmou que
+  não há loop de plateia nem música durante a partida.
+- Validar os demais efeitos e a experiência auditiva no Quest 3.
+- Aguardando a escolha de novos sons de plateia.
+
+## 2026-12-09 — corte do silêncio no áudio do IAI
+
+### Mudanças e decisões
+- Removido cerca de 1 segundo de silêncio antes da voz e 0,69 segundo do
+  final de `iai.mp3`; o clipe passou de 2,69 s para aproximadamente 1,02 s.
+- Mantidos o áudio mono, a taxa de 44,1 kHz e o bitrate original de 64 kbps.
+- Motivo: o atraso entre o começo da animação e o grito deixava o movimento
+  do André fora de sincronia com o áudio.
+
+### Validação e pendências
+- Confirmar no Quest 3 que o grito acompanha a animação.
+
+## 2026-12-09 — André: novo cabelo, olhos, barba e áudio de entrada
+
+### Mudanças e decisões
+- `blender/scripts/andre.py`: o topete liso deu lugar a um cabelo espetado
+  estilo Vegeta, com 11 espetos (cones `Cabelo.Espeto*`) que saem de uma massa
+  no topo (`Cabelo.Massa`). O casco agora é uma malha em grade (ângulo x
+  altura) que começa exatamente na linha do cabelo. Assim a borda sai lisa e
+  as duas entradas fundas desenham o "M", com o bico no meio da testa. A
+  versão anterior (metaball cortado + decimate) deixava a borda serrilhada.
+- Olhos maiores, no tamanho dos do Rodinha; a pálpebra foi removida.
+- Barba menos cheia: bigode fino, laterais estreitas e um cavanhaque pequeno
+  só no queixo. A grade da barba passou de 64 para 140 para a borda não ficar
+  em degraus.
+- Sobrancelhas um pouco mais grossas e mais altas.
+- Saíram o cordão, o crachá e o broche da camisa (pedido do usuário).
+- `cry-andre.mp3` sem o primeiro segundo (2,85 s).
+- `andre.glb` reexportado com as 7 animações (≈1 MB).
+
+### Validação e pendências
+- `npm test` e `npm run test:e2e` passaram.
+- Ver o cabelo novo no Quest e a altura do André, porque os espetos aumentam
+  a caixa do modelo e podem encolher o corpo para manter `height` 1.3.
+
+## 2026-12-09 — André: chave inglesa e tatuagem nova
+
+### Mudanças e decisões
+- A chave de fenda virou uma chave inglesa gigante, refeita a partir de uma
+  foto de referência do usuário (a primeira versão, montada com caixas, não
+  ficou parecida). Agora o corpo é um único perfil 2D (cabeça curva com a
+  mandíbula fixa e cabo afinando até a ponta redonda com furo), extrudado e
+  chanfrado com uma curva do Blender (`slab()` em `andre.py`). Por cima vêm a
+  mandíbula móvel polida, a rosca serrilhada numa janela escura e um sulco
+  escuro dos dois lados do cabo. O aço é escuro, como na foto. O nó `Chave`
+  continua com origem na ponta (a boca da chave), então os efeitos (`tool`
+  em `teacher-models.js`), as animações e a queda no Desmaio funcionam sem
+  mudanças no jogo.
+- Cuidado: o `bevel_depth` da curva engorda a peça para fora. Detalhes que
+  precisam aparecer na face (rosca, janela, sulco) devem passar da espessura
+  mais o chanfro.
+- Tatuagem: as duas manchas foram trocadas por um raio desenhado direto na
+  pele do antebraço esquerdo (grade projetada no cilindro do braço e
+  recortada pelo contorno). O raio combina com o tipo elétrico.
+- `andre.glb` reexportado (≈1,4 MB).
+
+### Validação e pendências
+- `npm test` (90) e `npm run test:e2e` passaram.
+- Ver no Quest a chave na mão e caindo no Desmaio.
+
+## 2026-12-09 — André: só bigode
+
+### Mudanças e decisões
+- Segundo o próprio André, ele não tem cavanhaque cheio, só bigode, e o
+  bigode não se liga ao queixo. A barba em grade (bigode + laterais +
+  cavanhaque) foi trocada por um bigode desenhado como um traço liso e
+  afunilado (`tube`, objeto `Barba`), com as pontas caindo nos cantos da boca.
+  Embaixo do lábio fica só um tufinho pequeno e separado (`Barba.Tufo`).
+- Bônus: o traço por curva não tem a borda serrilhada da grade, e o
+  `andre.glb` caiu para ≈1 MB.
+
+### Validação e pendências
+- `npm test` (90) e `npm run test:e2e` passaram.

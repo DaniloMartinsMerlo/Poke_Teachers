@@ -8,6 +8,9 @@
 import { MESSAGE_TYPES } from "../config/network.js";
 import { PLAYER_IDS } from "../config/players.js";
 import { ACTION_KINDS } from "./turn.js";
+import { TEAM_SIZE } from "../config/team.js";
+import { TEACHER_NAMES } from "../config/teachers.js";
+import { isValidTeam } from "./team.js";
 
 const round3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
 
@@ -132,6 +135,10 @@ export function isValidBattleMessage(msg) {
         && isPlayer(msg.player) && isPlayer(msg.target) && typeof msg.label === "string";
     case MESSAGE_TYPES.GAME_OVER:
       return isPlayer(msg.winner);
+    case MESSAGE_TYPES.TEAM:
+      return isValidTeam(msg.team, TEACHER_NAMES, TEAM_SIZE);
+    case MESSAGE_TYPES.TEAMS:
+      return isValidTeam(msg.p1, TEACHER_NAMES, TEAM_SIZE) && isValidTeam(msg.p2, TEACHER_NAMES, TEAM_SIZE);
     default:
       return false;
   }

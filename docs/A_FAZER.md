@@ -83,8 +83,8 @@ substituídos pelas gravações autorizadas.
 
 #### P3 — ambiência e música
 
-- [x] Torcida da arena em loop baixo, que reage a golpe forte, desmaio e
-  vitória (no lugar de música na batalha).
+- [ ] Escolher um novo som de plateia para a arena; os três sons anteriores
+  foram removidos a pedido do usuário.
 - [x] Música cartoon do menu (não toca durante a batalha).
 - [x] Controle de volume (música / efeitos / mudo) no menu inicial, com
   preferências salvas e legendas maiores, inclusive nos botões + e -.
@@ -101,6 +101,11 @@ substituídos pelas gravações autorizadas.
 - [ ] **Validar no Quest 3:** posição do som, volume, atraso e
   desempenho; testes de domínio (qual som para cada resultado) e e2e
   (evento dispara o som certo).
+- [x] Removidos os segundos iniciais e finais sem fala da gravação de entrada
+  do André.
+- [x] Cortado o silêncio inicial e final do áudio do IAI para sincronizar o
+  grito com a animação do André.
+- [x] Removidos do jogo os três sons provisórios de plateia e suas reações.
 
 ## Depois dos sons: 5 professores e seleção do time
 
@@ -150,10 +155,11 @@ Tela inicial
 
 ### Etapas
 
-- [ ] 1. Domínio da seleção + testes (validar 3 distintos, sorteio).
-- [ ] 2. Painel de seleção e ligação com as bolas do suporte (J1 x COMP).
-- [ ] 3. Seleção em J1 x J2 (protocolo + espera do outro jogador).
-- [ ] 4. Os 2 novos professores (dados, modelo, golpes, efeitos, sons),
+- [x] 1. Domínio da seleção + testes (validar 3 distintos, sorteio).
+- [x] 2. Painel de seleção e ligação com as bolas do suporte (J1 x COMP).
+- [x] 3. Seleção em J1 x J2 (protocolo + espera do outro jogador).
+- [ ] 4. Os 2 novos professores: **André (elétrico) feito em 09/12**; falta o
+  5º (e o 5º tipo, que fecha o pentágono),
   quando o usuário definir quem são. As etapas 1–3 já funcionam com os 3
   atuais (escolher 3 de 3) e ganham os novos sem mudar o código.
 
@@ -330,4 +336,6 @@ Detalhes de cada uma em `docs/HISTORICO.md`.
 - [x] Mouse e teclado: pegar e arremessar a pokébola, botões do menu e do
   HUD.
 - [x] HUD compacto durante a resolução do turno (feedback: tirava o foco da luta).
+- [ ] Validar no Quest a tela de seleção do time e os golpes/efeitos/sons do André.
+- [ ] Gravação do "Que?" do André (hoje provisória).
 

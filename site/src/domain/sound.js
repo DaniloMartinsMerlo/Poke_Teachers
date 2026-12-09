@@ -4,10 +4,20 @@ const TEACHER_CRY = Object.freeze({
   Rodinha: "cry-rodinha",
   Murilo: "cry-murilo",
   Fabi: "cry-fabi",
+  Andre: "cry-andre",
+});
+
+// Som próprio de quem leva o golpe (além do impacto genérico), por professor.
+const TEACHER_HURT = Object.freeze({
+  Andre: "hurt-andre",
 });
 
 export function cryForTeacher(name) {
   return TEACHER_CRY[name] || null;
+}
+
+export function hurtForTeacher(name) {
+  return TEACHER_HURT[name] || null;
 }
 
 /**
@@ -33,18 +43,22 @@ export function soundsForTurnAction(detail) {
     ? [{ id: soundId, source: "actor" }]
     : [];
   if (detail.missed) {
-    sounds.push({ id: "miss", source: "actor" }, { id: "crowd-ooh", source: "global" });
+    sounds.push({ id: "miss", source: "actor" });
     return sounds;
   }
 
   sounds.push({ id: "hit", source: "target" });
+  const hurt = hurtForTeacher(detail.targetName);
+  if (hurt && !detail.fainted) {
+    sounds.push({ id: hurt, source: "target" });
+  }
   if (detail.multiplier > 1) {
-    sounds.push({ id: "super-effective", source: "target" }, { id: "crowd-cheer", source: "global" });
+    sounds.push({ id: "super-effective", source: "target" });
   } else if (detail.multiplier < 1) {
     sounds.push({ id: "not-effective", source: "target" });
   }
   if (detail.fainted) {
-    sounds.push({ id: "faint", source: "target" }, { id: "crowd-ooh", source: "global" });
+    sounds.push({ id: "faint", source: "target" });
   }
   return sounds;
 }

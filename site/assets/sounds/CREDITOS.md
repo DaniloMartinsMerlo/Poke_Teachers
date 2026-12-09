@@ -16,4 +16,12 @@ Python + FFmpeg especificamente para o **Poke Teachers VR**, sem uso de
 - **P2 — Murilo:** `cry-murilo.mp3`, `capturar.mp3`, `capturar-filho.mp3`, `senhores-e-senhoritas.mp3`, `risada-ensurdecedora.mp3`, `peso-na-consciencia.mp3`
 - **P2 — Fabi:** `cry-fabi.mp3`, `cachorrada.mp3`, `sayonaralho.mp3`, `raio-verde.mp3`, `tda.mp3`
 - **P2 — Golpes padrão:** `prova-surpresa.mp3`, `chamada-oral.mp3`, `trabalho-em-grupo.mp3`, `reprovacao.mp3`
-- **P3 — Ambiência e Música:** `menu-music.mp3`, `crowd-ambient.mp3`, `crowd-cheer.mp3`, `crowd-ooh.mp3`
+- **P3 — Música:** `menu-music.mp3`
+
+## André (gravações)
+
+- `cry-andre.mp3`, `hurt-andre.mp3`, `iai.mp3`, `sai-cachorro.mp3`: gravações
+  do próprio professor, fornecidas pelo autor do projeto (convertidas para MP3
+  mono e com volume normalizado via FFmpeg).
+- `peteleco.mp3` e `que.mp3`: gerados proceduralmente com FFmpeg (`aevalsrc`),
+  CC0. `que.mp3` é provisório até a gravação do professor.

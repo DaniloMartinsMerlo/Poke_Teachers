@@ -2,13 +2,15 @@ import { EVENTS, HUD_BUTTON_CLASS, MAX_FRAME_MS } from "../../config/constants.j
 import { HUD_COLORS, HUD_PINCH_REACH, HUD_STATUS_MS } from "../../config/hud.js";
 import {
   CREDITS_TEACHER, KEYPAD_KEYS, KEYPAD_LABELS, MENU_ACTIONS, MENU_COLORS, MENU_LAYOUT, MENU_OPTIONS,
-  MENU_SCREENS, MENU_TEXTS,
+  MENU_SCREENS, MENU_TEXTS, OPPONENTS,
 } from "../../config/menu.js";
 import { NETWORK_STATES, NETWORK_TEXTS, ROOM } from "../../config/network.js";
 import {
   AUDIO_VOLUME_STEP, normalizeAudioSettings, adjustAudioVolume,
 } from "../../domain/audio-settings.js";
-import { teacherImage } from "../../config/teachers.js";
+import { TEACHER_NAMES, TYPES, teacherImage, teacherType, typeLabel } from "../../config/teachers.js";
+import { TEAM_COLORS, TEAM_LAYOUT, TEAM_PHASES, TEAM_SIZE, TEAM_TEXTS } from "../../config/team.js";
+import { isTeamComplete, togglePick } from "../../domain/team.js";
 import { chooseMenuOption, panelPlacement, shouldReplacePanel, stackPositions } from "../../domain/menu.js";
 import { displayRoomCode, isValidRoomCode, typeRoomKey } from "../../domain/room.js";
 import { createEntity, vec3, whenSceneLoaded } from "../../utils/entity.js";
@@ -25,9 +27,12 @@ const NET = NETWORK_STATES;
 //   sala criada→ código grande + "Aguardando J2..." + Cancelar
 //   entrar     → código digitado + teclado numérico (0–9, Apagar, Entrar)
 //   créditos   → tela branca com a foto do Murilo e "Voltar"
+//   time       → cartões dos professores (foto, nome, tipo): marcar 3 e
+//                Confirmar. J1 x COMP: depois de "J1 x COMP"; J1 x J2:
+//                quando os dois se conectam (sistema "team").
 // A sala é do sistema "network": o menu pede criar/entrar/sair e mostra o
-// estado (NETWORK_CHANGED). Conectados, a partida começa sozinha; se o
-// outro sair, o menu volta com o aviso.
+// estado (NETWORK_CHANGED). Conectados, os dois escolhem o time; a partida
+// começa quando os dois confirmam. Se o outro sair, o menu volta com o aviso.
 // Botões como os do HUD: mouse, laser do controle ou pinça da mão
 // rastreada encostada no botão.
 //
@@ -52,6 +57,8 @@ AFRAME.registerComponent("main-menu", {
     this.build();
 
     this.onModeChanged = () => this.refresh();
+    this.picks = [];
+    this.onTeamSelection = ({ detail }) => this.showTeamPhase(detail);
     this.onNetwork = ({ detail }) => this.showNetwork(detail);
     this.onAudioSettingsUpdated = ({ detail }) => {
       this.audioSettings = normalizeAudioSettings(detail);
@@ -66,6 +73,7 @@ AFRAME.registerComponent("main-menu", {
     const sceneEl = this.el.sceneEl;
     sceneEl.addEventListener(EVENTS.GAME_MODE_CHANGED, this.onModeChanged);
     sceneEl.addEventListener(EVENTS.NETWORK_CHANGED, this.onNetwork);
+    sceneEl.addEventListener(EVENTS.TEAM_SELECTION_CHANGED, this.onTeamSelection);
     sceneEl.addEventListener(EVENTS.AUDIO_SETTINGS_UPDATED, this.onAudioSettingsUpdated);
     sceneEl.addEventListener("enter-vr", this.onViewChanged);
     sceneEl.addEventListener("exit-vr", this.onViewChanged);
@@ -192,6 +200,10 @@ AFRAME.registerComponent("main-menu", {
       this.requestAudioSettings();
       return;
     }
+    if (screen === SCREENS.TEAM) {
+      this.buildTeamScreen();
+      return;
+    }
     const options = MENU_OPTIONS[screen];
     const { button } = MENU_LAYOUT;
     if (join) {
@@ -212,6 +224,146 @@ AFRAME.registerComponent("main-menu", {
     const centerY = credits ? -0.27 : hosting ? -0.16 : -0.05;
     const ys = stackPositions(options.length, button.height, button.gap, centerY);
     this.buttons = options.map((option, index) => this.buildButton(option, 0, ys[index]));
+  },
+
+  // ---------------- seleção do time ----------------
+
+  // Cartões dos professores em 2 colunas (foto, nome, tipo, ordem
+  // escolhida), "Confirmar (x/3)" e "Voltar" embaixo.
+  buildTeamScreen() {
+    const { columns, card, photo } = TEAM_LAYOUT;
+    const rows = Math.ceil(TEACHER_NAMES.length / columns);
+    const height = TEAM_LAYOUT.top + rows * (card.height + card.gap) + TEAM_LAYOUT.bottom;
+    const top = this.layout(height);
+    const locked = this.el.sceneEl.systems.team?.phase === TEAM_PHASES.WAITING;
+    this.teamCards = TEACHER_NAMES.map((name, index) => {
+      const col = index % columns;
+      const row = Math.floor(index / columns);
+      const x = (col - (columns - 1) / 2) * (card.width + card.gap);
+      const y = top - TEAM_LAYOUT.top - card.height / 2 - row * (card.height + card.gap);
+      const option = { action: MENU_ACTIONS.PICK, name, label: name };
+      const plane = createEntity("a-plane", {
+        class: `${HUD_BUTTON_CLASS} menu-button team-card`,
+        "data-option": `pick-${name}`,
+        position: vec3(x, y, 0),
+        width: card.width, height: card.height,
+        material: `color: ${TEAM_COLORS.card}; shader: flat`,
+      });
+      const left = x - card.width / 2;
+      const image = createEntity("a-image", {
+        src: teacherImage(name), width: photo, height: photo,
+        position: vec3(left + 0.015 + photo / 2, y, 0.002),
+      });
+      const textX = left + 0.03 + photo;
+      const textW = card.width - photo - 0.04;
+      const nameText = createEntity("a-text", {
+        value: name, anchor: "left", align: "left", color: HUD_COLORS.text, "wrap-count": 11, width: textW,
+        position: vec3(textX, y + 0.025, 0.002),
+      });
+      const type = teacherType(name);
+      const typeText = createEntity("a-text", {
+        value: type ? typeLabel(type) : "", anchor: "left", align: "left",
+        color: TYPES[type]?.color || HUD_COLORS.text, "wrap-count": 16, width: textW,
+        position: vec3(textX, y - 0.028, 0.002),
+      });
+      const order = createEntity("a-text", {
+        class: "team-order", value: "", align: "center", color: TEAM_COLORS.order, "wrap-count": 3, width: 0.12,
+        position: vec3(x + card.width / 2 - 0.03, y + card.height / 2 - 0.035, 0.003),
+      });
+      [plane, image, nameText, typeText, order].forEach((el) => this.list.appendChild(el));
+      const entry = { plane, label: nameText, option, width: card.width, height: card.height, order, hovered: false };
+      plane.addEventListener("mouseenter", () => { entry.hovered = true; this.paintTeamCard(entry); });
+      plane.addEventListener("mouseleave", () => { entry.hovered = false; this.paintTeamCard(entry); });
+      plane.addEventListener("click", () => this.choose(option));
+      return entry;
+    });
+    const { button } = MENU_LAYOUT;
+    const btnY = top - TEAM_LAYOUT.top - rows * (card.height + card.gap) - button.height / 2 - 0.01;
+    const half = (button.width * 0.8 + button.gap) / 2;
+    const size = { width: button.width * 0.8, height: button.height };
+    this.confirmButton = this.buildButton(
+      { action: MENU_ACTIONS.CONFIRM_TEAM, label: TEAM_TEXTS.confirm, soon: locked }, half, btnY, size);
+    const back = this.buildButton({ action: MENU_ACTIONS.BACK, label: "Voltar" }, -half, btnY, size);
+    this.buttons = [...this.teamCards, this.confirmButton, back];
+    this.refreshTeamCards();
+    if (locked) {
+      this.setStatus(TEAM_TEXTS.waiting, { sticky: true });
+    }
+  },
+
+  paintTeamCard(entry) {
+    const picked = this.picks.includes(entry.option.name);
+    const locked = this.el.sceneEl.systems.team?.phase === TEAM_PHASES.WAITING;
+    const color = entry.hovered && !locked ? HUD_COLORS.buttonHover : picked ? TEAM_COLORS.picked : TEAM_COLORS.card;
+    entry.plane.setAttribute("material", "color", color);
+    entry.label.setAttribute("color", entry.hovered && !locked ? HUD_COLORS.textHover : HUD_COLORS.text);
+  },
+
+  refreshTeamCards() {
+    (this.teamCards || []).forEach((entry) => {
+      const index = this.picks.indexOf(entry.option.name);
+      entry.order.setAttribute("value", index >= 0 ? String(index + 1) : "");
+      entry.plane.dataset.picked = String(index >= 0);
+      this.paintTeamCard(entry);
+    });
+    if (this.confirmButton) {
+      const ready = isTeamComplete(this.picks, TEAM_SIZE);
+      const locked = this.el.sceneEl.systems.team?.phase === TEAM_PHASES.WAITING;
+      this.confirmButton.option.soon = !ready || locked;
+      this.confirmButton.plane.dataset.soon = String(!ready || locked);
+      this.confirmButton.plane.setAttribute("material", "color", !ready || locked ? HUD_COLORS.disabled : HUD_COLORS.button);
+      this.confirmButton.label.setAttribute("value", `${TEAM_TEXTS.confirm} (${this.picks.length}/${TEAM_SIZE})`);
+    }
+  },
+
+  chooseTeamOption(option) {
+    const team = this.el.sceneEl.systems.team;
+    if (option.action === MENU_ACTIONS.BACK) {
+      const online = team.opponent === OPPONENTS.PLAYER;
+      // Saída voluntária: não é "o adversário saiu" (ver showTeamPhase).
+      this.leavingTeam = true;
+      team.cancel();
+      this.leavingTeam = false;
+      if (online) {
+        this.network()?.leave();
+      }
+      this.picks = [];
+      this.showScreen(online ? SCREENS.VERSUS : SCREENS.HOME);
+      return;
+    }
+    if (team.phase !== TEAM_PHASES.PICKING) {
+      return;
+    }
+    if (option.action === MENU_ACTIONS.PICK) {
+      this.picks = togglePick(this.picks, option.name, TEAM_SIZE);
+      this.refreshTeamCards();
+      return;
+    }
+    if (option.action === MENU_ACTIONS.CONFIRM_TEAM && isTeamComplete(this.picks, TEAM_SIZE)) {
+      const picks = [...this.picks];
+      if (team.confirm(picks)) {
+        this.picks = [];
+      }
+    }
+  },
+
+  // Fase da seleção (sistema "team"): J1 x J2 abre a tela quando os dois se
+  // conectam; esperando o outro, trava; o outro caiu, volta ao início.
+  showTeamPhase(detail) {
+    if (!this.isOpen()) {
+      return;
+    }
+    if (detail.phase === TEAM_PHASES.PICKING && this.screen !== SCREENS.TEAM) {
+      this.picks = [];
+      this.showScreen(SCREENS.TEAM);
+    } else if (detail.phase === TEAM_PHASES.WAITING && this.screen === SCREENS.TEAM) {
+      this.refreshTeamCards();
+      this.setStatus(TEAM_TEXTS.waiting, { sticky: true });
+    } else if (detail.phase === TEAM_PHASES.IDLE && this.screen === SCREENS.TEAM && !this.leavingTeam) {
+      this.picks = [];
+      this.showScreen(SCREENS.HOME);
+      this.setStatus(NETWORK_TEXTS.errors.lost, { error: true, ms: HUD_STATUS_MS * 2 });
+    }
   },
 
   // Teclado numérico 3 x 4 com a 1ª linha centrada em `firstY`. Retorna o
@@ -354,6 +506,10 @@ AFRAME.registerComponent("main-menu", {
         return;
       }
     }
+    if (this.screen === SCREENS.TEAM) {
+      this.chooseTeamOption(option);
+      return;
+    }
     if (option.action === MENU_ACTIONS.KEY || option.action === MENU_ACTIONS.DELETE) {
       this.typed = typeRoomKey(this.typed, option.key ?? "delete", ROOM.codeLength);
       this.showTyped();
@@ -364,7 +520,9 @@ AFRAME.registerComponent("main-menu", {
       this.setStatus(MENU_TEXTS.soon);
     }
     if (start) {
-      this.el.sceneEl.systems["game-flow"].startMatch(start);
+      // Antes da partida, a seleção do time (o computador sorteia o dele).
+      this.el.sceneEl.systems.team.start(start);
+      this.showScreen(SCREENS.TEAM);
       return;
     }
     if (screen !== this.screen) {
@@ -472,6 +630,7 @@ AFRAME.registerComponent("main-menu", {
     const sceneEl = this.el.sceneEl;
     sceneEl.removeEventListener(EVENTS.GAME_MODE_CHANGED, this.onModeChanged);
     sceneEl.removeEventListener(EVENTS.NETWORK_CHANGED, this.onNetwork);
+    sceneEl.removeEventListener(EVENTS.TEAM_SELECTION_CHANGED, this.onTeamSelection);
     sceneEl.removeEventListener(EVENTS.AUDIO_SETTINGS_UPDATED, this.onAudioSettingsUpdated);
     sceneEl.removeEventListener("enter-vr", this.onViewChanged);
     sceneEl.removeEventListener("exit-vr", this.onViewChanged);

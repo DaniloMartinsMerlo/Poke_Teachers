@@ -124,6 +124,17 @@ async function run() {
   hostT.emit("connected"); await settle();
   out.hostSentHello = hostT.sent.some((m) => m.type === "hello" && m.role === "host");
   hostT.emit("message", { v: 1, type: "hello", role: "guest" }); await settle();
+  // Conectados: os dois escolhem o time (tela "team"); a partida só abre com os dois.
+  out.hostTeamScreen = [menuEl.dataset.screen, flow.mode];
+  const pickTeam = async (names) => { for (const n of names) await pressMenu(`pick-${n}`); };
+  await pickTeam(["Fabi", "Murilo"]);
+  out.teamConfirmLockedWith2 = menuButtons().find((b) => b.dataset.option === "confirm-team")?.dataset.soon;
+  await pickTeam(["Rodinha"]);
+  await pressMenu("confirm-team"); await settle();
+  out.hostWaitsGuestTeam = [menuEl.dataset.screen, flow.mode, menuStatus()];
+  hostT.emit("message", { v: 1, type: "team", team: ["Rodinha", "Murilo", "Fabi"] }); await settle();
+  const teamsMsg = hostT.sent.find((m) => m.type === "teams");
+  out.hostSentTeams = teamsMsg ? [teamsMsg.p1.join(","), teamsMsg.p2.join(",")] : null;
   out.hostMatch = [flow.mode, flow.opponent, flow.role, net.state, menuEl.object3D.visible];
   out.hudHiddenUntilOwnPokeprof = !hudEl.object3D.visible
     && hudEl.querySelectorAll(".hud-button").length === 0;
@@ -183,6 +194,13 @@ async function run() {
   const guestT = FakeTransport.last;
   out.guestJoinedCode = guestT.joinCode;
   guestT.emit("message", { v: 1, type: "hello", role: "host" }); await settle();
+  out.guestTeamScreen = [menuEl.dataset.screen, flow.mode];
+  await pickTeam(["Rodinha", "Murilo", "Fabi"]);
+  await pressMenu("confirm-team"); await settle();
+  const guestTeamMsg = guestT.sent.find((m) => m.type === "team");
+  out.guestSentTeam = guestTeamMsg?.team.join(",") ?? null;
+  out.guestWaitsHost = [flow.mode, menuStatus()];
+  guestT.emit("message", { v: 1, type: "teams", p1: ["Fabi", "Murilo", "Rodinha"], p2: ["Rodinha", "Murilo", "Fabi"] }); await settle();
   out.guestMatch = [flow.mode, flow.opponent, flow.role, net.state];
   const rigEl = document.querySelector("#camera-rig");
   out.guestSpawn = [
@@ -246,8 +264,17 @@ async function run() {
   out.menuLeavesRoom = [net.state, guestT.sent.some((m) => m.type === "bye"), guestT.closed === true];
   menuEl.components["main-menu"].showScreen("home"); await frame();
   await pressMenu("vs-cpu");
+  out.cpuTeamScreen = [menuEl.dataset.screen, flow.mode, menuButtons().filter((b) => b.dataset.option.startsWith("pick-")).length];
+  scene.systems.team.cpuTeamOverride = ["Rodinha", "Murilo", "Fabi"];
+  await pickTeam(["Fabi", "Murilo", "Rodinha"]);
+  await pressMenu("confirm-team"); await settle();
+  scene.systems.team.cpuTeamOverride = null;
+  const rackNames = (p) => [...scene.querySelectorAll(`[pokeprof][data-player="${p}"]`)].map((b) => b.getAttribute("pokeprof").name);
+  out.cpuTeamsApplied = [rackNames("p1").join(","), rackNames("p2").join(",")];
+  out.opponentBallsHidden = [...scene.querySelectorAll('[pokeprof][data-player="p2"]')].every((b) => !b.components["pokemon-preview"]);
+  out.ownBallsPreview = [...scene.querySelectorAll('[pokeprof][data-player="p1"]')].every((b) => b.components["pokemon-preview"]);
   out.matchStarted = [flow.mode, flow.opponent];
-  out.matchUsesCrowdNotMenuMusic = [...gameAudio.desiredLoops].join() === "crowd-ambient"
+  out.matchHasNoCrowdLoop = gameAudio.desiredLoops.size === 0
     && !gameAudio.loops.has("menu-music");
   out.menuHiddenInMatch = !menuEl.object3D.visible && menuButtons().length === 0;
   out.hudHiddenBeforePokeprof = !hudEl.object3D.visible && hudEl.querySelectorAll(".hud-button").length === 0;
@@ -478,7 +505,6 @@ async function run() {
   rig.object3D.position.z = zBeforeW;
   look.yawObject.rotation.y = 0;
   await frame();
-  out.hudPointableByMouse = cursor.components.raycaster.objects.some((o) => o.el?.classList.contains("hud-button"));
   await press("attack");
   out.hudAttackPage = [hud.dataset.page, hudButtons().length];
   out.hudBackBelowGrid = [coords("x"), coords("y")];
@@ -507,6 +533,9 @@ async function run() {
   const fieldCard = () => hud.querySelector(".hud-field-card-mine");
   const opponentCard = () => hud.querySelector(".hud-field-card-opponent");
   out.hudFieldCardShown = !!fieldCard();
+  // Com o PokeProf em campo o HUD tem botões, e o raio do mouse os enxerga.
+  for (let i = 0; i < 3; i++) await frame();
+  out.hudPointableByMouse = cursor.components.raycaster.objects.some((o) => o.el?.classList.contains("hud-button"));
   out.hudFieldCardAbovePanel = fieldCard()
     ? fieldCard().object3D.position.y > hud.querySelector("a-plane").getAttribute("height") / 2
     : false;
@@ -565,7 +594,8 @@ async function run() {
   const buttonLocked = (option) => hudButtons().find((b) => b.dataset.option === option)?.dataset.locked;
   const until = async (cond, max) => { for (let i = 0; i < max && !cond(); i++) await frame(); return cond(); };
   const p2Ball = p2Rack.balls[0];
-  const p2Card = p2Ball.components["pokemon-preview"].cardView;
+  // Time do adversário escondido: o cartão dele é o do HUD (a bola não tem prévia).
+  const p2Card = hud.components["battle-hud"].fieldCards.get("p2").card;
   p2Card.refresh(p2Ball.components.pokeprof.prof);
   const hpText = () => p2Card.hpText.getAttribute("value");
   out.cardHpFull = hpText();
@@ -782,6 +812,7 @@ async function run() {
   for (let i = 0; i < 120; i++) await frame();
   out.vfxLaughHashiCleaned = vfx.jobs.length === 0 && !document.querySelector("a-text[value='H'], a-text[value='A']");
   scene.emit("gamereset"); await frame();
+  p2Card.refresh(p2Ball.components.pokeprof.prof); // cartão do HUD sai no reset: lê a vida atual
   out.cardHpAfterReset = hpText();
   out.noCardsAfterReset = hud.querySelectorAll(".hud-field-card").length === 0;
   out.ppRestoredAfterReset = p1Ball.components.pokeprof.prof.ppLeft({ id: "cachorrada", pp: 10 }) === 10;

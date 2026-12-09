@@ -1,4 +1,5 @@
 import { TYPES, TYPE_BEATS, teacherImage, teacherType, typeLabel } from "../../config/teachers.js";
+import { beatsOf } from "../../domain/combat.js";
 import { createEntity, vec3 } from "../../utils/entity.js";
 
 const HP_COLORS = Object.freeze({ high: "#4cd964", mid: "#ffd23f", low: "#ff3b30", empty: "#444444" });
@@ -168,13 +169,15 @@ export class PokeprofCard {
     ]);
   }
 
-  // "Tipo Fogo > Grama" (forte contra Grama).
+  // "Tipo Fogo > Grama" (forte contra Grama); vários: "Tipo Grama > Agua/Eletrico".
   strongLabel() {
     if (!this.type) {
       return "";
     }
-    const beats = TYPE_BEATS[this.type];
-    return beats ? `Tipo ${typeLabel(this.type)} > ${typeLabel(beats)}` : `Tipo ${typeLabel(this.type)}`;
+    const beats = beatsOf(TYPE_BEATS, this.type);
+    return beats.length
+      ? `Tipo ${typeLabel(this.type)} > ${beats.map(typeLabel).join("/")}`
+      : `Tipo ${typeLabel(this.type)}`;
   }
 
   typeColor() {

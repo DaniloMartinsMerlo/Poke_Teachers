@@ -156,17 +156,19 @@ Quando o jogador alterna entre as mãos e os controles, o jogo detecta a mudanç
 
 O jogo abre com um painel à sua frente:
 
-- **J1 x COMP**: começa a partida contra o computador.
-- **J1 x J2**: partida online entre dois aparelhos (PC ou Quest). Um toca em **Criar sala** (anfitrião, J1) e passa o código de 4 dígitos; o outro toca em **Entrar** (convidado, J2, posicionado do outro lado da arena) e digita o código. O anfitrião é a autoridade da partida e sincroniza arremessos, soltura dos PokeProfs, turnos, fim de jogo e "Jogar de novo". A rede precisa permitir conexão direta entre os aparelhos (a da faculdade bloqueia; em casa funciona).
+- **J1 x COMP**: você escolhe seu time (3 PokeProfs) e a partida começa; o computador sorteia os 3 dele.
+- **J1 x J2**: partida online entre dois aparelhos (PC ou Quest). Um toca em **Criar sala** (anfitrião, J1) e passa o código de 4 dígitos; o outro toca em **Entrar** (convidado, J2, posicionado do outro lado da arena) e digita o código. Conectados, os dois escolhem o time ao mesmo tempo; a partida começa quando os dois confirmam. O anfitrião é a autoridade da partida e sincroniza arremessos, soltura dos PokeProfs, turnos, fim de jogo e "Jogar de novo". A rede precisa permitir conexão direta entre os aparelhos (a da faculdade bloqueia; em casa funciona).
 - **Creditos**.
-- **Som**: ajusta música e efeitos separadamente (passos de 10%) ou ativa o mudo. As escolhas ficam salvas no navegador. A música toca só no menu; na partida, fica a torcida da arena.
+- **Som**: ajusta música e efeitos separadamente (passos de 10%) ou ativa o mudo. As escolhas ficam salvas no navegador. A música toca só no menu; a partida não tem música de fundo nem som de plateia por enquanto.
 
 Aponte (laser ou mouse) e clique, ou encoste a pinça no botão. No fim da partida, **Menu** volta para esta tela.
+
+**Seleção do time:** toque nos cartões dos professores para marcar 3 (a ordem marcada vira a ordem das bolas no suporte) e em **Confirmar**. Os dois lados podem escolher os mesmos professores. O time do adversário fica escondido: cada professor dele só aparece quando sai da pokébola.
 
 ### Como funciona a batalha
 
 - Você joga contra o computador (CPU), que fica do outro lado do campo. A CPU espera você lançar o primeiro PokeProf e então arremessa um dos dela.
-- Cada PokeProf tem um **tipo**: Rodinha é **Fogo**, Fabi é **Grama** e Murilo é **Água**. Fogo vence Grama, Grama vence Água e Água vence Fogo.
+- Cada PokeProf tem um **tipo**: Rodinha é **Fogo**, Fabi é **Grama**, Murilo é **Água** e André é **Elétrico**. Fogo vence Grama, Grama vence Água e Elétrico, Água vence Fogo e Elétrico vence Água.
 - **Turnos:** cada jogador escolhe uma ação no menu de batalha: um **ataque**, um **power-up** ou **trocar de PokeProf**. Nada acontece até os dois escolherem. Depois, o PokeProf mais rápido age primeiro. Se ele derrubar o adversário, o outro não age. Enquanto o turno resolve, o menu fica compacto (só o status e os cartões menores) para a luta ficar em foco.
 - **Ataques** têm **precisão** (% de chance de acertar) e **PP** (quantas vezes cada PokeProf pode usá-los por partida). Quanto mais forte o ataque, menor a precisão e o PP. O botão mostra o dano estimado, a precisão e o PP restante. Ataque que erra não tira vida, mas gasta o turno e o PP. Sem PP, o botão fica travado até a próxima partida.
 - **Trocar** (pelo menu ou pegando a bola do campo) gasta o turno: o PokeProf adversário espera o novo chegar ao campo e então ataca. Depois de um desmaio, lançar o próximo não gasta nada.
@@ -220,9 +222,9 @@ O `npm test` também roda no GitHub Actions antes de cada deploy. Se falhar, o s
 
 Os modelos são feitos no Blender e exportados como `.glb` em `site/assets/models/professores/`. Os arquivos de trabalho (`.blend`, scripts e renders) ficam na pasta `blender/`, que não vai para o repositório: só o `.glb` exportado sobe.
 
-No jogo, professor com modelo configurado em [site/src/config/teacher-models.js](site/src/config/teacher-models.js) aparece com o modelo animado no lugar da criatura genérica: fica no "Parado", toca a animação do golpe ao atacar, "Dano" quando é atingido e "Desmaio" quando a vida zera. O mesmo arquivo liga cada golpe do jogo a uma animação do modelo. Os três professores (Rodinha, Murilo e Fabi) já têm modelo; a criatura genérica continua como reserva para quem não tiver.
+No jogo, professor com modelo configurado em [site/src/config/teacher-models.js](site/src/config/teacher-models.js) aparece com o modelo animado no lugar da criatura genérica: fica no "Parado", toca a animação do golpe ao atacar, "Dano" quando é atingido e "Desmaio" quando a vida zera. O mesmo arquivo liga cada golpe do jogo a uma animação do modelo. Rodinha, Murilo, Fabi e André já têm modelo; a criatura genérica continua como reserva para quem não tiver.
 
-Para ver um modelo e testar as animações fora do jogo, abra **https://localhost:8443/model-test.html?prof=rodinha** (funciona também no navegador do Quest). Os botões, ou as teclas 1 a 9, tocam cada animação. "Parado" fica em loop, os golpes voltam para ele ao terminar e o "Desmaio" fica no chão. Para começar direto por uma animação, use `&clip=Canetada`. Para os outros, `?prof=murilo` ou `?prof=fabi`.
+Para ver um modelo e testar as animações fora do jogo, abra **https://localhost:8443/model-test.html?prof=rodinha** (funciona também no navegador do Quest). Os botões, ou as teclas 1 a 9, tocam cada animação. "Parado" fica em loop, os golpes voltam para ele ao terminar e o "Desmaio" fica no chão. Para começar direto por uma animação, use `&clip=Canetada`. Para os outros, `?prof=murilo`, `?prof=fabi` ou `?prof=andre`.
 
 ### Balanceamento dos professores
 

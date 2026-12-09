@@ -59,6 +59,10 @@ export const MESSAGE_TYPES = Object.freeze({
   TURN_RESOLVED: "turnResolved",
   GAME_OVER: "gameOver",
   RESET: "reset",
+  // Seleção do time (antes da partida): J2 → J1 o time do convidado; J1 →
+  // J2 os dois times (a partida começa).
+  TEAM: "team",
+  TEAMS: "teams",
 });
 
 // Código em uso no servidor: tenta outro, até este número de vezes.
@@ -69,7 +73,7 @@ export const NETWORK_TEXTS = Object.freeze({
   opening: "Abrindo sala...",
   waiting: "Aguardando J2...",
   joining: "Entrando na sala...",
-  handshake: "Conectado! Preparando a partida...",
+  handshake: "Conectado! Escolham os times...",
   typeCode: "Digite os 4 digitos",
   errors: Object.freeze({
     "room-taken": "Nao consegui criar a sala. Tente de novo",

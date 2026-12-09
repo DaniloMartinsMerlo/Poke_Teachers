@@ -175,13 +175,14 @@ AFRAME.registerSystem("network", {
     this.el.emit(EVENTS.NETWORK_MESSAGE, message, false);
   },
 
-  // Os dois mandaram "hello": a partida J1 x J2 começa.
+  // Os dois mandaram "hello": começa a seleção dos times (sistema "team");
+  // a partida J1 x J2 abre quando os dois confirmarem.
   maybeReady() {
     if (this.state !== S.HANDSHAKE || !this.gotHello) {
       return;
     }
     this.setState(S.READY);
-    this.el.systems["game-flow"].startMatch(OPPONENTS.PLAYER, this.role);
+    this.el.systems.team.start(OPPONENTS.PLAYER, this.role);
   },
 
   // O outro aparelho saiu (fechou, caiu ou mandou "bye").

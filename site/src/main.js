@@ -15,6 +15,7 @@ import "./systems/input-mode.js";
 import "./systems/battle.js";
 import "./systems/game-flow.js";
 import "./systems/network.js";
+import "./systems/team.js";
 
 import "./components/physics/physics-body.js";
 

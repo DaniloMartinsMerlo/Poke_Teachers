@@ -21,8 +21,9 @@
 //            visual (config/vfx.js) e a animação do modelo
 //            (config/teacher-models.js) são escolhidos pelo id.
 //
-// Vantagem por TIPO (pedra-papel-tesoura): TYPE_BEATS diz qual tipo cada
-// tipo vence — Fogo > Grama > Agua > Fogo. Contra o tipo que vence, o dano
+// Vantagem por TIPO: TYPE_BEATS diz quais tipos cada tipo vence (lista) —
+// Fogo > Grama > Agua > Fogo, e Eletrico > Agua, Grama > Eletrico. (Com o
+// 5º tipo fecha-se um pentágono.) Contra o tipo que vence, o dano
 // é multiplicado por STRONG_MULTIPLIER; contra o que perde, por
 // WEAK_MULTIPLIER; mesmo tipo, 1 (config/battle.js).
 //
@@ -39,13 +40,16 @@ export const TYPES = Object.freeze({
   fogo: Object.freeze({ label: "Fogo", color: "#ff8a4c" }),
   grama: Object.freeze({ label: "Grama", color: "#7bd96f" }),
   agua: Object.freeze({ label: "Agua", color: "#5cb8ff" }),
+  eletrico: Object.freeze({ label: "Eletrico", color: "#ffd23f" }),
 });
 
-// Qual tipo cada tipo vence: Fogo > Grama > Agua > Fogo.
+// Quais tipos cada tipo vence (cada um vence e perde de pelo menos um; sem
+// vantagem mútua — testado em tests/domain.test.js).
 export const TYPE_BEATS = Object.freeze({
-  fogo: "grama",
-  grama: "agua",
-  agua: "fogo",
+  fogo: Object.freeze(["grama"]),
+  grama: Object.freeze(["agua", "eletrico"]),
+  agua: Object.freeze(["fogo"]),
+  eletrico: Object.freeze(["agua"]),
 });
 
 export const TEACHERS = Object.freeze({
@@ -80,6 +84,17 @@ export const TEACHERS = Object.freeze({
       { id: "bigodada", label: "Bigodada", power: 30, accuracy: 100, pp: 15 },
       { id: "fumaca-neles", label: "Fumaca Neles", power: 50, accuracy: 80, pp: 8 },
       { id: "reprovar", label: "Reprovar", power: 60, accuracy: 65, pp: 5 },
+    ].map(Object.freeze)),
+  }),
+  // Eletrico. Técnico do laboratório, calmo (e um pouco estressado), com a
+  // chave inglesa gigante. O mais rápido, mas frágil.
+  Andre: Object.freeze({
+    image: "Andre.jpg", type: "eletrico", hp: 95, attack: 60, defense: 40, speed: 75,
+    attacks: Object.freeze([
+      { id: "peteleco", label: "Peteleco", power: 30, accuracy: 100, pp: 15 },
+      { id: "iai", label: "IAI", power: 40, accuracy: 90, pp: 10 },
+      { id: "que", label: "Que?", power: 50, accuracy: 80, pp: 8 },
+      { id: "sai-cachorro", label: "Sai Cachorro", power: 60, accuracy: 65, pp: 5 },
     ].map(Object.freeze)),
   }),
 });

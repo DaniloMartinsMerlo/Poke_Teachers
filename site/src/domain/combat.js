@@ -1,17 +1,24 @@
 // Regras de combate entre PokeProfs (sem A-Frame).
 
+/** Tipos que `type` vence (`typeBeats[type]` pode ser um tipo ou uma lista). */
+export function beatsOf(typeBeats, type) {
+  const beats = typeBeats[type];
+  if (!beats) return [];
+  return Array.isArray(beats) ? beats : [beats];
+}
+
 /**
- * Multiplicador de vantagem por tipo: `typeBeats[a] === b` → tipo a vence
- * tipo b. Mesmo tipo ou sem tipo: 1.
+ * Multiplicador de vantagem por tipo: tipo a vence tipo b quando b está em
+ * `typeBeats[a]`. Mesmo tipo ou sem tipo: 1.
  * @param {string | null} attackerType
  * @param {string | null} defenderType
- * @param {Record<string,string>} typeBeats
+ * @param {Record<string,string|string[]>} typeBeats
  * @param {{strong:number, weak:number}} rules
  */
 export function advantageMultiplier(attackerType, defenderType, typeBeats, rules) {
   if (!attackerType || !defenderType) return 1;
-  if (typeBeats[attackerType] === defenderType) return rules.strong;
-  if (typeBeats[defenderType] === attackerType) return rules.weak;
+  if (beatsOf(typeBeats, attackerType).includes(defenderType)) return rules.strong;
+  if (beatsOf(typeBeats, defenderType).includes(attackerType)) return rules.weak;
   return 1;
 }
 
@@ -68,19 +75,17 @@ export function simulateDuel(fighterA, fighterB, power, typeBeats, rules, maxTur
 }
 
 /**
- * O mapa de vantagens é um ciclo único que passa por todos (1 > 2 > 3 > 1)?
- * @param {Record<string,string>} beats
+ * O mapa de vantagens é válido? Todo tipo vence e perde de pelo menos um,
+ * ninguém vence a si mesmo e não há vantagem mútua (a > b e b > a).
+ * @param {Record<string,string|string[]>} beats
  * @param {string[]} names
  */
-export function isAdvantageCycle(beats, names) {
-  if (names.length < 2 || names.some((name) => !names.includes(beats[name]))) {
-    return false;
-  }
-  const seen = new Set();
-  let current = names[0];
-  while (!seen.has(current)) {
-    seen.add(current);
-    current = beats[current];
-  }
-  return current === names[0] && seen.size === names.length;
+export function isValidAdvantageMap(beats, names) {
+  if (names.length < 2) return false;
+  return names.every((name) => {
+    const wins = beatsOf(beats, name);
+    const losses = names.filter((other) => beatsOf(beats, other).includes(name));
+    return wins.length > 0 && losses.length > 0
+      && wins.every((w) => names.includes(w) && w !== name && !beatsOf(beats, w).includes(name));
+  });
 }

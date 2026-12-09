@@ -86,6 +86,11 @@ export const EVENTS = Object.freeze({
   NETWORK_MESSAGE: "networkmessage",
   // O outro aparelho saiu no meio da partida.
   NETWORK_LOST: "networklost",
+  // Seleção do time (sistema "team"): mudou a fase (detail: phase,
+  // opponent, role) e os times foram definidos (detail: p1, p2 = nomes na
+  // ordem das bolas; local = jogador deste aparelho).
+  TEAM_SELECTION_CHANGED: "teamselectionchanged",
+  TEAMS_CHOSEN: "teamschosen",
 });
 
 // Quadros muito longos (aba em segundo plano) não podem gerar saltos.

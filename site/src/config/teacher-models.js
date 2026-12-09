@@ -75,6 +75,20 @@ export const TEACHER_MODELS = Object.freeze({
     // "Hashi": osso dos hashis na mão direita. "Dog": osso do cachorro (nos pés dele).
     anchors: Object.freeze({ hand: "Hashi", dog: "Dog" }),
   }),
+  Andre: Object.freeze({
+    file: "andre.glb",
+    // 1,70 m, como o Rodinha.
+    height: 1.3,
+    attacks: Object.freeze({
+      iai: "Iai",
+      "sai-cachorro": "SaiCachorro",
+      peteleco: "Peteleco",
+      que: "Que",
+    }),
+    // "Chave": nó com origem na ponta da boca da chave inglesa. "Mouth": osso da boca.
+    // "MaoL": mão esquerda (o three.js tira o ponto de "Mao.L"), do peteleco.
+    anchors: Object.freeze({ tool: "Chave", mouth: "Mouth", flick: "MaoL" }),
+  }),
 });
 
 /** Configuração do modelo do professor, ou null se ele não tiver modelo. */

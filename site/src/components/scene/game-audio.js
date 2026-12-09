@@ -238,7 +238,7 @@ AFRAME.registerComponent("game-audio", {
   },
 
   syncLoops(mode = this.el.systems?.["game-flow"]?.mode) {
-    const wanted = mode === GAME_MODES.MENU ? ["menu-music"] : ["crowd-ambient"];
+    const wanted = mode === GAME_MODES.MENU ? ["menu-music"] : [];
     this.desiredLoops = new Set(wanted);
     for (const id of this.loops.keys()) {
       if (!this.desiredLoops.has(id)) this.stopLoop(id);

@@ -19,7 +19,12 @@
 //             alvo: `cloud`, `rain`), "run" (um .glb que corre pelo chão aos
 //             pulinhos até o alvo: `model`, `size`, `hop` m, `hops`), "bolt"
 //             (raio tremeluzente: `core`, `color`) ou "spiral" (três fios
-//             girando em espiral até o alvo: `colors`, `turns`, `radius`).
+//             girando em espiral até o alvo: `colors`, `turns`, `radius`),
+//             "quake" (onda de choque rasteira saindo do chão: anéis que
+//             correm pelo chão até o alvo, com poeira e faíscas: `color`,
+//             `rings`) ou "dizzy" (pontos de interrogação girando sobre a
+//             cabeça do alvo: `color`, `marks`, `duration`).
+//   arc       (projectile) altura do arco em m (padrão 0,25; 0 = reto).
 //   lastPp    (opcional) id de outro efeito usado quando o golpe gasta o
 //             último PP (fxFor).
 //   launchAt  ms depois do início do golpe (casado com a animação).
@@ -107,6 +112,30 @@ export const ATTACK_FX = Object.freeze({
     origin: "hand", kind: "spiral", launchAt: 760, travel: 700, duration: 450,
     colors: ["#c06bff", "#ff5ce6"], turns: 3.5, radius: 0.16,
     fire: ["#f3d9ff", "#c06bff"], smoke: "#4a1f6b",
+  }),
+
+  // ---------------- André (elétrico) ----------------
+  // Peteleco (quadro 12): faísca pequena e rapidíssima, em linha reta, que
+  // estoura no alvo.
+  peteleco: Object.freeze({
+    origin: "flick", kind: "projectile", launchAt: 400, travel: 230, arc: 0,
+    core: "#ffffff", fire: ["#7fd8ff", "#ffe14d"], smoke: "#9fb7c9", size: 0.13, smokeTrail: 0,
+  }),
+  // IAI (quadros 12 a 36): grito com anéis elétricos amarelos e o "IAI" voando.
+  iai: Object.freeze({
+    origin: "mouth", kind: "shout", launchAt: 400, travel: 600, duration: 800,
+    color: "#ffe14d", words: "IAI", fire: ["#ffffff", "#ffe14d"], smoke: "#fff3b0",
+  }),
+  // Que? (quadro 10): pontos de interrogação elétricos girando na cabeça do alvo.
+  que: Object.freeze({
+    origin: "target", kind: "dizzy", launchAt: 330, travel: 250, duration: 1600, marks: 3,
+    color: "#ffe14d", fire: ["#ffffff", "#7fd8ff"], smoke: "#fff3b0",
+  }),
+  // Sai Cachorro (quadro 20: bate a chave no chão): onda de choque rasteira
+  // correndo pelo chão até o adversário, com poeira e faíscas.
+  "sai-cachorro": Object.freeze({
+    origin: "tool", kind: "quake", launchAt: 667, travel: 650, rings: 6,
+    color: "#ffe14d", fire: ["#ffffff", "#7fd8ff"], smoke: "#c9b49a",
   }),
 });
 

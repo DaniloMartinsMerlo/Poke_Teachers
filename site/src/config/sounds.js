@@ -9,7 +9,7 @@
 //   channel     "sfx" (efeitos) ou "music" (música do menu)
 //   volume      volume relativo padrão (0–1)
 //   positional  true = áudio espacial 3D no mundo; false = som global (HUD/música)
-//   loop        (opcional) true para loops contínuos (torcida, música)
+//   loop        (opcional) true para loops contínuos (música)
 //   prof        (opcional) professor associado na página de teste
 //   clip        (opcional) animação do modelo .glb associada ao golpe/ação
 
@@ -28,8 +28,9 @@ export const SOUND_GROUPS = Object.freeze([
   { id: "rodinha", label: "Rodinha (P2)" },
   { id: "murilo", label: "Murilo (P2)" },
   { id: "fabi", label: "Fabi (P2)" },
+  { id: "andre", label: "Andre (P2)" },
   { id: "default-attacks", label: "Golpes padrao (P2)" },
-  { id: "ambient", label: "Ambiente e Musica (P3)" },
+  { id: "ambient", label: "Musica do menu (P3)" },
 ].map(Object.freeze));
 
 const sfx = (file, label, group, extra = {}) => Object.freeze({
@@ -92,6 +93,14 @@ export const SOUNDS = Object.freeze({
   "raio-verde": sfx("raio-verde.mp3", "Raio Verde", "fabi", { prof: "Fabi", clip: "RaioVerde", volume: 0.9 }),
   tda: sfx("tda.mp3", "TDA", "fabi", { prof: "Fabi", clip: "TDA", volume: 0.9 }),
 
+  // ---------------- P2: Andre (gravações do professor; peteleco/que gerados) ----------------
+  "cry-andre": sfx("cry-andre.mp3", "Entrada Andre", "andre", { prof: "Andre", clip: "Parado", volume: 0.95 }),
+  "hurt-andre": sfx("hurt-andre.mp3", "Dano Andre (Ain)", "andre", { prof: "Andre", clip: "Dano", volume: 0.95 }),
+  iai: sfx("iai.mp3", "IAI", "andre", { prof: "Andre", clip: "Iai", volume: 0.95 }),
+  "sai-cachorro": sfx("sai-cachorro.mp3", "Sai Cachorro", "andre", { prof: "Andre", clip: "SaiCachorro", volume: 0.95 }),
+  peteleco: sfx("peteleco.mp3", "Peteleco", "andre", { prof: "Andre", clip: "Peteleco", volume: 0.9 }),
+  que: sfx("que.mp3", "Que? (provisorio)", "andre", { prof: "Andre", clip: "Que", volume: 0.9 }),
+
   // ---------------- P2: Golpes padrão ----------------
   "prova-surpresa": sfx("prova-surpresa.mp3", "Prova Surpresa", "default-attacks", { volume: 0.85 }),
   "chamada-oral": sfx("chamada-oral.mp3", "Chamada Oral", "default-attacks", { volume: 0.85 }),
@@ -107,19 +116,6 @@ export const SOUNDS = Object.freeze({
     volume: 0.35,
     positional: false,
     loop: true,
-  }),
-  "crowd-ambient": sfx("crowd-ambient.mp3", "Torcida (loop arena)", "ambient", {
-    positional: false,
-    loop: true,
-    volume: 0.28,
-  }),
-  "crowd-cheer": sfx("crowd-cheer.mp3", "Torcida: golpe forte / vitoria", "ambient", {
-    positional: false,
-    volume: 0.6,
-  }),
-  "crowd-ooh": sfx("crowd-ooh.mp3", "Torcida: desmaio / errou", "ambient", {
-    positional: false,
-    volume: 0.55,
   }),
 });
 

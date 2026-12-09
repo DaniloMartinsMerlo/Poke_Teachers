@@ -39,6 +39,10 @@ const SLOT_ACTIVE_COLOR = "#ffd23f";
 //
 // Fora da arena: bola solta além das muretas (arquibancada, fora do
 // estádio) por OUT_OF_ARENA_RETURN_DELAY volta voando para o suporte.
+//
+// Time escolhido (TEAMS_CHOSEN, sistema "team"): as bolas passam a guardar
+// os professores escolhidos, na ordem marcada. Só o suporte do jogador local
+// mostra a prévia; o time do adversário fica escondido até sair da bola.
 AFRAME.registerComponent("ball-rack", {
   schema: {
     player: { default: "p1" },
@@ -87,6 +91,13 @@ AFRAME.registerComponent("ball-rack", {
     sceneEl.addEventListener(EVENTS.RECALL_REQUESTED, this.onRecallRequested);
     sceneEl.addEventListener(EVENTS.SEND_OUT_BLOCKED, this.onSendOutBlocked);
     sceneEl.addEventListener(EVENTS.GAME_RESET, this.onGameReset);
+    this.onTeamsChosen = ({ detail }) => {
+      const team = detail[this.data.player];
+      if (team) {
+        this.setTeam(team, detail.local === this.data.player);
+      }
+    };
+    sceneEl.addEventListener(EVENTS.TEAMS_CHOSEN, this.onTeamsChosen);
     whenSceneLoaded(sceneEl, () => this.spawnBalls());
   },
 
@@ -136,6 +147,7 @@ AFRAME.registerComponent("ball-rack", {
     // O pokémon solto olha para o box do treinador do outro lado do campo.
     const rackZ = this.el.object3D.getWorldPosition(new THREE.Vector3()).z;
     const facing = { x: 0, y: 0, z: rackZ >= 0 ? -TRAINER_BOX_Z : TRAINER_BOX_Z };
+    this.facing = facing;
 
     models.forEach((model, index) => {
       const position = this.el.object3D.localToWorld(
@@ -158,6 +170,30 @@ AFRAME.registerComponent("ball-rack", {
       ball.setAttribute("pokemon-release", { name: pokemon[index] || model, facing, player });
       this.balls.push(ball);
       this.el.sceneEl.appendChild(ball);
+    });
+  },
+
+  /**
+   * Troca os professores guardados nas bolas por `names` (na ordem). Recria
+   * os componentes que leem o nome: atributos/vida antes da prévia (que os
+   * mostra) e da soltura. `showPreview`: só no suporte do jogador local.
+   */
+  setTeam(names, showPreview) {
+    const { player } = this.data;
+    this.team = [...names];
+    this.balls.forEach((ball, index) => {
+      const name = names[index];
+      if (!name) {
+        return;
+      }
+      ball.removeAttribute("pokemon-release");
+      ball.removeAttribute("pokemon-preview");
+      ball.removeAttribute("pokeprof");
+      ball.setAttribute("pokeprof", { name });
+      if (showPreview) {
+        ball.setAttribute("pokemon-preview", { name });
+      }
+      ball.setAttribute("pokemon-release", { name, facing: this.facing, player });
     });
   },
 
@@ -328,6 +364,7 @@ AFRAME.registerComponent("ball-rack", {
     sceneEl.removeEventListener(EVENTS.RECALL_REQUESTED, this.onRecallRequested);
     sceneEl.removeEventListener(EVENTS.SEND_OUT_BLOCKED, this.onSendOutBlocked);
     sceneEl.removeEventListener(EVENTS.GAME_RESET, this.onGameReset);
+    sceneEl.removeEventListener(EVENTS.TEAMS_CHOSEN, this.onTeamsChosen);
     sceneEl.removeEventListener(EVENTS.POKEPROF_FAINTED, this.onFainted);
   },
 });

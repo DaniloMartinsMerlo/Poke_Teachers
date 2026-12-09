@@ -292,7 +292,7 @@ AFRAME.registerComponent("attack-vfx", {
     }
     const k = Math.min(1, (job.t - fx.launchAt) / fx.travel);
     const p = this.tmp.lerpVectors(job.from, job.to, k);
-    p.y += Math.sin(Math.PI * k) * 0.25;
+    p.y += Math.sin(Math.PI * k) * (fx.arc ?? 0.25);
     this.fire.spawn({ at: p, life: 70, size: [fx.size, fx.size * 0.8], color: [fx.core, fx.core], alpha: [1, 1] });
     for (let i = 0; i < 4; i++) {
       this.fire.spawn({
@@ -822,6 +822,125 @@ AFRAME.registerComponent("attack-vfx", {
     return true;
   },
 
+  // Onda de choque rasteira (Sai Cachorro): anéis no chão saem um atrás do
+  // outro do ponto de batida e correm até o alvo, crescendo; poeira e faíscas
+  // pelo caminho; no impacto, explosão de faíscas no alvo.
+  runQuake(job, dt) {
+    const { fx, detail } = job;
+    job.rings = job.rings || [];
+    const target = this.creatureOf(detail.target);
+    if (!target) {
+      this.clearJob(job);
+      return true;
+    }
+    if (!job.launched) {
+      job.launched = true;
+      const from = new THREE.Vector3();
+      const ground = new THREE.Vector3();
+      target.object3D.getWorldPosition(ground);
+      if (!this.originOf(detail.player, fx.origin, from)) {
+        return true;
+      }
+      const aim = new THREE.Vector3();
+      this.aimOf(detail.target, aim);
+      job.from = new THREE.Vector3(from.x, ground.y + 0.02, from.z);
+      const dest = this.destination(job, from, aim);
+      job.to = new THREE.Vector3(dest.x, ground.y + 0.02, dest.z);
+      this.burst(job.from, fx, { fire: 18, smoke: 14, speed: 1.6, scale: 0.9 });
+    }
+    const since = job.t - fx.launchAt;
+    const spacing = 90;
+    while (job.rings.length < fx.rings && since >= job.rings.length * spacing) {
+      const material = new THREE.MeshBasicMaterial({
+        color: fx.color, transparent: true, opacity: 0.9, side: THREE.DoubleSide,
+        depthWrite: false, blending: THREE.AdditiveBlending,
+      });
+      const mesh = new THREE.Mesh(this.ringGeometry, material);
+      mesh.rotation.x = -Math.PI / 2;           // deitado no chão
+      this.el.sceneEl.object3D.add(mesh);
+      job.rings.push({ mesh, age: 0 });
+    }
+    job.rings.forEach((ring) => {
+      ring.age += dt * 1000;
+      const k = Math.min(1, ring.age / fx.travel);
+      ring.mesh.position.lerpVectors(job.from, job.to, k);
+      ring.mesh.scale.setScalar(0.8 + 2.2 * k);
+      ring.mesh.material.opacity = 0.9 * (1 - k * k);
+      if (k < 1 && Math.random() < 0.5) {
+        const p = ring.mesh.position;
+        this.smoke.spawn({
+          at: p, vel: [rand(-0.3, 0.3), rand(0.2, 0.6), rand(-0.3, 0.3)], life: rand(400, 650),
+          size: [0.08, 0.3], color: [fx.smoke, fx.smoke], alpha: [0.5, 0],
+        });
+        this.fire.spawn({
+          at: p, vel: [rand(-0.6, 0.6), rand(0.5, 1.4), rand(-0.6, 0.6)], life: rand(200, 350),
+          size: [0.06, 0.01], color: [fx.fire[0], fx.fire[1]], alpha: [1, 0], gravity: -3,
+        });
+      }
+    });
+    if (!job.impacted && since >= fx.travel) {
+      job.impacted = true;
+      const aim = new THREE.Vector3();
+      if (!detail.missed && this.aimOf(detail.target, aim)) {
+        this.burst(aim, fx, { fire: 40, smoke: 10, speed: 2.6 });
+      }
+    }
+    const lastDone = since >= (fx.rings - 1) * spacing + fx.travel;
+    if (lastDone) {
+      this.clearJob(job);
+      return true;
+    }
+    return false;
+  },
+
+  // Que?: pontos de interrogação girando sobre a cabeça do alvo (de frente
+  // para a câmera), com faíscas elétricas, durante `duration` ms.
+  runDizzy(job, dt) {
+    const { fx, detail } = job;
+    const head = new THREE.Vector3();
+    if (!this.topOf(detail.target, head)) {
+      this.clearJob(job);
+      return true;
+    }
+    const since = job.t - fx.launchAt;
+    if (!job.launched) {
+      job.launched = true;
+      job.marks = Array.from({ length: fx.marks }, (_, i) => {
+        const text = createEntity("a-text", {
+          // wrap-count 4 como as letras da Risada (2 deixava o "?" virar uma placa)
+          class: "vfx-dizzy-mark", value: "?", align: "center", color: fx.color, width: 1.6, "wrap-count": 4,
+          position: vec3(head.x, head.y, head.z),
+        });
+        this.el.sceneEl.appendChild(text);
+        return { text, phase: (i * Math.PI * 2) / fx.marks };
+      });
+      job.text = null;
+    }
+    const camera = this.el.sceneEl.camera;
+    camera.getWorldPosition(this.cameraPos);
+    const radius = detail.missed ? 0 : 0.28;
+    const fade = Math.min(1, (fx.duration - since) / 300);
+    job.marks.forEach((mark) => {
+      const a = mark.phase + since / 1000 * 3.2;
+      const o = mark.text.object3D;
+      o.position.set(head.x + Math.cos(a) * radius, head.y + 0.12 + Math.sin(since / 200 + mark.phase) * 0.04,
+        head.z + Math.sin(a) * radius);
+      o.lookAt(this.cameraPos);
+      o.scale.setScalar(Math.max(0.01, Math.min(1, since / 200) * fade));
+      if (!detail.missed && Math.random() < 0.15) {
+        this.fire.spawn({
+          at: o.position, vel: [rand(-0.5, 0.5), rand(-0.2, 0.6), rand(-0.5, 0.5)], life: 220,
+          size: [0.05, 0.01], color: [fx.fire[0], fx.fire[1]], alpha: [1, 0],
+        });
+      }
+    });
+    if (since >= fx.duration) {
+      this.clearJob(job);
+      return true;
+    }
+    return false;
+  },
+
   removeRing(ring) {
     this.el.sceneEl.object3D.remove(ring.mesh);
     ring.mesh.material.dispose();
@@ -830,6 +949,8 @@ AFRAME.registerComponent("attack-vfx", {
 
   clearJob(job) {
     job.text?.remove();
+    (job.marks || []).forEach((mark) => mark.text.remove());
+    job.marks = [];
     (job.rings || []).forEach((ring) => this.removeRing(ring));
     job.rings = [];
     (job.letters || []).forEach((letter) => letter.el.remove());
@@ -854,7 +975,7 @@ AFRAME.registerComponent("attack-vfx", {
           projectile: this.runProjectile, stream: this.runStream, mark: this.runMark,
           model: this.runModel, shout: this.runShout, cloud: this.runCloud,
           run: this.runRun, bolt: this.runBolt, spiral: this.runSpiral, poof: this.runPoof,
-          laugh: this.runLaugh,
+          laugh: this.runLaugh, quake: this.runQuake, dizzy: this.runDizzy,
         }[job.fx.kind];
         const done = run ? run.call(this, job, dt) : true;
         return !done;

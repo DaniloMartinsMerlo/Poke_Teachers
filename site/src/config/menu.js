@@ -11,6 +11,8 @@ export const MENU_SCREENS = Object.freeze({
   HOME: "home", VERSUS: "versus", CREDITS: "credits", AUDIO_SETTINGS: "audio-settings",
   // J1 x J2: sala criada (mostra o código) e entrar (teclado numérico).
   HOSTING: "hosting", JOIN: "join",
+  // Seleção do time (3 PokeProfs) antes da partida (config/team.js).
+  TEAM: "team",
 });
 
 export const MENU_ACTIONS = Object.freeze({
@@ -31,6 +33,9 @@ export const MENU_ACTIONS = Object.freeze({
   KEY: "key",
   DELETE: "delete",
   ENTER: "enter",
+  // Seleção do time: marcar/desmarcar um professor (option.name) e confirmar.
+  PICK: "pick",
+  CONFIRM_TEAM: "confirm-team",
 });
 
 // Para onde "Voltar"/"Cancelar" leva em cada tela.
@@ -87,6 +92,7 @@ export const MENU_TEXTS = Object.freeze({
   [MENU_SCREENS.VERSUS]: "J1 x J2: um cria a sala, o outro entra",
   [MENU_SCREENS.HOSTING]: "Sala criada! Passe o codigo:",
   [MENU_SCREENS.JOIN]: "Digite o codigo da sala",
+  [MENU_SCREENS.TEAM]: "Escolha 3 PokeProfs",
   soon: "Em breve",
 });
 

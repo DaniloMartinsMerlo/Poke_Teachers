@@ -547,10 +547,82 @@ fiquem mais fáceis de ler na tela de configuração. Também ampliei os símbol
 **O que aprendi:** em uma interface para VR, o tamanho do texto dos controles
 também precisa ser considerado para leitura confortável no headset.
 
+### 09/12 — André, tipo elétrico e seleção do time
+
+**Decisões:**
+
+- Modelei o André, técnico do laboratório: topete alto, cavanhaque e uma chave
+  de fenda gigante. Ele é do novo tipo **Elétrico**, que vence Água e perde
+  para Grama; quando entrar o quinto tipo, as vantagens vão formar um
+  pentágono.
+- Os golpes dele vêm de frases e jeitos do dia a dia, com as gravações que ele
+  mesmo fez: o "IAI" (grito), o "Sai Cachorro" (uma onda de choque que corre
+  pelo chão, efeito novo), o "Peteleco" (uma faísca rápida) e o "Que?" (pontos
+  de interrogação girando na cabeça do adversário). Ele fala "Ain" quando leva
+  dano. Cortei o primeiro segundo e um segundo final sem fala do áudio de
+  entrada, removendo a introdução e a pausa.
+- Criei a **seleção do time**: antes da partida cada jogador escolhe 3
+  PokeProfs; o computador sorteia os dele; no modo online os dois escolhem ao
+  mesmo tempo e a partida só começa com os dois prontos. O time do adversário
+  fica escondido até cada professor sair da pokébola.
+
+**O que aprendi:**
+
+- Ao mudar o tipo de "cada tipo vence um" para "cada tipo vence uma lista", o
+  teste de balanceamento passou a conferir todos os confrontos, o que me deu
+  segurança para escolher os números do André.
+- Colocar a seleção dentro da tela inicial que já existia aproveitou toda a
+  interação já testada no Quest, em vez de criar outra do zero.
+- Ao ouvir o grito do IAI junto da animação, percebi que o silêncio antes da
+  voz o atrasava. Cortei o silêncio do início e do fim para aproximar o áudio
+  do movimento do André.
+
+### 09/12 — Remoção da plateia provisória
+
+**Decisões:** removi os três sons de plateia e suas reações porque a qualidade
+não ficou boa. Até escolher uma substituição, a partida fica sem som de fundo;
+a música continua apenas no menu.
+
+**O que aprendi:** prefiro deixar a partida sem plateia a manter uma ambiência
+que incomoda. Vou procurar sons melhores antes de adicioná-los novamente.
+
+### 09/12 — André redesenhado
+
+**Decisões:** troquei o topete do André por um cabelo espetado inspirado no
+Vegeta, com as duas entradas fundas na testa formando um "M". As entradas são
+o traço que mais o identifica. Também aumentei os olhos para o estilo do
+Rodinha, afinei a barba e tirei o crachá e o broche. Cortei o primeiro segundo
+do áudio de entrada.
+
+**O que aprendi:** para uma linha de cabelo com forma precisa, gerar a malha a
+partir da própria linha dá uma borda lisa. Cortar uma malha pronta deixava a
+borda serrilhada.
+
+### 09/12 — Chave inglesa e tatuagem do André
+
+**Decisões:** troquei a chave de fenda do André por uma chave inglesa e refiz a
+tatuagem como um raio no antebraço, que combina com o tipo elétrico dele.
+Mantive o ponto de origem da ferramenta na ponta para não precisar mexer nos
+efeitos do jogo.
+
+**O que aprendi:** montar uma ferramenta com caixas não ficou parecido com a
+foto de referência. Funcionou melhor desenhar o contorno 2D da chave e
+extrudá-lo com chanfro, porque é assim que a peça real é feita.
+
+### 09/12 — Bigode do André
+
+**Decisões:** a pedido do próprio André, tirei o cavanhaque e as laterais e
+deixei só o bigode, sem ligação com o queixo, e um tufinho pequeno embaixo do
+lábio.
+
+**O que aprendi:** pelos finos ficam melhores como um traço de curva
+afunilado do que como uma grade projetada no rosto, porque a borda sai lisa.
+
 ## Próximos passos
 
-1. Validar o áudio espacial e o equilíbrio dos volumes no Quest 3; substituir
-   os sons procedurais dos professores pelas gravações autorizadas.
+1. Encontrar e integrar novos sons de plateia; validar o áudio espacial e o
+   equilíbrio dos volumes no Quest 3; substituir os sons procedurais dos
+   professores pelas gravações autorizadas.
 2. Adicionar mais 2 professores e a tela de escolha do time (3 de 5) antes
    da partida.
 3. Aplicar a rodada de testes de aceitação no Quest 3 com alunos e coletar as

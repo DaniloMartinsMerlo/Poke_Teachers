@@ -4,7 +4,7 @@ import { createEntity, vec3 } from "../../utils/entity.js";
 // Painel com o nome da arena, sobre dois postes.
 AFRAME.registerComponent("arena-scoreboard", {
   schema: {
-    title: { default: "ARENA POKEMON" },
+    title: { default: "ARENA POKEPROFS" },
     width: { default: 8 },
   },
 

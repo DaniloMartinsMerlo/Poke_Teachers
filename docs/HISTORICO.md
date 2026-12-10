@@ -1660,3 +1660,10 @@ um tutorial antes da partida, e "bastava usar sempre o golpe mais forte".
   esquerda com o registro), pentágono ao lado do menu, seleção do time.
 - Nomes longos de golpe ("Senhores e Senhoritas") ainda encolhem abaixo de
   "body" para caber numa linha.
+
+## 2026-12-10 — Nicola com mais testa
+
+- `blender/scripts/nicola.py → cut_z`: a linha do cabelo sobe até 8,5 cm na
+  frente (`0.085 * exp(-(th / 0.95)²)`), diminuindo para os lados; costeletas
+  (que encontram a barba) e nuca iguais. Pedido do usuário: o Nicola tem mais
+  testa (1ª tentativa com 5 cm ficou pouco). `nicola.glb` reexportado (~788 KB).

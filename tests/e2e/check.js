@@ -104,7 +104,7 @@ async function run() {
   await pressMenu("vs-player");
   const tutorialSeen = [];
   while (menuEl.dataset.screen === "tutorial") {
-    tutorialSeen.push(`${tutorialTitle()}${menuEl.querySelector(".menu-tutorial-chart") ? " +chart" : ""}`);
+    tutorialSeen.push(`${tutorialTitle()}${menuEl.querySelector(".menu-chart-panel").getAttribute("visible") ? " +chart" : ""}`);
     await pressMenu("next");
   }
   out.tutorialPages = tutorialSeen;
@@ -283,6 +283,7 @@ async function run() {
   out.tutorialBeforeCpu = menuEl.dataset.screen;
   await pressMenu("skip");
   out.cpuTeamScreen = [menuEl.dataset.screen, flow.mode, menuButtons().filter((b) => b.dataset.option.startsWith("pick-")).length];
+  out.teamChartShown = menuEl.querySelector(".menu-chart-panel").getAttribute("visible");
   scene.systems.team.cpuTeamOverride = ["Rodinha", "Murilo", "Fabi"];
   await pickTeam(["Fabi", "Murilo", "Rodinha"]);
   await pressMenu("confirm-team"); await settle();

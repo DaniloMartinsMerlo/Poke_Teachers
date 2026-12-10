@@ -155,10 +155,11 @@ test("HUD: poder/dano, precisão e PP embaixo dos ataques; efeito no badge dos p
   assert.equal(optionDetail(move, 32, 2), "~32 dano\n65% | PP 2/5");
   assert.equal(optionDetail(move, 48, 2, 1.5), "~48 dano SUPER\n65% | PP 2/5");
   assert.equal(optionDetail(move, 21, 2, 0.67), "~21 dano FRACO\n65% | PP 2/5");
-  // Cada linha cabe no botão (HUD_ATTACK_BUTTON.wrapCount), no pior caso.
+  // Cada linha cabe no botão (letra "small" da escala), no pior caso.
+  const detailFits = wrapCount(HUD_ATTACK_BUTTON.textWidth, TEXT_SIZES.small, HUD_VIEW_DISTANCE);
   for (const a of ALL_ATTACKS) {
-    for (const line of [...optionDetail(a, 999, a.pp, 1.5).split("\n"), ...optionDetail(a).split("\n")]) {
-      assert.ok(line.length <= HUD_ATTACK_BUTTON.wrapCount, line);
+    for (const line of [...optionDetail(a, 99, a.pp, 1.5).split("\n"), ...optionDetail(a).split("\n")]) {
+      assert.ok(line.length <= detailFits, line);
     }
   }
   assert.equal(optionDetail({ effect: "heal", percent: 35 }), "Cura 35% HP");
@@ -176,10 +177,13 @@ test("registro: golpe, dano, efetividade, power-up, erro e troca", () => {
   assert.equal(logLine({ ...hit, damage: 0, missed: true }, "J2"), "J2 Rodinha: Chamada Oral errou!");
   const swap = { kind: "switch", player: "p1", target: "p2", actorName: "Murilo", label: "Troca" };
   assert.equal(logLine(swap, "J1"), "J1 trocou: Murilo entrou");
-  // Todas as linhas possíveis cabem numa linha do registro (HUD_LOG.wrapCount).
-  for (const t of ["Fabi", "Murilo", "Rodinha"]) {
-    for (const a of ATTACKS) {
-      assert.ok(logLine({ ...hit, actorName: t, label: a.label, damage: 99, multiplier: 0.67 }, "J2").length <= 44);
+  // Todas as linhas possíveis cabem numa linha do registro (letra "small",
+  // largura do painel sem as margens).
+  const logFits = wrapCount(2 * HUD_BUTTON.width + HUD_BUTTON.gap, TEXT_SIZES.small, HUD_VIEW_DISTANCE);
+  for (const t of TEACHER_NAMES) {
+    for (const a of attacksOf(t)) {
+      const line = logLine({ ...hit, actorName: t, label: a.label, damage: 99, multiplier: 0.67 }, "J2");
+      assert.ok(line.length <= logFits, line);
     }
   }
 });
@@ -1102,4 +1106,17 @@ test("golpes: contra quem vence o professor, o golpe de cobertura (30) bate mais
   assert.equal(attackerWith(rodinha, { id: "x" }).type, "fogo");
   assert.equal(attackerWith(rodinha, { id: "x", type: "grama" }).type, "grama");
 });
-import { HUD_ATTACK_BUTTON } from "../site/src/config/hud.js";
+import { HUD_ATTACK_BUTTON, HUD_BUTTON, HUD_VIEW_DISTANCE } from "../site/src/config/hud.js";
+
+// Escala de texto em graus (config/text.js, domain/text.js).
+import { wrapCount } from "../site/src/domain/text.js";
+import { TEXT_SIZES } from "../site/src/config/text.js";
+
+test("texto: wrap-count pela largura aparente do caractere", () => {
+  // 1 m de distância, 0,65° ≈ 1,13 cm por caractere: 0,5 m cabem ~44.
+  assert.equal(wrapCount(0.5, 0.65, 1), 44);
+  // O dobro da distância, metade dos caracteres (letra do mesmo tamanho aparente).
+  assert.equal(wrapCount(0.5, 0.65, 2), 22);
+  assert.ok(TEXT_SIZES.small < TEXT_SIZES.body && TEXT_SIZES.body < TEXT_SIZES.title && TEXT_SIZES.title < TEXT_SIZES.display);
+  assert.equal(wrapCount(0.001, 2, 1), 1);
+});

@@ -32,6 +32,7 @@ import {
   HUD_SCALE,
   HUD_STATUS_MS,
   HUD_TEXTS,
+  HUD_VIEW_DISTANCE,
   MAIN_OPTIONS,
 } from "../../config/hud.js";
 import { playerInfo } from "../../config/players.js";
@@ -41,6 +42,8 @@ import { frameSeconds } from "../../utils/time.js";
 import { createEntity, vec3, whenSceneLoaded } from "../../utils/entity.js";
 import { buttonAtPoint, pinchWorldPoint } from "../../utils/pinch.js";
 import { typeIconSrc } from "../../utils/type-icon.js";
+import { TEXT_SIZES } from "../../config/text.js";
+import { wrapCount } from "../../domain/text.js";
 import { PokeprofCard } from "./pokeprof-card.js";
 
 const PAGE_TITLES = Object.freeze({
@@ -55,6 +58,9 @@ const PAGE_TITLES = Object.freeze({
 const TURN_ACTIONS = new Set([HUD_ACTIONS.ATTACK, HUD_ACTIONS.POWERUP]);
 
 const BACK_OPTION = Object.freeze({ action: HUD_ACTIONS.BACK, label: "Voltar" });
+
+// wrap-count de um texto de `width` no tamanho `size` da escala (config/text.js).
+const wrap = (width, size) => wrapCount(width, TEXT_SIZES[size], HUD_VIEW_DISTANCE);
 
 // Menu de batalha à esquerda do jogador, um pouco abaixo dos olhos. Segue
 // o CORPO, não a cabeça: virar a cabeça para olhar/apertar um botão deixa
@@ -229,11 +235,11 @@ AFRAME.registerComponent("battle-hud", {
       material: `color: ${owner.color}; shader: flat`,
     });
     this.title = createEntity("a-text", {
-      align: "center", color: "#ffffff", "wrap-count": 30, width: this.gridWidth,
+      align: "center", color: "#ffffff", "wrap-count": wrap(this.gridWidth, "title"), width: this.gridWidth,
     });
     this.status = createEntity("a-text", {
       class: "hud-status", value: "", align: "center", color: HUD_COLORS.buttonHover,
-      "wrap-count": 36, width: this.gridWidth,
+      "wrap-count": wrap(this.gridWidth, "body"), width: this.gridWidth,
     });
     this.list = createEntity("a-entity");
 
@@ -265,14 +271,15 @@ AFRAME.registerComponent("battle-hud", {
   // Registro de batalha do lado de fora do painel (longe do campo): "Turno N"
   // e cada ação, na cor do dono; a mais nova embaixo.
   buildLog() {
-    const { width, lines, lineHeight, wrapCount } = HUD_LOG;
+    const { lines, lineHeight } = HUD_LOG;
     const { padding, title } = HUD_LAYOUT;
+    const width = this.panelWidth;
     this.logHeight = padding + title + lines * lineHeight + padding;
     const top = this.logHeight / 2;
     const textWidth = width - 2 * padding;
     this.logLines = Array.from({ length: lines }, (_, index) => createEntity("a-text", {
       class: "hud-log-line", value: "", anchor: "left", align: "left",
-      color: HUD_COLORS.text, "wrap-count": wrapCount, width: textWidth,
+      color: HUD_COLORS.text, "wrap-count": wrap(textWidth, "small"), width: textWidth,
       position: vec3(-textWidth / 2, top - padding - title - (index + 0.5) * lineHeight, 0.002),
     }));
     this.logPanel = createEntity("a-entity", { class: "hud-log" }, [
@@ -281,7 +288,7 @@ AFRAME.registerComponent("battle-hud", {
         material: `color: ${HUD_COLORS.panel}; shader: flat; transparent: true; opacity: 0.88`,
       }),
       createEntity("a-text", {
-        value: "Registro da batalha", align: "center", color: "#ffffff", "wrap-count": 30, width: textWidth,
+        value: "Registro da batalha", align: "center", color: "#ffffff", "wrap-count": wrap(textWidth, "title"), width: textWidth,
         position: vec3(0, top - padding - title / 2, 0.002),
       }),
       ...this.logLines,
@@ -317,9 +324,10 @@ AFRAME.registerComponent("battle-hud", {
   // cima, grade no meio, linha de status embaixo, margens justas.
   layout(rows) {
     const { gap } = HUD_BUTTON;
-    const height = this.rowHeight();
+    const heights = Array.from({ length: rows }, (_, row) => this.rowHeight(row));
     const { padding, title, status, stripe } = HUD_LAYOUT;
-    const gridHeight = rows > 0 ? rows * height + (rows - 1) * gap : 0;
+    const gridHeight = rows > 0 ? heights.reduce((sum, h) => sum + h, 0) + (rows - 1) * gap : 0;
+    const height = heights[0] || 0;
     const panelHeight = padding + title + gridHeight + status + padding;
     const top = panelHeight / 2;
 
@@ -330,7 +338,7 @@ AFRAME.registerComponent("battle-hud", {
     this.status.object3D.position.set(0, -top + padding + status / 2, 0.002);
     // Registro alinhado pelo topo, do lado de fora do painel (à esquerda).
     this.logPanel.object3D.position.set(
-      -(this.panelWidth / 2 + HUD_LOG.gap + HUD_LOG.width / 2), top - this.logHeight / 2, 0);
+      -(this.panelWidth + HUD_LOG.gap), top - this.logHeight / 2, 0);
     this.panelTop = top;
     this.placeFieldCards();
   },
@@ -446,7 +454,7 @@ AFRAME.registerComponent("battle-hud", {
       class: "hud-result",
       value: this.won ? HUD_TEXTS.win : HUD_TEXTS.lose,
       color: this.won ? HUD_RESULT_COLORS.win : HUD_RESULT_COLORS.lose,
-      align: "center", "wrap-count": 14, width: this.gridWidth,
+      align: "center", "wrap-count": wrap(this.gridWidth, "display"), width: this.gridWidth,
       position: vec3(0, 0, 0.002),
     });
   },
@@ -456,27 +464,36 @@ AFRAME.registerComponent("battle-hud", {
   // inteira. No fim de jogo, os botões ficam lado a lado na 2ª linha.
   slotOf(page, index) {
     const { width, gap } = HUD_BUTTON;
-    const height = this.rowHeight();
     const full = 2 * width + gap;
     if (page === HUD_PAGES.GAME_OVER) {
-      return { x: (index - 0.5) * (width + gap), y: -(height + gap), width };
+      return { x: (index - 0.5) * (width + gap), ...this.rowSlot(1), width };
     }
     if (index < 4) {
-      return { x: ((index % 2) - 0.5) * (width + gap), y: -Math.floor(index / 2) * (height + gap), width };
+      return { x: ((index % 2) - 0.5) * (width + gap), ...this.rowSlot(Math.floor(index / 2)), width };
     }
-    return { x: 0, y: -2 * (height + gap), width: full };
+    return { x: 0, ...this.rowSlot(2), width: full };
   },
 
-  // Página de ataque: linhas mais altas (detalhe em duas linhas de letra maior).
-  rowHeight() {
-    return this.page === HUD_PAGES.ATTACK ? HUD_ATTACK_BUTTON.height : HUD_BUTTON.height;
+  // Centro (y, relativo ao centro da 1ª linha) e altura da linha `row`.
+  rowSlot(row) {
+    let y = 0;
+    for (let r = 0; r < row; r++) {
+      y -= this.rowHeight(r) + HUD_BUTTON.gap;
+    }
+    const height = this.rowHeight(row);
+    return { y: y - (height - this.rowHeight(0)) / 2, height };
+  },
+
+  // Página de ataque: as linhas dos golpes são mais altas (detalhe em duas
+  // linhas); o "Voltar" embaixo tem a altura normal.
+  rowHeight(row) {
+    return this.page === HUD_PAGES.ATTACK && row < 2 ? HUD_ATTACK_BUTTON.height : HUD_BUTTON.height;
   },
 
   // Botão = plano (alvo dos raios) + texto irmão na frente. O texto não é
   // filho do plano para o raio sempre acusar o próprio botão. Botão
   // travado fica cinza e não responde.
-  buildButton(option, { x, y, width }) {
-    const height = this.rowHeight();
+  buildButton(option, { x, y, width, height }) {
     const locked = this.isLocked(option);
     const idleColor = locked ? HUD_COLORS.disabled : HUD_COLORS.button;
     const plane = createEntity("a-plane", {
@@ -494,12 +511,12 @@ AFRAME.registerComponent("battle-hud", {
     // Ataque: símbolo do tipo à esquerda; nome e detalhe na área à direita dele.
     const attack = Boolean(preview);
     const { icon } = HUD_ATTACK_BUTTON;
-    const textX = attack ? x + icon / 2 + 0.004 : x;
-    const textWidth = attack ? width - icon - 0.016 : HUD_BUTTON.width;
+    const textWidth = attack ? HUD_ATTACK_BUTTON.textWidth : width - 0.02;
+    const textX = attack ? x + width / 2 - 0.006 - textWidth / 2 : x;
     const label = createEntity("a-text", {
       value: option.label, align: "center", color: HUD_COLORS.text,
       // Nomes longos ("Senhores e Senhoritas") encolhem para caber numa linha.
-      "wrap-count": Math.max(attack ? 14 : 18, option.label.length + 1), width: textWidth,
+      "wrap-count": Math.max(wrap(textWidth, "body"), option.label.length + 1), width: textWidth,
       position: vec3(textX, y + (attack ? HUD_ATTACK_BUTTON.labelY : detail ? HUD_DETAIL.labelLift : 0), 0.002),
     });
     const detailText = !detail ? null : attack
@@ -535,7 +552,7 @@ AFRAME.registerComponent("battle-hud", {
   buildAttackDetail(value, x, y, width, color) {
     const text = createEntity("a-text", {
       class: "hud-option-detail",
-      value, align: "center", color, "wrap-count": HUD_ATTACK_BUTTON.wrapCount, width,
+      value, align: "center", color, "wrap-count": wrap(width, "small"), width,
       position: vec3(x, y + HUD_ATTACK_BUTTON.detailY, 0.003),
     });
     this.list.appendChild(text);
@@ -549,7 +566,7 @@ AFRAME.registerComponent("battle-hud", {
     const text = createEntity("a-text", {
       class: "hud-option-detail",
       value, align: "center", color: option.effect ? "#ffffff" : color,
-      "wrap-count": 30, width: HUD_BUTTON.width,
+      "wrap-count": wrap(HUD_BUTTON.width, "small"), width: HUD_BUTTON.width,
       position: vec3(x, rowY, 0.003),
     });
     if (option.effect) {
@@ -683,7 +700,7 @@ AFRAME.registerComponent("battle-hud", {
         } else if (activeBall.components.pokeprof?.prof.isFainted()) {
           this.setStatus(`${activeName} esta desmaiado`);
         } else if (!battle.activeBall(opponent) || battle.activeProf(opponent).prof.isFainted()) {
-          this.setStatus("Aguarde o adversario lancar um PokeProf");
+          this.setStatus("Aguarde o adversario lancar");
         }
         return;
       }

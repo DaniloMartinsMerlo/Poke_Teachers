@@ -1617,3 +1617,46 @@ um tutorial antes da partida, e "bastava usar sempre o golpe mais forte".
   linhas e que cada uma cabe no botão para todos os golpes.
 - HUD um pouco mais para o lado: 20° → 26° (pedido do usuário; o painel
   começa ~13° à esquerda do centro e o registro vai até ~60°).
+
+## 2026-12-10 — Escala única de texto nos painéis; pentágono ao lado do menu
+
+### Mudanças
+- **Escala de texto** (`config/text.js → TEXT_SIZES`): display 2,4°, title
+  1,1°, body 0,85°, small 0,65° — largura aparente de um caractere.
+  `domain/text.js → wrapCount(width, sizeDeg, distance)` converte em
+  `wrap-count`; cada painel usa a sua distância de visão (`HUD_VIEW_DISTANCE` =
+  distância do olho ao HUD ÷ `HUD_SCALE`, ≈ 1,04; menu 1,4 m). Todos os textos
+  do HUD, do cartão em campo e do menu passaram a usá-la (antes iam de 0,41° a
+  2,5°, cada um com seu `wrap-count`).
+- **HUD maior para caber as letras:** botões 0,2 → 0,26 m (painel, cartões e
+  registro 0,439 → 0,563 m), botão 0,075 → 0,085 m, golpes 0,12 m (o "Voltar"
+  da página de ataque ficou com a altura normal: linhas de alturas diferentes,
+  `rowSlot`). Cartão em campo: foto 0,15 m, linhas em `LAYOUTS.horizontal.rows`.
+  Compacto 0,7 → 0,8 (letra pequena demais a 70%). Ângulo 26° → 28° para a
+  borda de dentro continuar ~11° à esquerda do centro.
+- **Pentágono num painel ao lado do menu** (`MENU_LAYOUT.chartPanel`, 0,8 m,
+  virado para a cabeça): na página de tipos do tutorial (antes 0,4 m dentro do
+  painel) e na seleção do time.
+- Status "Aguarde o adversario lancar um PokeProf" → "Aguarde o adversario
+  lancar" (cabe numa linha). Botões "+"/"-" do som em "display" (o ajuste de
+  escala ×3 saiu).
+- Testes: `wrapCount`; detalhe dos ataques e linhas do registro cabem numa linha
+  para todos os golpes de todos os professores. e2e: `teamChartShown`; a página
+  de tipos do tutorial é detectada pelo painel lateral.
+
+### Decisões e motivos
+- **Tamanho em graus, não em metros** (pedido do usuário: padronizar e aumentar):
+  o HUD (0,73 m, escala 0,7) e o menu (1,4 m) ficam com a mesma letra para o
+  mesmo papel, e mudar distância/escala de um painel não exige recalcular cada
+  texto.
+- **Mínimo 0,65°:** os textos de 0,41°–0,54° (detalhe do power-up, registro,
+  detalhe do ataque) eram os mais apertados; subir o resto junto mantém a
+  hierarquia.
+- **Prévia sobre a pokébola (cartão vertical) e textos dos efeitos** ficaram de
+  fora: são vistos a distâncias variáveis.
+
+### Pendências
+- Validar no Quest 3: leitura e conforto do HUD maior (vai até ~70° para a
+  esquerda com o registro), pentágono ao lado do menu, seleção do time.
+- Nomes longos de golpe ("Senhores e Senhoritas") ainda encolhem abaixo de
+  "body" para caber numa linha.

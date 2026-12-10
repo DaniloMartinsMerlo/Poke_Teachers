@@ -49,9 +49,11 @@ para **Concluídas** (no fim) em uma linha e registre os detalhes em
 
 ## Validar no Quest 3
 
-- [ ] HUD a 26° / 0,65 m: conforto, se tampa o PokeProf perto, alcance da
-  pinça; página de ataque mais alta.
-- [ ] Tutorial: leitura do texto e do pentágono.
+- [ ] HUD com a escala nova de texto (28°, painel ~28% mais largo, vai até
+  ~70° com o registro): leitura, conforto, se tampa o PokeProf perto, alcance
+  da pinça.
+- [ ] Tutorial e seleção do time: leitura do texto e do pentágono no painel
+  ao lado.
 - [ ] Botões de ataque: símbolos dos tipos, SUPER/FRACO, legenda maior.
 - [ ] Tela de seleção do time (leitura dos cartões, pinça).
 - [ ] André: golpes, efeitos e sons.
@@ -85,7 +87,8 @@ Detalhes em `docs/HISTORICO.md`.
   (3 de 5, time do adversário escondido).
 - Arena com a cara do Inteli e pentágono de vantagens no suporte.
 - Feedback de jogador (10/12): HUD mais à frente, "Sua vez" no status,
-  tutorial antes de toda partida, golpe de cobertura com símbolo do tipo.
+  tutorial antes de toda partida, golpe de cobertura com símbolo do tipo,
+  escala única de texto nos painéis e pentágono ao lado do menu.
 - e2e estável (loop real desligado; `vfxDogRunning` não oscila mais).
 
 ### Validadas no Quest 3

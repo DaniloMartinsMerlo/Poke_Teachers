@@ -1,6 +1,9 @@
 import { TYPES, TYPE_BEATS, teacherImage, teacherType, typeLabel } from "../../config/teachers.js";
 import { beatsOf } from "../../domain/combat.js";
 import { createEntity, vec3 } from "../../utils/entity.js";
+import { HUD_VIEW_DISTANCE } from "../../config/hud.js";
+import { TEXT_SIZES } from "../../config/text.js";
+import { wrapCount } from "../../domain/text.js";
 
 const HP_COLORS = Object.freeze({ high: "#4cd964", mid: "#ffd23f", low: "#ff3b30", empty: "#444444" });
 const BACKGROUND = "#222222";
@@ -13,10 +16,15 @@ const OWNER_STRIPE = 0.006;
 //   vertical:   foto em cima, dados embaixo — prévia sobre a pokébola.
 //               A origem é o centro da foto.
 //   horizontal: foto à esquerda, dados à direita — acima do HUD.
-//               A origem é o centro do cartão.
+//               A origem é o centro do cartão. Letras pela escala de
+//               config/text.js vista de HUD_VIEW_DISTANCE; `rows`: altura
+//               de cada linha (m, relativa ao centro).
 const LAYOUTS = Object.freeze({
   vertical: Object.freeze({ image: 0.32, border: 0.02 }),
-  horizontal: Object.freeze({ width: 0.44, image: 0.13, padding: 0.012, gap: 0.015 }),
+  horizontal: Object.freeze({
+    width: 0.563, image: 0.15, padding: 0.012, gap: 0.015,
+    rows: Object.freeze({ name: 0.062, bar: 0.04, hp: 0.017, stats: -0.009, strong: -0.035, boost: -0.061 }),
+  }),
 });
 
 /** Cor da barra conforme a fração de vida. */
@@ -32,7 +40,7 @@ export function boostLabel(prof) {
   if (!boost) {
     return "";
   }
-  // Curto: a coluna de texto do cartão tem ~26 caracteres.
+  // Curto: cabe numa linha da coluna de texto do cartão.
   const when = prof.activeBoost ? "ativo" : "prox. turno";
   return `${boost.short} +${boost.percent}% ${when}`;
 }
@@ -98,12 +106,13 @@ export class PokeprofCard {
   }
 
   buildHorizontal() {
-    const { image, padding, gap } = LAYOUTS.horizontal;
+    const { image, padding, gap, rows } = LAYOUTS.horizontal;
     const { width } = this;
     const left = -width / 2 + padding + image + gap;
     const columnWidth = width / 2 - padding - left;
+    const wrap = (size) => wrapCount(columnWidth, TEXT_SIZES[size], HUD_VIEW_DISTANCE);
     const row = (y, value, extra = {}) => createEntity("a-text", {
-      value, anchor: "left", align: "left", color: "#ffffff", "wrap-count": 26, width: columnWidth,
+      value, anchor: "left", align: "left", color: "#ffffff", "wrap-count": wrap("small"), width: columnWidth,
       position: vec3(left, y, 0.001), ...extra,
     });
     this.barWidth = columnWidth;
@@ -113,13 +122,13 @@ export class PokeprofCard {
       height: this.height(),
       centerY: 0,
       image: { x: -width / 2 + padding + image / 2, size: image },
-      name: row(0.05, this.owner ? `${this.name} (${this.owner.label})` : this.name, { "wrap-count": 14 }),
-      barY: 0.028,
-      barHeight: 0.012,
-      hpText: row(0.006, ""),
-      statsText: row(-0.016, ""),
-      strongText: row(-0.038, this.strongLabel(), { color: this.typeColor() }),
-      boostText: row(-0.06, "", { color: BOOST_COLOR }),
+      name: row(rows.name, this.owner ? `${this.name} (${this.owner.label})` : this.name, { "wrap-count": wrap("title") }),
+      barY: rows.bar,
+      barHeight: 0.014,
+      hpText: row(rows.hp, ""),
+      statsText: row(rows.stats, ""),
+      strongText: row(rows.strong, this.strongLabel(), { color: this.typeColor() }),
+      boostText: row(rows.boost, "", { color: BOOST_COLOR }),
     });
   }
 

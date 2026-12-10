@@ -104,9 +104,9 @@ export const MENU_TEXTS = Object.freeze({
 
 // Tutorial antes de TODA partida (J1 x COMP e J1 x J2), com "Pular": numa
 // apresentação várias pessoas usam o mesmo headset (decisão do usuário em
-// 10/12). Uma página por tema; `chart`: o pentágono de vantagens
-// (componente type-chart) ao lado do texto. Parágrafos separados por linha
-// em branco.
+// 10/12). Uma página por tema; `chart`: mostra o pentágono de vantagens no
+// painel ao lado (MENU_LAYOUT.chartPanel). Parágrafos separados por linha em
+// branco.
 export const TUTORIAL_PAGES = Object.freeze([
   {
     title: "Objetivo",
@@ -132,7 +132,7 @@ export const TUTORIAL_PAGES = Object.freeze([
       "Cada PokeProf tem um tipo, com um simbolo. A seta A -> B quer dizer: A vence B.",
       "Contra quem ele vence: dano x1,5. Contra quem vence ele: so x0,67.",
       "Cada um tem 1 golpe de outro tipo, forte contra quem vence ele.",
-      "Este quadro tambem fica no suporte das pokebolas.",
+      "O quadro ao lado tambem fica no suporte das pokebolas e na escolha do time.",
     ],
   },
   {
@@ -173,12 +173,13 @@ export const MENU_LAYOUT = Object.freeze({
   creditsImage: 0.5,
   // Tela "Entrar": painel mais alto, teclado 3 x 4 e o código digitado.
   joinHeight: 1.02,
-  // Tutorial: painel mais alto, texto (wrap) e, na página de tipos, o
-  // pentágono à direita (chart, lado em m); 3 botões numa linha embaixo.
+  // Tutorial: painel mais alto e 3 botões numa linha embaixo.
   tutorialHeight: 1.06,
-  tutorialWrap: 40,
-  tutorialChart: 0.4,
   tutorialButton: Object.freeze({ width: 0.26, height: 0.09 }),
+  // Pentágono de vantagens num painel ao lado (à direita), virado para a
+  // cabeça: na página de tipos do tutorial e na seleção do time. size: lado
+  // do pentágono; gap: espaço até o painel principal (m).
+  chartPanel: Object.freeze({ size: 0.8, gap: 0.05 }),
   key: Object.freeze({ width: 0.16, height: 0.08, gap: 0.02 }),
 });
 

@@ -17,8 +17,12 @@ import {
 import { displayRoomCode, isValidRoomCode, typeRoomKey } from "../../domain/room.js";
 import { createEntity, vec3, whenSceneLoaded } from "../../utils/entity.js";
 import { buttonAtPoint, pinchWorldPoint } from "../../utils/pinch.js";
+import { TEXT_SIZES } from "../../config/text.js";
+import { wrapCount } from "../../domain/text.js";
 
 const SCREENS = MENU_SCREENS;
+// wrap-count de um texto de `width` no tamanho `size` da escala (config/text.js).
+const wrap = (width, size) => wrapCount(width, TEXT_SIZES[size], MENU_LAYOUT.distance);
 const NET = NETWORK_STATES;
 
 // Tela inicial: painel 3D à frente do jogador enquanto o sistema
@@ -107,11 +111,11 @@ AFRAME.registerComponent("main-menu", {
     });
     this.title = createEntity("a-text", {
       class: "menu-title", value: MENU_TEXTS.title, align: "center", color: MENU_COLORS.title,
-      "wrap-count": 14, width: textWidth,
+      "wrap-count": wrap(textWidth, "display"), width: textWidth,
     });
     this.subtitle = createEntity("a-text", {
       class: "menu-subtitle", value: "", align: "center", color: MENU_COLORS.subtitle,
-      "wrap-count": 30, width: textWidth,
+      "wrap-count": wrap(textWidth, "title"), width: textWidth,
     });
     // Código da sala (criada) ou o digitado (entrar), grande.
     this.roomCode = createEntity("a-text", {
@@ -120,7 +124,7 @@ AFRAME.registerComponent("main-menu", {
     });
     this.status = createEntity("a-text", {
       class: "menu-status", value: "", align: "center", color: MENU_COLORS.status,
-      "wrap-count": 30, width: textWidth,
+      "wrap-count": wrap(textWidth, "title"), width: textWidth,
     });
     this.creditsImage = createEntity("a-image", {
       class: "menu-credits-image",
@@ -132,10 +136,19 @@ AFRAME.registerComponent("main-menu", {
     // Texto das páginas do tutorial (de cima para baixo a partir da posição).
     this.body = createEntity("a-text", {
       class: "menu-tutorial-text", value: "", anchor: "left", align: "left", baseline: "top",
-      color: HUD_COLORS.text, "wrap-count": MENU_LAYOUT.tutorialWrap, width: textWidth, visible: false,
+      color: HUD_COLORS.text, "wrap-count": wrap(textWidth, "body"), width: textWidth, visible: false,
+    });
+    // Pentágono de vantagens ao lado do painel (tutorial de tipos e seleção
+    // do time), virado para a cabeça: maior que no suporte, fácil de ler.
+    const { size, gap } = MENU_LAYOUT.chartPanel;
+    const chartX = width / 2 + gap + size / 2;
+    this.chartPanel = createEntity("a-entity", {
+      class: "menu-chart-panel", "type-chart": `size: ${size}`, visible: false,
+      position: vec3(chartX, 0, 0),
+      rotation: vec3(0, THREE.MathUtils.radToDeg(Math.atan2(-chartX, MENU_LAYOUT.distance)), 0),
     });
     this.list = createEntity("a-entity", { position: vec3(0, 0, 0.003) });
-    [this.panel, this.title, this.subtitle, this.roomCode, this.status, this.creditsImage, this.body, this.list]
+    [this.panel, this.title, this.subtitle, this.roomCode, this.status, this.creditsImage, this.body, this.chartPanel, this.list]
       .forEach((child) => this.el.appendChild(child));
   },
 
@@ -207,6 +220,8 @@ AFRAME.registerComponent("main-menu", {
     this.subtitle.setAttribute("value", MENU_TEXTS[screen] || "");
     this.creditsImage.setAttribute("visible", credits);
     this.body.setAttribute("visible", tutorial);
+    this.chartPanel.setAttribute("visible",
+      screen === SCREENS.TEAM || Boolean(tutorial && TUTORIAL_PAGES[this.tutorialPage]?.chart));
     this.roomCode.setAttribute("visible", join || hosting);
     this.setStatus("");
     this.clearButtons();
@@ -247,27 +262,17 @@ AFRAME.registerComponent("main-menu", {
 
   // ---------------- tutorial ----------------
 
-  // Página `this.tutorialPage`: título "n/N - tema", texto e (tipos) o
-  // pentágono à direita; Voltar / Pular / Proximo numa linha embaixo.
+  // Página `this.tutorialPage`: título "n/N - tema" e texto (na de tipos, o
+  // pentágono aparece no painel ao lado); Voltar / Pular / Proximo embaixo.
   buildTutorialPage(top) {
-    const { width, tutorialChart: chart, tutorialButton: button, tutorialWrap } = MENU_LAYOUT;
+    const { width, tutorialButton: button } = MENU_LAYOUT;
     const index = this.tutorialPage;
     const page = TUTORIAL_PAGES[index];
     const last = index === TUTORIAL_PAGES.length - 1;
     this.subtitle.setAttribute("value", `${index + 1}/${TUTORIAL_PAGES.length} - ${page.title}`);
     const left = -width / 2 + 0.04;
-    const textWidth = page.chart ? width - chart - 0.11 : width - 0.08;
     this.body.setAttribute("value", page.text.join("\n\n"));
-    this.body.setAttribute("width", textWidth);
-    // Mesmo tamanho de letra com ou sem o pentágono ao lado.
-    this.body.setAttribute("wrap-count", Math.round(tutorialWrap * textWidth / (width - 0.08)));
     this.body.setAttribute("position", vec3(left, top - 0.25, 0.002));
-    if (page.chart) {
-      this.list.appendChild(createEntity("a-entity", {
-        class: "menu-tutorial-chart", "type-chart": `size: ${chart}`,
-        position: vec3(width / 2 - 0.03 - chart / 2, top - 0.27 - chart / 2, 0),
-      }));
-    }
     const y = -top + 0.15;
     const gap = (width - 0.08 - 3 * button.width) / 2;
     const options = [
@@ -333,13 +338,13 @@ AFRAME.registerComponent("main-menu", {
       const textX = left + 0.03 + photo;
       const textW = card.width - photo - 0.04;
       const nameText = createEntity("a-text", {
-        value: name, anchor: "left", align: "left", color: HUD_COLORS.text, "wrap-count": 11, width: textW,
+        value: name, anchor: "left", align: "left", color: HUD_COLORS.text, "wrap-count": wrap(textW, "title"), width: textW,
         position: vec3(textX, y + 0.025, 0.002),
       });
       const type = teacherType(name);
       const typeText = createEntity("a-text", {
         value: type ? typeLabel(type) : "", anchor: "left", align: "left",
-        color: TYPES[type]?.color || HUD_COLORS.text, "wrap-count": 16, width: textW,
+        color: TYPES[type]?.color || HUD_COLORS.text, "wrap-count": wrap(textW, "body"), width: textW,
         position: vec3(textX, y - 0.028, 0.002),
       });
       const order = createEntity("a-text", {
@@ -483,7 +488,8 @@ AFRAME.registerComponent("main-menu", {
         this.buildButton({ action: channel.down, label: "-" }, -0.28, channel.y, { width: 0.14, height: button.height }),
         this.buildButton({ action: channel.up, label: "+" }, 0.28, channel.y, { width: 0.14, height: button.height }),
       ];
-      volumeButtons.forEach(({ label }) => label.setAttribute("scale", "3 3 1"));
+      // "+" e "-" grandes (pedido do usuário em 09/12).
+      volumeButtons.forEach(({ label, width }) => label.setAttribute("wrap-count", wrap(width, "display")));
       this.buttons.push(...volumeButtons);
     }
     this.soundMuteButton = this.buildButton(
@@ -543,7 +549,7 @@ AFRAME.registerComponent("main-menu", {
     });
     const label = createEntity("a-text", {
       value: option.label, align: "center", color: HUD_COLORS.text,
-      "wrap-count": size.id ? 8 : 16, width, position: vec3(x, y, 0.002),
+      "wrap-count": wrap(width, "title"), width, position: vec3(x, y, 0.002),
     });
     const highlight = (on) => {
       const active = on && !option.soon;

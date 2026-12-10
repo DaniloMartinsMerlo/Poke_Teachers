@@ -688,6 +688,19 @@ outro que vence os dois que o derrotam, então um único golpe cobre as duas
 fraquezas. Também aprendi que conforto em VR é medido em graus: o menu ia até
 85° para o lado, muito além do que dá para olhar sem girar o corpo.
 
+**Mais tarde no mesmo dia:** padronizei o tamanho das letras de todos os
+painéis. Antes cada texto tinha um tamanho escolhido na hora, de quase
+ilegível a enorme. Agora existe uma escala única (título, texto e texto
+pequeno), medida em graus do campo de visão, então a mesma letra aparece do
+mesmo tamanho no menu, que fica longe, e no HUD, que fica perto. O HUD cresceu
+um pouco para caber as letras maiores. Também tirei o quadro de vantagens de
+dentro do tutorial e o coloquei num painel ao lado, bem maior, que aparece de
+novo na escolha do time, justamente onde o jogador precisa decidir.
+
+**O que aprendi:** em VR o tamanho que importa é o ângulo que a letra ocupa no
+olho, não o tamanho em metros; pensar assim tornou a regra simples de seguir
+em qualquer painel.
+
 ## Próximos passos
 
 1. Encontrar e integrar novos sons de plateia; validar o áudio espacial e o

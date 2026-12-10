@@ -163,7 +163,7 @@ O jogo abre com um painel à sua frente:
 
 Aponte (laser ou mouse) e clique, ou encoste a pinça no botão. No fim da partida, **Menu** volta para esta tela.
 
-**Seleção do time:** toque nos cartões dos professores para marcar 3 (a ordem marcada vira a ordem das bolas no suporte) e em **Confirmar**. Os dois lados podem escolher os mesmos professores. O time do adversário fica escondido: cada professor dele só aparece quando sai da pokébola.
+**Seleção do time:** o pentágono de vantagens aparece ao lado da tela, para ajudar na escolha. Toque nos cartões dos professores para marcar 3 (a ordem marcada vira a ordem das bolas no suporte) e em **Confirmar**. Os dois lados podem escolher os mesmos professores. O time do adversário fica escondido: cada professor dele só aparece quando sai da pokébola.
 
 ### Como funciona a batalha
 

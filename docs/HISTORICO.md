@@ -1527,3 +1527,15 @@ professores.
 
 ### Pendências
 - Ver no Quest se o pentágono é legível de onde o treinador fica.
+
+## 2026-12-10 — Elétrico vence Fogo (pentágono completo)
+
+### Mudanças
+- `TYPE_BEATS.eletrico`: `["agua"]` → `["agua", "fogo"]`. Cada tipo vence
+  dois e perde de dois; o pentágono do suporte ganhou a 10ª seta (a estrela
+  fecha). Testes de tipo atualizados (Elétrico × Fogo = 1,5; Fogo × Elétrico
+  = 0,67); o balanceamento passa sem mexer em atributos (André vence Rodinha).
+
+### Decisões e motivos
+- **Desfaz a decisão de 09/12** (Fogo × Elétrico neutro, para não mudar
+  André × Rodinha): pedido do usuário ao ver o pentágono incompleto.

@@ -243,7 +243,7 @@ test("dano: defesa reduz com retorno decrescente, vantagem de tipo multiplica", 
   assert.equal(advantageMultiplier(null, "grama", beats, rules), 1);
 });
 
-test("tipos: Fogo > Grama > Agua > Fogo; Eletrico > Agua; Grama > Eletrico; Metal > Grama/Eletrico", () => {
+test("tipos: Fogo > Grama > Agua > Fogo; Eletrico > Agua/Fogo; Grama > Eletrico; Metal > Grama/Eletrico", () => {
   assert.equal(teacherType("Rodinha"), "fogo");
   assert.equal(teacherType("Fabi"), "grama");
   assert.equal(teacherType("Murilo"), "agua");
@@ -252,7 +252,7 @@ test("tipos: Fogo > Grama > Agua > Fogo; Eletrico > Agua; Grama > Eletrico; Meta
   assert.deepEqual(beatsOf(TYPE_BEATS, "fogo"), ["grama", "metal"]);
   assert.deepEqual(beatsOf(TYPE_BEATS, "grama"), ["agua", "eletrico"]);
   assert.deepEqual(beatsOf(TYPE_BEATS, "agua"), ["fogo", "metal"]);
-  assert.deepEqual(beatsOf(TYPE_BEATS, "eletrico"), ["agua"]);
+  assert.deepEqual(beatsOf(TYPE_BEATS, "eletrico"), ["agua", "fogo"]);
   assert.deepEqual(beatsOf(TYPE_BEATS, "metal"), ["grama", "eletrico"]);
   assert.ok(isValidAdvantageMap(TYPE_BEATS, Object.keys(TYPES)));
   // Pentágono do suporte: todos os tipos, uma vez cada, e cada um vence o seguinte.
@@ -267,7 +267,8 @@ test("tipos: Fogo > Grama > Agua > Fogo; Eletrico > Agua; Grama > Eletrico; Meta
   const r = { strong: 1.5, weak: 0.67 };
   assert.equal(advantageMultiplier("grama", "eletrico", TYPE_BEATS, r), 1.5);
   assert.equal(advantageMultiplier("eletrico", "grama", TYPE_BEATS, r), 0.67);
-  assert.equal(advantageMultiplier("eletrico", "fogo", TYPE_BEATS, r), 1);
+  assert.equal(advantageMultiplier("eletrico", "fogo", TYPE_BEATS, r), 1.5);
+  assert.equal(advantageMultiplier("fogo", "eletrico", TYPE_BEATS, r), 0.67);
 });
 
 test("velocidade: o mais rápido ataca primeiro; empate sorteia", () => {

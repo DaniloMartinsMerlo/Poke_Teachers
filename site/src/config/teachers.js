@@ -22,8 +22,9 @@
 //            (config/teacher-models.js) são escolhidos pelo id.
 //
 // Vantagem por TIPO: TYPE_BEATS diz quais tipos cada tipo vence (lista) —
-// Fogo > Grama > Agua > Fogo, Eletrico > Agua, Grama > Eletrico e Metal >
-// Grama/Eletrico (Fogo e Agua > Metal). Contra o tipo que vence, o dano
+// Fogo > Grama > Agua > Fogo, Eletrico > Agua/Fogo, Grama > Eletrico e Metal >
+// Grama/Eletrico (Fogo e Agua > Metal): cada tipo vence dois e perde de dois.
+// Contra o tipo que vence, o dano
 // é multiplicado por STRONG_MULTIPLIER; contra o que perde, por
 // WEAK_MULTIPLIER; mesmo tipo, 1 (config/battle.js).
 //
@@ -50,7 +51,7 @@ export const TYPE_BEATS = Object.freeze({
   fogo: Object.freeze(["grama", "metal"]),
   grama: Object.freeze(["agua", "eletrico"]),
   agua: Object.freeze(["fogo", "metal"]),
-  eletrico: Object.freeze(["agua"]),
+  eletrico: Object.freeze(["agua", "fogo"]),
   metal: Object.freeze(["grama", "eletrico"]),
 });
 

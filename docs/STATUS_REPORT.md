@@ -661,7 +661,9 @@ das pokébolas, para o jogador consultar na hora de escolher quem lançar; ele
 é gerado a partir da mesma regra que o combate usa, então não fica
 desatualizado. Corrigi a Tela Azul do Nicola (o notebook ficava atrás da
 mão; agora ele o apoia na palma) e separei cada peça do cenário em seu
-próprio arquivo do Blender.
+próprio arquivo do Blender. Vendo o pentágono desenhado, ficou claro que
+faltava uma seta: Elétrico passou a vencer Fogo, e agora cada tipo vence dois
+e perde de dois.
 
 ## Próximos passos
 

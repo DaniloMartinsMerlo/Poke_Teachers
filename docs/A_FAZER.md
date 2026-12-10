@@ -159,8 +159,8 @@ Tela inicial
 - [x] 2. Painel de seleção e ligação com as bolas do suporte (J1 x COMP).
 - [x] 3. Seleção em J1 x J2 (protocolo + espera do outro jogador).
 - [x] 4. Os 2 novos professores: **André (elétrico)** e **Nicola (metal)**,
-  feitos em 09/12. Fogo × Elétrico segue neutro (fechar o pentágono perfeito
-  mudaria André × Rodinha).
+  feitos em 09/12. Desde 10/12 Elétrico também vence Fogo (pentágono
+  completo; o balanceamento continua passando).
 - [ ] Validar o Nicola no Quest 3: barba/notebook de longe, tela azul (agora
   com o notebook apoiado na palma), queda do moai no desmaio, sons novos.
   Possível som de pedra na queda do moai.

@@ -61,20 +61,33 @@ export function pullWithin1D(anchor, target, slack) {
   return target - Math.sign(diff) * slack;
 }
 
+/** Efetividade por extenso: "SUPER" (vantagem de tipo), "FRACO" ou "". */
+export function effectLabel(multiplier = 1) {
+  if (multiplier > 1) return "SUPER";
+  if (multiplier < 1) return "FRACO";
+  return "";
+}
+
 /**
- * Linha de detalhe de uma opção do HUD: poder do ataque (ou o dano
- * estimado contra o adversário em campo, se houver), precisão e PP; ou o
- * efeito do power-up. "" para as demais. Cabe em ~30 caracteres.
+ * Detalhe de uma opção do HUD. Ataque: duas linhas — o dano estimado contra
+ * o adversário em campo com a efetividade ("~37 dano SUPER"; sem
+ * adversário, "Poder 30") e precisão + PP ("100% | PP 15/15"). Power-up: o
+ * efeito. "" para as demais. Cada linha cabe em ~16 caracteres (letra
+ * grande no botão).
  * @param {{power?: number, accuracy?: number, pp?: number, effect?: string, short?: string, percent?: number}} option
  * @param {number | null} [estimate] dano estimado
  * @param {number | null} [ppLeft] PP restante (sem valor: o total)
+ * @param {number} [multiplier] vantagem de tipo do golpe contra o adversário
  */
-export function optionDetail(option, estimate = null, ppLeft = null) {
+export function optionDetail(option, estimate = null, ppLeft = null, multiplier = 1) {
   if (typeof option.power === "number") {
-    const parts = [estimate == null ? `Poder ${option.power}` : `~${estimate} dano`];
-    if (typeof option.accuracy === "number") parts.push(`${option.accuracy}%`);
-    if (typeof option.pp === "number") parts.push(`PP ${ppLeft ?? option.pp}/${option.pp}`);
-    return parts.join(" | ");
+    const first = estimate == null
+      ? `Poder ${option.power}`
+      : [`~${estimate} dano`, effectLabel(multiplier)].filter(Boolean).join(" ");
+    const second = [];
+    if (typeof option.accuracy === "number") second.push(`${option.accuracy}%`);
+    if (typeof option.pp === "number") second.push(`PP ${ppLeft ?? option.pp}/${option.pp}`);
+    return second.length ? `${first}\n${second.join(" | ")}` : first;
   }
   if (option.effect === "heal") {
     return `Cura ${option.percent}% HP`;

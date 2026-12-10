@@ -2,7 +2,7 @@ import { EVENTS, HUD_BUTTON_CLASS, MAX_FRAME_MS } from "../../config/constants.j
 import { HUD_COLORS, HUD_PINCH_REACH, HUD_STATUS_MS } from "../../config/hud.js";
 import {
   CREDITS_TEACHER, KEYPAD_KEYS, KEYPAD_LABELS, MENU_ACTIONS, MENU_COLORS, MENU_LAYOUT, MENU_OPTIONS,
-  MENU_SCREENS, MENU_TEXTS, OPPONENTS,
+  MENU_SCREENS, MENU_TEXTS, OPPONENTS, TUTORIAL_PAGES,
 } from "../../config/menu.js";
 import { NETWORK_STATES, NETWORK_TEXTS, ROOM } from "../../config/network.js";
 import {
@@ -11,7 +11,9 @@ import {
 import { TEACHER_NAMES, TYPES, teacherImage, teacherType, typeLabel } from "../../config/teachers.js";
 import { TEAM_COLORS, TEAM_LAYOUT, TEAM_PHASES, TEAM_SIZE, TEAM_TEXTS } from "../../config/team.js";
 import { isTeamComplete, togglePick } from "../../domain/team.js";
-import { chooseMenuOption, panelPlacement, shouldReplacePanel, stackPositions } from "../../domain/menu.js";
+import {
+  chooseMenuOption, panelPlacement, shouldReplacePanel, stackPositions, tutorialStep,
+} from "../../domain/menu.js";
 import { displayRoomCode, isValidRoomCode, typeRoomKey } from "../../domain/room.js";
 import { createEntity, vec3, whenSceneLoaded } from "../../utils/entity.js";
 import { buttonAtPoint, pinchWorldPoint } from "../../utils/pinch.js";
@@ -27,6 +29,9 @@ const NET = NETWORK_STATES;
 //   sala criada→ código grande + "Aguardando J2..." + Cancelar
 //   entrar     → código digitado + teclado numérico (0–9, Apagar, Entrar)
 //   créditos   → tela branca com a foto do Murilo e "Voltar"
+//   tutorial   → "Como jogar" (TUTORIAL_PAGES), antes de toda partida:
+//                J1 x COMP → tutorial → time; J1 x J2 → tutorial → salas.
+//                Voltar / Pular / Proximo (na última, "Comecar").
 //   time       → cartões dos professores (foto, nome, tipo): marcar 3 e
 //                Confirmar. J1 x COMP: depois de "J1 x COMP"; J1 x J2:
 //                quando os dois se conectam (sistema "team").
@@ -124,8 +129,13 @@ AFRAME.registerComponent("main-menu", {
       position: vec3(0, 0.1, 0.002),
       visible: false,
     });
+    // Texto das páginas do tutorial (de cima para baixo a partir da posição).
+    this.body = createEntity("a-text", {
+      class: "menu-tutorial-text", value: "", anchor: "left", align: "left", baseline: "top",
+      color: HUD_COLORS.text, "wrap-count": MENU_LAYOUT.tutorialWrap, width: textWidth, visible: false,
+    });
     this.list = createEntity("a-entity", { position: vec3(0, 0, 0.003) });
-    [this.panel, this.title, this.subtitle, this.roomCode, this.status, this.creditsImage, this.list]
+    [this.panel, this.title, this.subtitle, this.roomCode, this.status, this.creditsImage, this.body, this.list]
       .forEach((child) => this.el.appendChild(child));
   },
 
@@ -179,8 +189,11 @@ AFRAME.registerComponent("main-menu", {
     const credits = screen === SCREENS.CREDITS;
     const join = screen === SCREENS.JOIN;
     const hosting = screen === SCREENS.HOSTING;
+    const tutorial = screen === SCREENS.TUTORIAL;
     const height = join
       ? MENU_LAYOUT.joinHeight
+      : tutorial
+        ? MENU_LAYOUT.tutorialHeight
       : screen === SCREENS.HOME
         ? MENU_LAYOUT.homeHeight
         : screen === SCREENS.AUDIO_SETTINGS
@@ -190,8 +203,10 @@ AFRAME.registerComponent("main-menu", {
     this.panel.setAttribute("material", "color", credits ? MENU_COLORS.credits : MENU_COLORS.panel);
     this.title.setAttribute("visible", !credits);
     this.subtitle.setAttribute("visible", !credits);
+    this.title.setAttribute("value", tutorial ? MENU_TEXTS.tutorialTitle : MENU_TEXTS.title);
     this.subtitle.setAttribute("value", MENU_TEXTS[screen] || "");
     this.creditsImage.setAttribute("visible", credits);
+    this.body.setAttribute("visible", tutorial);
     this.roomCode.setAttribute("visible", join || hosting);
     this.setStatus("");
     this.clearButtons();
@@ -202,6 +217,10 @@ AFRAME.registerComponent("main-menu", {
     }
     if (screen === SCREENS.TEAM) {
       this.buildTeamScreen();
+      return;
+    }
+    if (tutorial) {
+      this.buildTutorialPage(top);
       return;
     }
     const options = MENU_OPTIONS[screen];
@@ -224,6 +243,63 @@ AFRAME.registerComponent("main-menu", {
     const centerY = credits ? -0.27 : hosting ? -0.16 : -0.05;
     const ys = stackPositions(options.length, button.height, button.gap, centerY);
     this.buttons = options.map((option, index) => this.buildButton(option, 0, ys[index]));
+  },
+
+  // ---------------- tutorial ----------------
+
+  // Página `this.tutorialPage`: título "n/N - tema", texto e (tipos) o
+  // pentágono à direita; Voltar / Pular / Proximo numa linha embaixo.
+  buildTutorialPage(top) {
+    const { width, tutorialChart: chart, tutorialButton: button, tutorialWrap } = MENU_LAYOUT;
+    const index = this.tutorialPage;
+    const page = TUTORIAL_PAGES[index];
+    const last = index === TUTORIAL_PAGES.length - 1;
+    this.subtitle.setAttribute("value", `${index + 1}/${TUTORIAL_PAGES.length} - ${page.title}`);
+    const left = -width / 2 + 0.04;
+    const textWidth = page.chart ? width - chart - 0.11 : width - 0.08;
+    this.body.setAttribute("value", page.text.join("\n\n"));
+    this.body.setAttribute("width", textWidth);
+    // Mesmo tamanho de letra com ou sem o pentágono ao lado.
+    this.body.setAttribute("wrap-count", Math.round(tutorialWrap * textWidth / (width - 0.08)));
+    this.body.setAttribute("position", vec3(left, top - 0.25, 0.002));
+    if (page.chart) {
+      this.list.appendChild(createEntity("a-entity", {
+        class: "menu-tutorial-chart", "type-chart": `size: ${chart}`,
+        position: vec3(width / 2 - 0.03 - chart / 2, top - 0.27 - chart / 2, 0),
+      }));
+    }
+    const y = -top + 0.15;
+    const gap = (width - 0.08 - 3 * button.width) / 2;
+    const options = [
+      { action: MENU_ACTIONS.BACK, label: "Voltar" },
+      { action: MENU_ACTIONS.SKIP, label: "Pular" },
+      { action: MENU_ACTIONS.NEXT, label: last ? "Comecar" : "Proximo" },
+    ];
+    this.buttons = options.map((option, i) => this.buildButton(option, (i - 1) * (button.width + gap), y, button));
+  },
+
+  chooseTutorialOption(option) {
+    const { page, done, exit } = tutorialStep(this.tutorialPage, option.action, TUTORIAL_PAGES.length);
+    if (exit) {
+      this.showScreen(SCREENS.HOME);
+    } else if (done) {
+      this.leaveTutorial();
+    } else {
+      this.tutorialPage = page;
+      this.showScreen(SCREENS.TUTORIAL);
+    }
+  },
+
+  // Fim do tutorial: J1 x COMP vai à seleção do time (o computador sorteia o
+  // dele); J1 x J2, às salas.
+  leaveTutorial() {
+    const { start, screen } = this.afterTutorial || { screen: SCREENS.HOME };
+    if (start) {
+      this.el.sceneEl.systems.team.start(start);
+      this.showScreen(SCREENS.TEAM);
+    } else {
+      this.showScreen(screen);
+    }
   },
 
   // ---------------- seleção do time ----------------
@@ -510,20 +586,22 @@ AFRAME.registerComponent("main-menu", {
       this.chooseTeamOption(option);
       return;
     }
+    if (this.screen === SCREENS.TUTORIAL) {
+      this.chooseTutorialOption(option);
+      return;
+    }
     if (option.action === MENU_ACTIONS.KEY || option.action === MENU_ACTIONS.DELETE) {
       this.typed = typeRoomKey(this.typed, option.key ?? "delete", ROOM.codeLength);
       this.showTyped();
       return;
     }
-    const { screen, start, notice, network } = chooseMenuOption(this.screen, option);
+    const { screen, after, notice, network } = chooseMenuOption(this.screen, option);
     if (notice === "soon") {
       this.setStatus(MENU_TEXTS.soon);
     }
-    if (start) {
-      // Antes da partida, a seleção do time (o computador sorteia o dele).
-      this.el.sceneEl.systems.team.start(start);
-      this.showScreen(SCREENS.TEAM);
-      return;
+    if (after) {
+      this.afterTutorial = after;
+      this.tutorialPage = 0;
     }
     if (screen !== this.screen) {
       this.showScreen(screen);

@@ -1,11 +1,12 @@
 import { EVENTS, HUD_BUTTON_CLASS } from "../../config/constants.js";
 import { DAMAGE_RULES, POWERUPS } from "../../config/battle.js";
-import { TYPE_BEATS, attacksOf } from "../../config/teachers.js";
-import { calculateDamage } from "../../domain/combat.js";
-import { fighter } from "../../domain/turn.js";
+import { TYPES, TYPE_BEATS, attacksOf } from "../../config/teachers.js";
+import { advantageMultiplier, calculateDamage } from "../../domain/combat.js";
+import { attackerWith, fighter } from "../../domain/turn.js";
 import {
   GAME_OVER_OPTIONS,
   HUD_ACTIONS,
+  HUD_ATTACK_BUTTON,
   HUD_ANGLE_DEG,
   HUD_BADGE_COLORS,
   HUD_BUTTON,
@@ -16,6 +17,7 @@ import {
   HUD_DETAIL_COLOR,
   HUD_DISTANCE,
   HUD_DROP,
+  HUD_EFFECT_COLORS,
   HUD_HEIGHT_SLACK,
   HUD_LAYOUT,
   HUD_LOG,
@@ -38,6 +40,7 @@ import { chooseHudOption, isHudCompact, logLine, optionDetail, pullWithin, pullW
 import { frameSeconds } from "../../utils/time.js";
 import { createEntity, vec3, whenSceneLoaded } from "../../utils/entity.js";
 import { buttonAtPoint, pinchWorldPoint } from "../../utils/pinch.js";
+import { typeIconSrc } from "../../utils/type-icon.js";
 import { PokeprofCard } from "./pokeprof-card.js";
 
 const PAGE_TITLES = Object.freeze({
@@ -100,6 +103,7 @@ AFRAME.registerComponent("battle-hud", {
     this.turnedAwayMs = 0;
     this.recentering = false;
     this.statusTimer = null;
+    this.statusMessage = "";
     this.head = new THREE.Vector3();
     this.forward = new THREE.Vector3();
     this.eye = new THREE.Vector3();
@@ -140,7 +144,10 @@ AFRAME.registerComponent("battle-hud", {
       this.setStatus(HUD_TEXTS.resolving, true);
     };
     this.onTurnResolved = () => this.setStatus("");
-    this.onTurnChanged = () => this.refreshLocks();
+    this.onTurnChanged = () => {
+      this.refreshLocks();
+      this.renderStatus();
+    };
     this.onGameOver = ({ detail }) => {
       this.addLog(`Fim de jogo: ${playerInfo(detail.winner).label} venceu!`, HUD_LOG_COLORS.turn);
       this.hidden = false;
@@ -309,7 +316,8 @@ AFRAME.registerComponent("battle-hud", {
   // Ajusta o painel ao número de linhas de botões da página: título em
   // cima, grade no meio, linha de status embaixo, margens justas.
   layout(rows) {
-    const { height, gap } = HUD_BUTTON;
+    const { gap } = HUD_BUTTON;
+    const height = this.rowHeight();
     const { padding, title, status, stripe } = HUD_LAYOUT;
     const gridHeight = rows > 0 ? rows * height + (rows - 1) * gap : 0;
     const panelHeight = padding + title + gridHeight + status + padding;
@@ -447,7 +455,8 @@ AFRAME.registerComponent("battle-hud", {
   // nas duas primeiras linhas; o 5º ("Voltar") ocupa a linha de baixo
   // inteira. No fim de jogo, os botões ficam lado a lado na 2ª linha.
   slotOf(page, index) {
-    const { width, height, gap } = HUD_BUTTON;
+    const { width, gap } = HUD_BUTTON;
+    const height = this.rowHeight();
     const full = 2 * width + gap;
     if (page === HUD_PAGES.GAME_OVER) {
       return { x: (index - 0.5) * (width + gap), y: -(height + gap), width };
@@ -458,11 +467,16 @@ AFRAME.registerComponent("battle-hud", {
     return { x: 0, y: -2 * (height + gap), width: full };
   },
 
+  // Página de ataque: linhas mais altas (detalhe em duas linhas de letra maior).
+  rowHeight() {
+    return this.page === HUD_PAGES.ATTACK ? HUD_ATTACK_BUTTON.height : HUD_BUTTON.height;
+  },
+
   // Botão = plano (alvo dos raios) + texto irmão na frente. O texto não é
   // filho do plano para o raio sempre acusar o próprio botão. Botão
   // travado fica cinza e não responde.
   buildButton(option, { x, y, width }) {
-    const { height } = HUD_BUTTON;
+    const height = this.rowHeight();
     const locked = this.isLocked(option);
     const idleColor = locked ? HUD_COLORS.disabled : HUD_COLORS.button;
     const plane = createEntity("a-plane", {
@@ -473,21 +487,39 @@ AFRAME.registerComponent("battle-hud", {
       width, height,
       material: `color: ${idleColor}; shader: flat`,
     });
-    const detail = optionDetail(option, this.estimateDamage(option), this.ppLeft(option));
+    const preview = this.attackPreview(option);
+    const detail = optionDetail(option, preview?.damage ?? null, this.ppLeft(option), preview?.multiplier);
+    const detailColor = preview?.multiplier > 1 ? HUD_EFFECT_COLORS.strong
+      : preview?.multiplier < 1 ? HUD_EFFECT_COLORS.weak : HUD_DETAIL_COLOR;
+    // Ataque: símbolo do tipo à esquerda; nome e detalhe na área à direita dele.
+    const attack = Boolean(preview);
+    const { icon } = HUD_ATTACK_BUTTON;
+    const textX = attack ? x + icon / 2 + 0.004 : x;
+    const textWidth = attack ? width - icon - 0.016 : HUD_BUTTON.width;
     const label = createEntity("a-text", {
       value: option.label, align: "center", color: HUD_COLORS.text,
       // Nomes longos ("Senhores e Senhoritas") encolhem para caber numa linha.
-      "wrap-count": Math.max(18, option.label.length + 1), width: HUD_BUTTON.width,
-      position: vec3(x, y + (detail ? HUD_DETAIL.labelLift : 0), 0.002),
+      "wrap-count": Math.max(attack ? 14 : 18, option.label.length + 1), width: textWidth,
+      position: vec3(textX, y + (attack ? HUD_ATTACK_BUTTON.labelY : detail ? HUD_DETAIL.labelLift : 0), 0.002),
     });
-    const detailText = detail ? this.buildDetail(option, detail, x, y) : null;
+    const detailText = !detail ? null : attack
+      ? this.buildAttackDetail(detail, textX, y, textWidth, detailColor)
+      : this.buildDetail(option, detail, x, y, detailColor);
+    if (TYPES[preview?.type]) {
+      this.list.appendChild(createEntity("a-image", {
+        class: "hud-type-icon", "data-type": preview.type,
+        src: typeIconSrc(preview.type, TYPES[preview.type].color),
+        width: icon, height: icon, transparent: true,
+        position: vec3(x - width / 2 + 0.006 + icon / 2, y, 0.002),
+      }));
+    }
     const highlight = (on) => {
       const active = on && !this.isLocked(option);
       plane.setAttribute("material", "color", active ? HUD_COLORS.buttonHover : idleColor);
       label.setAttribute("color", active ? HUD_COLORS.textHover : HUD_COLORS.text);
       // Poder do ataque (texto solto) acompanha o destaque; o badge não.
       if (detailText && !option.effect) {
-        detailText.setAttribute("color", active ? HUD_COLORS.textHover : HUD_DETAIL_COLOR);
+        detailText.setAttribute("color", active ? HUD_COLORS.textHover : detailColor);
       }
     };
     plane.addEventListener("mouseenter", () => highlight(true));
@@ -498,14 +530,25 @@ AFRAME.registerComponent("battle-hud", {
     return { plane, option, width, height };
   },
 
-  // Linha de baixo do botão: ataque = "Poder 60 (~32 dano)"; power-up =
-  // badge colorido com o efeito ("ATQ +50% (1 turno)"). Sem classe de
-  // botão: o raio atravessa e acerta o botão.
-  buildDetail(option, value, x, y) {
+  // Ataque: "~37 dano SUPER" / "100% | PP 15/15", letra grande, na cor da
+  // efetividade. Sem classe de botão: o raio atravessa e acerta o botão.
+  buildAttackDetail(value, x, y, width, color) {
+    const text = createEntity("a-text", {
+      class: "hud-option-detail",
+      value, align: "center", color, "wrap-count": HUD_ATTACK_BUTTON.wrapCount, width,
+      position: vec3(x, y + HUD_ATTACK_BUTTON.detailY, 0.003),
+    });
+    this.list.appendChild(text);
+    return text;
+  },
+
+  // Linha de baixo do botão de power-up: badge colorido com o efeito ("ATQ
+  // +50% (1 turno)"). Sem classe de botão: o raio atravessa e acerta o botão.
+  buildDetail(option, value, x, y, color) {
     const rowY = y + HUD_DETAIL.rowY;
     const text = createEntity("a-text", {
       class: "hud-option-detail",
-      value, align: "center", color: option.effect ? "#ffffff" : HUD_DETAIL_COLOR,
+      value, align: "center", color: option.effect ? "#ffffff" : color,
       "wrap-count": 30, width: HUD_BUTTON.width,
       position: vec3(x, rowY, 0.003),
     });
@@ -529,19 +572,26 @@ AFRAME.registerComponent("battle-hud", {
     return this.el.sceneEl.systems.battle?.ppLeft(this.data.player, option.id) ?? null;
   },
 
-  // Dano estimado do ataque contra o PokeProf do adversário em campo
-  // (atributos e power-ups de agora), ou null.
-  estimateDamage(option) {
+  // Ataque do PokeProf do jogador em campo: tipo do golpe e, com o adversário
+  // em campo, dano estimado e vantagem de tipo (atributos e power-ups de
+  // agora). null se não for ataque ou não houver PokeProf.
+  attackPreview(option) {
     const battle = this.el.sceneEl.systems.battle;
-    if (typeof option.power !== "number" || !battle) {
+    const mine = battle?.activeProf(this.data.player)?.prof;
+    if (typeof option.power !== "number" || !mine) {
       return null;
     }
-    const mine = battle.activeProf(this.data.player)?.prof;
+    const attacker = attackerWith(mine, option);
     const foe = battle.activeProf(battle.opponentOf(this.data.player))?.prof;
-    if (!mine || !foe || foe.isFainted()) {
-      return null;
+    if (!foe || foe.isFainted()) {
+      return { type: attacker.type, damage: null, multiplier: 1 };
     }
-    return calculateDamage(fighter(mine), fighter(foe), option.power, TYPE_BEATS, DAMAGE_RULES);
+    const defender = fighter(foe);
+    return {
+      type: attacker.type,
+      damage: calculateDamage(attacker, defender, option.power, TYPE_BEATS, DAMAGE_RULES),
+      multiplier: advantageMultiplier(attacker.type, defender.type, TYPE_BEATS, DAMAGE_RULES),
+    };
   },
 
   // Botão travado pelo turno? Ataques e power-ups (e os botões que abrem
@@ -644,11 +694,18 @@ AFRAME.registerComponent("battle-hud", {
 
   /** Mensagem no status; some depois de HUD_STATUS_MS, salvo `sticky`. */
   setStatus(text, sticky = false) {
-    this.status.setAttribute("value", text);
+    this.statusMessage = text;
+    this.renderStatus();
     clearTimeout(this.statusTimer);
     if (!sticky && text) {
-      this.statusTimer = setTimeout(() => this.status.setAttribute("value", ""), HUD_STATUS_MS);
+      this.statusTimer = setTimeout(() => this.setStatus(""), HUD_STATUS_MS);
     }
+  },
+
+  // Sem mensagem, avisa quando o turno está esperando a escolha do jogador.
+  renderStatus() {
+    const yourTurn = this.el.sceneEl.systems.battle?.canChoose(this.data.player);
+    this.status.setAttribute("value", this.statusMessage || (yourTurn ? HUD_TEXTS.yourTurn : ""));
   },
 
   // Mão rastreada: pinça encostada num botão.

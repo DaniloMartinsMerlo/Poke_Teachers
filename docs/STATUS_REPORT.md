@@ -665,6 +665,29 @@ próprio arquivo do Blender. Vendo o pentágono desenhado, ficou claro que
 faltava uma seta: Elétrico passou a vencer Fogo, e agora cada tipo vence dois
 e perde de dois.
 
+### 10/12 — Feedback de jogador: HUD, tutorial e escolha de golpes
+
+**Decisões:** um colega jogou e trouxe três pontos. O menu de batalha estava
+longe demais para o lado, então o trouxe para perto da frente e um pouco mais
+perto da mão, mantendo o mesmo tamanho de letra e a mesma organização; o meio
+do campo continua livre, e durante a luta o menu já fica compacto. Ele também
+sentiu falta de explicação antes da partida: criei um "Como jogar" de quatro
+páginas (objetivo, como pegar a pokébola, tipos com o pentágono e o menu de
+batalha), que aparece em toda partida com um botão para pular, porque na
+apresentação várias pessoas vão usar o mesmo headset. Por fim, ele percebeu que
+bastava usar sempre o golpe mais forte. Entre as opções que levantei, escolhi
+dar a cada professor um golpe de outro tipo: contra quem tem vantagem sobre
+ele, esse golpe fraco passa a bater mais que o forte, e o botão mostra isso com
+o símbolo do tipo (chama, folha, gota, raio, engrenagem, os mesmos do
+pentágono) e o dano escrito com "SUPER" ou "FRACO". Na primeira versão usei só
+cores, mas o próprio teste mostrou que cor sozinha não explica nada: o jogador
+precisa de um símbolo e de uma palavra.
+
+**O que aprendi:** no pentágono de tipos, para cada tipo existe exatamente um
+outro que vence os dois que o derrotam, então um único golpe cobre as duas
+fraquezas. Também aprendi que conforto em VR é medido em graus: o menu ia até
+85° para o lado, muito além do que dá para olhar sem girar o corpo.
+
 ## Próximos passos
 
 1. Encontrar e integrar novos sons de plateia; validar o áudio espacial e o
@@ -674,5 +697,7 @@ e perde de dois.
    desempenho).
 3. Aplicar a rodada de testes de aceitação no Quest 3 com alunos e coletar as
    respostas do questionário (imersão, conforto e compreensão dos turnos).
-4. Implementar o plano B de conexão (servidor TURN ou canal via HTTPS) para
+4. Validar no Quest 3 o menu de batalha na posição nova, o tutorial e as
+   cores dos botões de ataque; pensar em diferenciar também os golpes fortes.
+5. Implementar o plano B de conexão (servidor TURN ou canal via HTTPS) para
    partidas J1 x J2 em redes que bloqueiam P2P direto.

@@ -1,12 +1,13 @@
 import { STRONG_MULTIPLIER } from "../../config/battle.js";
 import { TEACHER_NAMES, TYPE_BEATS, TYPE_CHART_ORDER, TYPES, teacherType } from "../../config/teachers.js";
 import { beatsOf } from "../../domain/combat.js";
+import { drawTypeSymbol } from "../../utils/type-icon.js";
 
 const CANVAS = 1024;
 const INK = "#1f2a44";
 
 // Pentágono de vantagens dos tipos, desenhado num canvas: um círculo por
-// tipo (cor, nome e professores) em TYPE_CHART_ORDER e uma seta de A para B
+// tipo (cor, símbolo, nome e professores) em TYPE_CHART_ORDER e uma seta de A para B
 // quando A vence B (TYPE_BEATS). Plano de `size` m, frente +z.
 AFRAME.registerComponent("type-chart", {
   schema: {
@@ -73,11 +74,13 @@ AFRAME.registerComponent("type-chart", {
       ctx.fill();
       ctx.lineWidth = 8;
       ctx.stroke();
+      // Mesmo símbolo dos botões de ataque do HUD.
+      drawTypeSymbol(ctx, type, x, y - 56, 54);
       ctx.fillStyle = INK;
-      ctx.font = "bold 48px sans-serif";
-      ctx.fillText(TYPES[type].label, x, y - 20);
-      ctx.font = "38px sans-serif";
-      ctx.fillText(TEACHER_NAMES.filter((name) => teacherType(name) === type).join(", "), x, y + 32);
+      ctx.font = "bold 44px sans-serif";
+      ctx.fillText(TYPES[type].label, x, y + 12);
+      ctx.font = "36px sans-serif";
+      ctx.fillText(TEACHER_NAMES.filter((name) => teacherType(name) === type).join(", "), x, y + 56);
     }
 
     ctx.font = "bold 44px sans-serif";

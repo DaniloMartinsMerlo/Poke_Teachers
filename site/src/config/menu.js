@@ -13,6 +13,8 @@ export const MENU_SCREENS = Object.freeze({
   HOSTING: "hosting", JOIN: "join",
   // Seleção do time (3 PokeProfs) antes da partida (config/team.js).
   TEAM: "team",
+  // Como jogar: páginas antes de toda partida (TUTORIAL_PAGES).
+  TUTORIAL: "tutorial",
 });
 
 export const MENU_ACTIONS = Object.freeze({
@@ -36,6 +38,9 @@ export const MENU_ACTIONS = Object.freeze({
   // Seleção do time: marcar/desmarcar um professor (option.name) e confirmar.
   PICK: "pick",
   CONFIRM_TEAM: "confirm-team",
+  // Tutorial: próxima página (na última, segue para a partida) e pular.
+  NEXT: "next",
+  SKIP: "skip",
 });
 
 // Para onde "Voltar"/"Cancelar" leva em cada tela.
@@ -94,7 +99,52 @@ export const MENU_TEXTS = Object.freeze({
   [MENU_SCREENS.JOIN]: "Digite o codigo da sala",
   [MENU_SCREENS.TEAM]: "Escolha 3 PokeProfs",
   soon: "Em breve",
+  tutorialTitle: "COMO JOGAR",
 });
+
+// Tutorial antes de TODA partida (J1 x COMP e J1 x J2), com "Pular": numa
+// apresentação várias pessoas usam o mesmo headset (decisão do usuário em
+// 10/12). Uma página por tema; `chart`: o pentágono de vantagens
+// (componente type-chart) ao lado do texto. Parágrafos separados por linha
+// em branco.
+export const TUTORIAL_PAGES = Object.freeze([
+  {
+    title: "Objetivo",
+    text: [
+      "Cada treinador leva 3 PokeProfs (os professores), um em cada pokebola.",
+      "Derrube os 3 do adversario para vencer.",
+      "A cada turno os dois escolhem uma acao. O PokeProf mais rapido (VEL) age primeiro.",
+    ],
+  },
+  {
+    title: "Pegar a pokebola",
+    text: [
+      "As pokebolas ficam no suporte a sua direita. Jogue uma no campo: quando ela cai, o PokeProf sai. Um em campo por vez.",
+      "Maos: faca pinca (polegar + indicador) na bola e solte os dedos ao jogar.",
+      "Controle: aponte o laser, segure o gatilho e solte ao jogar. O analogico afasta ou puxa a bola.",
+      "Computador: clique na bola e clique de novo para jogar.",
+    ],
+  },
+  {
+    title: "Tipos: vantagem e fraqueza",
+    chart: true,
+    text: [
+      "Cada PokeProf tem um tipo, com um simbolo. A seta A -> B quer dizer: A vence B.",
+      "Contra quem ele vence: dano x1,5. Contra quem vence ele: so x0,67.",
+      "Cada um tem 1 golpe de outro tipo, forte contra quem vence ele.",
+      "Este quadro tambem fica no suporte das pokebolas.",
+    ],
+  },
+  {
+    title: "Menu de batalha",
+    text: [
+      "Com seu PokeProf em campo, o menu aparece a sua esquerda. Use o laser, o dedo ou o mouse.",
+      "Ataque: o simbolo e o tipo do golpe. Embaixo, o dano estimado (SUPER = x1,5, FRACO = x0,67), a precisao e o PP.",
+      "PowerUps: ATQ, VEL ou DEF no turno seguinte, ou cura. Trocar PokeProf gasta o turno.",
+      "Em cima do menu, os cartoes mostram a vida dos PokeProfs em campo.",
+    ],
+  },
+]);
 
 // Créditos (por enquanto, piada interna): tela branca com a foto do
 // Murilo. Professor da imagem: config/teachers.js.
@@ -123,6 +173,12 @@ export const MENU_LAYOUT = Object.freeze({
   creditsImage: 0.5,
   // Tela "Entrar": painel mais alto, teclado 3 x 4 e o código digitado.
   joinHeight: 1.02,
+  // Tutorial: painel mais alto, texto (wrap) e, na página de tipos, o
+  // pentágono à direita (chart, lado em m); 3 botões numa linha embaixo.
+  tutorialHeight: 1.06,
+  tutorialWrap: 40,
+  tutorialChart: 0.4,
+  tutorialButton: Object.freeze({ width: 0.26, height: 0.09 }),
   key: Object.freeze({ width: 0.16, height: 0.08, gap: 0.02 }),
 });
 

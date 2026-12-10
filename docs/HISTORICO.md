@@ -1539,3 +1539,81 @@ professores.
 ### Decisões e motivos
 - **Desfaz a decisão de 09/12** (Fogo × Elétrico neutro, para não mudar
   André × Rodinha): pedido do usuário ao ver o pentágono incompleto.
+
+## 2026-12-10 — HUD mais à frente, tutorial antes da partida, golpe de cobertura
+
+Feedback de um jogador: o HUD ficava atrás demais (virar muito a cabeça), faltou
+um tutorial antes da partida, e "bastava usar sempre o golpe mais forte".
+
+### Mudanças
+- **HUD** (`config/hud.js`): ângulo 44° → 20°, distância 0,75 → 0,65 m, escala
+  0,8 → 0,7, abaixo dos olhos 0,36 → 0,33 m. O painel começa ~7° à esquerda do
+  centro e o HUD inteiro (cartões, registro) cabe em ~55°; antes o registro ia
+  até ~85°. No PC o registro agora aparece na tela (pendência de 04/12).
+- **HUD: "Sua vez: escolha uma acao"** no status quando o turno espera a escolha
+  do jogador e não há outra mensagem (`renderStatus`, atualiza no
+  `TURN_CHANGED`).
+- **Golpe de cobertura** (`config/teachers.js`): campo `type` opcional no golpe.
+  O golpe de 30 de poder de cada professor virou do tipo que vence os dois
+  tipos que vencem ele: Bigodada Grama, Sayonaralho Agua, Senhores e
+  Senhoritas Metal, Peteleco Fogo, Imitacao Eletrico. `domain/turn.js →
+  attackerWith`: a vantagem de tipo usa o tipo do golpe (dano, `multiplier`,
+  registro "(super)/(fraco)", sons). O convidado aplica o que o anfitrião manda,
+  sem mudança no protocolo.
+- **Botão de ataque:** faixa na borda esquerda com a cor do tipo do golpe e a
+  linha de detalhe verde (super efetivo) ou vermelha (pouco efetivo) contra o
+  adversário em campo (`HUD_TYPE_STRIPE`, `HUD_EFFECT_COLORS`).
+- **Tutorial** (`TUTORIAL_PAGES` em `config/menu.js`, tela `tutorial` do
+  `main-menu`, navegação em `domain/menu.js → tutorialStep`): 4 páginas
+  (objetivo, pegar a pokébola, tipos com o pentágono `type-chart`, menu de
+  batalha), botões Voltar / Pular / Proximo ("Comecar" na última). J1 x COMP →
+  tutorial → time; J1 x J2 → tutorial → salas. `chooseMenuOption` devolve
+  `after` (o que vem depois do tutorial) no lugar de `start`.
+- Testes: `tutorialStep`, menu passando pelo tutorial, "cada professor tem 1
+  golpe que vence os dois tipos que vencem ele", "cobertura (30) bate mais que
+  o mais forte (60) contra quem vence o professor". e2e: `tutorialFirst`,
+  `tutorialBackToHome`, `tutorialPages`, `tutorialBeforeCpu`,
+  `attackTypeStripes`, `attackDetailColors`, `yourTurnStatus`.
+
+### Decisões e motivos
+- **Desfaz o 44° de 04/12** (que tirava o HUD da frente da luta): o modo compacto
+  durante a resolução já cuida disso; 20° deixa o meio do campo livre. Mantive
+  o layout pedido pelo usuário (cartões lado a lado, registro à esquerda): só o
+  conjunto chegou mais para a frente. Mais perto e menor = mesmo tamanho
+  aparente (texto validado no Quest) e pinça mais fácil de alcançar.
+- **Tipo por golpe (escolha do usuário** entre efeitos secundários, energia e
+  cobertura): no pentágono, para cada tipo existe exatamente um tipo que vence
+  os dois que o vencem, então UM golpe cobre as duas fraquezas. Ficou no golpe
+  mais fraco (30), o que ninguém usava: contra um counter ele dá 30 × 1,5 = 45,
+  contra 60 × 0,67 × 65% ≈ 26 do mais forte. O dano estimado no botão já mostra
+  a diferença.
+- **Tutorial em toda partida, com Pular** (decisão do usuário): na apresentação
+  várias pessoas usam o mesmo headset. Antes das salas no J1 x J2, para não
+  misturar com a rede.
+
+### Pendências
+- Validar no Quest 3: conforto do HUD a 20°/0,65 m (se tampa o PokeProf perto),
+  alcance da pinça, leitura do tutorial (texto e pentágono) e das cores dos
+  botões de ataque.
+- Entre os 3 golpes do próprio tipo (40/50/60), ainda vale quase sempre o mais
+  forte. A CPU sorteia golpes sem olhar o tipo.
+- Os tipos dos golpes de cobertura foram escolhidos pela regra, não pelo tema
+  (ex.: Imitacao Eletrico); trocar de golpe é só mudar o `type` no config.
+
+### Ajuste no mesmo dia — símbolo do tipo e legenda maior nos ataques
+- Feedback do usuário: a cor da faixa e do texto não deixava claro o esquema.
+  A faixa saiu; cada botão de ataque mostra o **símbolo do tipo** do golpe
+  (Fogo chama, Grama folha, Agua gota, Eletrico raio, Metal engrenagem),
+  desenhado em canvas (`utils/type-icon.js`: `drawTypeSymbol`, `typeIconSrc`)
+  porque a fonte do A-Frame não tem esses glifos. O pentágono (`type-chart`)
+  ganhou os mesmos símbolos, para o jogador aprendê-los no tutorial e no
+  suporte.
+- Efetividade **por extenso**: "~37 dano SUPER" / "FRACO" (`domain/hud.js →
+  effectLabel`), além da cor. Detalhe em duas linhas com letra ~40% maior
+  ("~37 dano SUPER" / "100% | PP 15/15", `HUD_ATTACK_BUTTON`); linhas da página
+  de ataque mais altas (0,105 m), o painel dessa página cresce ~9 cm.
+- Texto do tutorial (tipos e menu de batalha) fala do símbolo e de SUPER/FRACO.
+- e2e: `attackTypeStripes` → `attackTypeIcons`; teste de domínio confere as duas
+  linhas e que cada uma cabe no botão para todos os golpes.
+- HUD um pouco mais para o lado: 20° → 26° (pedido do usuário; o painel
+  começa ~13° à esquerda do centro e o registro vai até ~60°).

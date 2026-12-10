@@ -70,6 +70,11 @@ export function fighter(prof) {
   return { name: prof.name, type: prof.type, stats: prof.effectiveStats() };
 }
 
+/** Quem ataca com `move`: a vantagem de tipo é a do golpe (sem `type`, a do professor). */
+export function attackerWith(prof, move) {
+  return { ...fighter(prof), type: move.type || prof.type };
+}
+
 /**
  * Ordem do turno.
  * @param {{player:string, prof:import("./pokeprof.js").Pokeprof, choice:{kind:string,id:string}}[]} sides
@@ -121,7 +126,7 @@ export function performAction(actor, target, rules, random = Math.random) {
     if (!move || target.prof.isFainted() || !actor.prof.spendPp(move)) {
       return null;
     }
-    const attacker = fighter(actor.prof);
+    const attacker = attackerWith(actor.prof, move);
     const defender = fighter(target.prof);
     const multiplier = advantageMultiplier(attacker.type, defender.type, rules.typeBeats, rules.rules);
     const ppLeft = actor.prof.ppLeft(move);

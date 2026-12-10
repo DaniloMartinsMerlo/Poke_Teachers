@@ -20,6 +20,14 @@
 //            ids precisam ser únicos entre todos os professores: o efeito
 //            visual (config/vfx.js) e a animação do modelo
 //            (config/teacher-models.js) são escolhidos pelo id.
+//            `type` (opcional) é o tipo do golpe; sem ele, o do professor.
+//
+// Golpe de cobertura: cada professor tem UM golpe de outro tipo (o mais
+// fraco, 30 de poder), justamente o tipo que vence os dois tipos que vencem
+// ele (Fogo → Grama, Grama → Agua, Agua → Metal, Eletrico → Fogo, Metal →
+// Eletrico). Contra quem tem vantagem sobre ele, esse golpe fraco bate mais
+// que o mais forte (30 × 1,5 contra 60 × 0,67): a escolha do golpe depende
+// do adversário em campo (pedido do usuário em 10/12; testado).
 //
 // Vantagem por TIPO: TYPE_BEATS diz quais tipos cada tipo vence (lista) —
 // Fogo > Grama > Agua > Fogo, Eletrico > Agua/Fogo, Grama > Eletrico e Metal >
@@ -66,7 +74,7 @@ export const TEACHERS = Object.freeze({
     image: "Fabi.png", type: "grama", hp: 100, attack: 55, defense: 45, speed: 60,
     attacks: Object.freeze([
       { id: "cachorrada", label: "Cachorrada", power: 40, accuracy: 90, pp: 10 },
-      { id: "sayonaralho", label: "Sayonaralho", power: 30, accuracy: 100, pp: 15 },
+      { id: "sayonaralho", label: "Sayonaralho", power: 30, accuracy: 100, pp: 15, type: "agua" },
       { id: "raio-verde", label: "Raio Verde", power: 60, accuracy: 65, pp: 5 },
       { id: "tda", label: "TDA", power: 50, accuracy: 80, pp: 8 },
     ].map(Object.freeze)),
@@ -78,7 +86,7 @@ export const TEACHERS = Object.freeze({
     image: "Murilo.jpg", type: "agua", hp: 120, attack: 45, defense: 60, speed: 40,
     attacks: Object.freeze([
       { id: "capturar", label: "Capturar", power: 60, accuracy: 65, pp: 5 },
-      { id: "senhores-e-senhoritas", label: "Senhores e Senhoritas", power: 30, accuracy: 100, pp: 15 },
+      { id: "senhores-e-senhoritas", label: "Senhores e Senhoritas", power: 30, accuracy: 100, pp: 15, type: "metal" },
       { id: "risada-ensurdecedora", label: "Risada Ensurdecedora", power: 40, accuracy: 90, pp: 10 },
       { id: "peso-na-consciencia", label: "Peso na Consciencia", power: 50, accuracy: 80, pp: 8 },
     ].map(Object.freeze)),
@@ -89,7 +97,7 @@ export const TEACHERS = Object.freeze({
     image: "Rodinha.png", type: "fogo", hp: 90, attack: 65, defense: 35, speed: 70,
     attacks: Object.freeze([
       { id: "canetada", label: "Canetada", power: 40, accuracy: 90, pp: 10 },
-      { id: "bigodada", label: "Bigodada", power: 30, accuracy: 100, pp: 15 },
+      { id: "bigodada", label: "Bigodada", power: 30, accuracy: 100, pp: 15, type: "grama" },
       { id: "fumaca-neles", label: "Fumaca Neles", power: 50, accuracy: 80, pp: 8 },
       { id: "reprovar", label: "Reprovar", power: 60, accuracy: 65, pp: 5 },
     ].map(Object.freeze)),
@@ -99,7 +107,7 @@ export const TEACHERS = Object.freeze({
   Andre: Object.freeze({
     image: "Andre.jpg", type: "eletrico", hp: 95, attack: 60, defense: 40, speed: 75,
     attacks: Object.freeze([
-      { id: "peteleco", label: "Peteleco", power: 30, accuracy: 100, pp: 15 },
+      { id: "peteleco", label: "Peteleco", power: 30, accuracy: 100, pp: 15, type: "fogo" },
       { id: "iai", label: "IAI", power: 40, accuracy: 90, pp: 10 },
       { id: "que", label: "Que?", power: 50, accuracy: 80, pp: 8 },
       { id: "sai-cachorro", label: "Sai Cachorro", power: 60, accuracy: 65, pp: 5 },
@@ -110,7 +118,7 @@ export const TEACHERS = Object.freeze({
   Nicola: Object.freeze({
     image: "Nicola.jpg", type: "metal", hp: 110, attack: 50, defense: 70, speed: 35,
     attacks: Object.freeze([
-      { id: "imitacao", label: "Imitacao", power: 30, accuracy: 100, pp: 15 },
+      { id: "imitacao", label: "Imitacao", power: 30, accuracy: 100, pp: 15, type: "eletrico" },
       { id: "pacoca", label: "Pacoca", power: 40, accuracy: 90, pp: 10 },
       { id: "notebookada", label: "Notebookada", power: 50, accuracy: 80, pp: 8 },
       { id: "tela-azul", label: "Tela Azul", power: 60, accuracy: 65, pp: 5 },

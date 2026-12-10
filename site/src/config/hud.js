@@ -1,13 +1,18 @@
 // Menu de batalha (HUD) que acompanha o jogador pelo lado esquerdo.
 // Textos sem acento: a fonte padrão do A-Frame não tem esses caracteres.
 
-// Posição relativa à cabeça: ângulo para a esquerda (graus), distância
-// horizontal e quanto fica abaixo dos olhos (m). Mais para o lado e para
-// baixo, e em escala menor (HUD_SCALE), para não tampar a luta.
-export const HUD_ANGLE_DEG = 44;
-export const HUD_DISTANCE = 0.75;
-export const HUD_DROP = 0.36;
-export const HUD_SCALE = 0.8;
+// Posição relativa à cabeça: ângulo do centro do painel para a esquerda
+// (graus), distância horizontal e quanto fica abaixo dos olhos (m).
+// 10/12: com 44° o registro e o cartão do adversário (à esquerda do painel)
+// iam até ~85°, e o jogador tinha de virar a cabeça para trás. Com 26° o
+// painel começa ~13° à esquerda do centro (o meio do campo fica livre) e o
+// HUD inteiro cabe em ~60° (20° ficou perto demais do centro, pediu o
+// usuário). Mais perto (0,65 m, mais fácil de alcançar com a
+// pinça) e com escala menor: mesmo tamanho aparente de antes (0,8 a 0,75 m).
+export const HUD_ANGLE_DEG = 26;
+export const HUD_DISTANCE = 0.65;
+export const HUD_DROP = 0.33;
+export const HUD_SCALE = 0.7;
 // O HUD segue o corpo (rig), não a cabeça: virar a cabeça para olhar o
 // menu não o tira do lugar. Como o VR não sabe para onde o tronco aponta,
 // se a cabeça ficar virada mais que HUD_RECENTER_DEG para o mesmo lado por
@@ -55,6 +60,15 @@ export const HUD_BADGE_COLORS = Object.freeze({
   heal: "#2e9e4f",
 });
 export const HUD_DETAIL_COLOR = "#c9d6ea";
+// Botão de ataque (página "Ataque", linhas mais altas): símbolo do tipo do
+// golpe à esquerda (utils/type-icon.js), nome em cima e o detalhe em duas
+// linhas de letra maior ("~37 dano SUPER" / "100% | PP 15/15"), colorido
+// pela efetividade contra o PokeProf do adversário em campo. Medidas em m;
+// wrapCount: caracteres por linha do detalhe.
+export const HUD_ATTACK_BUTTON = Object.freeze({
+  height: 0.105, icon: 0.044, labelY: 0.03, detailY: -0.014, wrapCount: 16,
+});
+export const HUD_EFFECT_COLORS = Object.freeze({ strong: "#7dff8a", weak: "#ff8a75" });
 
 export const HUD_PAGES = Object.freeze({
   MAIN: "main", ATTACK: "attack", POWERUP: "powerup", GAME_OVER: "gameover",
@@ -84,6 +98,8 @@ export const GAME_OVER_OPTIONS = Object.freeze([
 ]);
 
 export const HUD_TEXTS = Object.freeze({
+  // Status sem mensagem enquanto o turno espera a escolha do jogador.
+  yourTurn: "Sua vez: escolha uma acao",
   waiting: "Aguardando adversario...",
   resolving: "Resolvendo o turno...",
   win: "Voce venceu!",

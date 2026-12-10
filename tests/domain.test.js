@@ -151,12 +151,15 @@ test("HUD: poder/dano, precisão e PP embaixo dos ataques; efeito no badge dos p
   assert.equal(optionDetail({ id: "x", power: 60 }), "Poder 60");
   assert.equal(optionDetail({ id: "x", power: 60 }, 32), "~32 dano");
   const move = { id: "x", power: 60, accuracy: 65, pp: 5 };
-  assert.equal(optionDetail(move), "Poder 60 | 65% | PP 5/5");
-  assert.equal(optionDetail(move, 32, 2), "~32 dano | 65% | PP 2/5");
-  // Cabe numa linha do botão (wrap-count 30), no pior caso.
-  for (const a of ATTACKS) {
-    assert.ok(optionDetail(a, 999, a.pp).length <= 30);
-    assert.ok(optionDetail(a).length <= 30);
+  assert.equal(optionDetail(move), "Poder 60\n65% | PP 5/5");
+  assert.equal(optionDetail(move, 32, 2), "~32 dano\n65% | PP 2/5");
+  assert.equal(optionDetail(move, 48, 2, 1.5), "~48 dano SUPER\n65% | PP 2/5");
+  assert.equal(optionDetail(move, 21, 2, 0.67), "~21 dano FRACO\n65% | PP 2/5");
+  // Cada linha cabe no botão (HUD_ATTACK_BUTTON.wrapCount), no pior caso.
+  for (const a of ALL_ATTACKS) {
+    for (const line of [...optionDetail(a, 999, a.pp, 1.5).split("\n"), ...optionDetail(a).split("\n")]) {
+      assert.ok(line.length <= HUD_ATTACK_BUTTON.wrapCount, line);
+    }
   }
   assert.equal(optionDetail({ effect: "heal", percent: 35 }), "Cura 35% HP");
   assert.equal(optionDetail({ effect: "boost", short: "VEL", percent: 80 }), "VEL +80% (1 turno)");
@@ -581,16 +584,16 @@ test("bola segurada: segmento prolongado pelo raio", () => {
 });
 
 // ------------------------------------------------------- tela inicial
-import { chooseMenuOption, panelPlacement, shouldReplacePanel, stackPositions } from "../site/src/domain/menu.js";
+import { chooseMenuOption, panelPlacement, shouldReplacePanel, stackPositions, tutorialStep } from "../site/src/domain/menu.js";
 import { MENU_OPTIONS } from "../site/src/config/menu.js";
 import {
   adjustAudioVolume, DEFAULT_AUDIO_SETTINGS, normalizeAudioSettings,
 } from "../site/src/domain/audio-settings.js";
 
-test("menu: J1 x COMP abre a partida; J1 x J2 e créditos trocam de tela; Voltar volta", () => {
+test("menu: J1 x COMP e J1 x J2 passam pelo tutorial; créditos trocam de tela; Voltar volta", () => {
   const go = (screen, action, extra = {}) => chooseMenuOption(screen, { action, ...extra });
-  assert.deepEqual(go("home", "vs-cpu"), { screen: "home", start: "cpu", notice: null, network: null });
-  assert.equal(go("home", "vs-player").screen, "versus");
+  assert.deepEqual(go("home", "vs-cpu"), { screen: "tutorial", after: { start: "cpu" }, notice: null, network: null });
+  assert.deepEqual(go("home", "vs-player").after, { screen: "versus" });
   assert.equal(go("home", "credits").screen, "credits");
   assert.equal(go("home", "audio-settings").screen, "audio-settings");
   assert.equal(go("credits", "back").screen, "home");
@@ -601,12 +604,20 @@ test("menu: J1 x COMP abre a partida; J1 x J2 e créditos trocam de tela; Voltar
   assert.deepEqual(MENU_OPTIONS.home.map((o) => o.action), ["vs-cpu", "vs-player", "credits", "audio-settings"]);
   // Salas: criar abre a sala; entrar abre o teclado; Entrar conecta;
   // Cancelar/Voltar saem da sala e voltam para J1 x J2.
-  assert.deepEqual(go("versus", "create-room"), { screen: "hosting", start: null, notice: null, network: "create" });
-  assert.deepEqual(go("versus", "join-room"), { screen: "join", start: null, notice: null, network: null });
+  assert.deepEqual(go("versus", "create-room"), { screen: "hosting", after: null, notice: null, network: "create" });
+  assert.deepEqual(go("versus", "join-room"), { screen: "join", after: null, notice: null, network: null });
   assert.equal(go("join", "enter").network, "join");
-  assert.deepEqual(go("hosting", "back"), { screen: "versus", start: null, notice: null, network: "leave" });
-  assert.deepEqual(go("join", "back"), { screen: "versus", start: null, notice: null, network: "leave" });
+  assert.deepEqual(go("hosting", "back"), { screen: "versus", after: null, notice: null, network: "leave" });
+  assert.deepEqual(go("join", "back"), { screen: "versus", after: null, notice: null, network: "leave" });
   assert.equal(go("versus", "back").network, null);
+});
+
+test("tutorial: Proximo avança e termina na última; Pular termina; Voltar recua e sai na primeira", () => {
+  assert.deepEqual(tutorialStep(0, "next", 4), { page: 1, done: false, exit: false });
+  assert.deepEqual(tutorialStep(3, "next", 4), { page: 3, done: true, exit: false });
+  assert.equal(tutorialStep(1, "skip", 4).done, true);
+  assert.deepEqual(tutorialStep(2, "back", 4), { page: 1, done: false, exit: false });
+  assert.deepEqual(tutorialStep(0, "back", 4), { page: 0, done: false, exit: true });
 });
 
 test("audio: volume configuravel em passos, limitado a 0-100%, com mute persistivel", () => {
@@ -1060,3 +1071,35 @@ test("Nicola: o moai cai no quadro 25 do Desmaio e o deixa achatado", () => {
   assert.equal(moai.after + moai.fall, 800); // (25 - 1) / 30 s
   assert.ok(moai.rest > 0 && moai.rest < 0.25);
 });
+
+// Golpe de cobertura: um golpe de outro tipo, forte contra quem vence o professor.
+import { attackerWith } from "../site/src/domain/turn.js";
+
+test("golpes: cada professor tem 1 golpe de outro tipo que vence os dois tipos que vencem ele", () => {
+  for (const name of TEACHER_NAMES) {
+    const own = teacherType(name);
+    const coverage = attacksOf(name).filter((m) => m.type && m.type !== own);
+    assert.equal(coverage.length, 1, name);
+    const counters = Object.keys(TYPE_BEATS).filter((t) => beatsOf(TYPE_BEATS, t).includes(own));
+    for (const counter of counters) {
+      assert.ok(beatsOf(TYPE_BEATS, coverage[0].type).includes(counter), `${name}: ${coverage[0].type} > ${counter}`);
+    }
+  }
+});
+
+test("golpes: contra quem vence o professor, o golpe de cobertura (30) bate mais que o mais forte (60)", () => {
+  const rules = { attacks: attacksOf, powerups: [], typeBeats: TYPE_BEATS, rules: DAMAGE_RULES };
+  const hit = () => 0;
+  const duel = (id) => performTurnAction(
+    { player: "p1", prof: new Pokeprof("Rodinha", teacherStats("Rodinha"), "fogo"), choice: { kind: "attack", id } },
+    { player: "p2", prof: new Pokeprof("Murilo", teacherStats("Murilo"), "agua") }, rules, hit);
+  const bigodada = duel("bigodada");
+  const reprovar = duel("reprovar");
+  assert.equal(bigodada.multiplier, 1.5);
+  assert.equal(reprovar.multiplier, 0.67);
+  assert.ok(bigodada.damage > reprovar.damage);
+  const rodinha = new Pokeprof("Rodinha", teacherStats("Rodinha"), "fogo");
+  assert.equal(attackerWith(rodinha, { id: "x" }).type, "fogo");
+  assert.equal(attackerWith(rodinha, { id: "x", type: "grama" }).type, "grama");
+});
+import { HUD_ATTACK_BUTTON } from "../site/src/config/hud.js";

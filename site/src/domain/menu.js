@@ -7,14 +7,15 @@ import {
  * Resultado de escolher uma opção do menu.
  * @param {string} screen tela atual (MENU_SCREENS)
  * @param {{action: string, soon?: boolean}} option botão escolhido
- * @returns {{screen: string, start: string | null, notice: string | null, network: string | null}}
- *   tela seguinte; `start`: adversário da partida a abrir (OPPONENTS), se
- *   houver; `notice`: "soon" para opções que ainda não existem;
+ * @returns {{screen: string, after: {start?: string, screen?: string} | null, notice: string | null, network: string | null}}
+ *   tela seguinte; `after`: o que vem depois do tutorial (só ao entrar
+ *   nele) — `start`: adversário da partida a abrir (OPPONENTS) ou `screen`;
+ *   `notice`: "soon" para opções que ainda não existem;
  *   `network`: o que pedir ao sistema de rede — "create" (criar sala),
  *   "join" (entrar com o código digitado), "leave" (cancelar/sair).
  */
 export function chooseMenuOption(screen, option) {
-  const stay = { screen, start: null, notice: null, network: null };
+  const stay = { screen, after: null, notice: null, network: null };
   if (option.soon) {
     return { ...stay, notice: "soon" };
   }
@@ -25,8 +26,9 @@ export function chooseMenuOption(screen, option) {
   switch (screen) {
     case SCREENS.HOME:
       switch (option.action) {
-        case ACTIONS.VS_CPU: return { ...stay, start: OPPONENTS.CPU };
-        case ACTIONS.VS_PLAYER: return { ...stay, screen: SCREENS.VERSUS };
+        // Antes de toda partida, o tutorial (tutorialStep).
+        case ACTIONS.VS_CPU: return { ...stay, screen: SCREENS.TUTORIAL, after: { start: OPPONENTS.CPU } };
+        case ACTIONS.VS_PLAYER: return { ...stay, screen: SCREENS.TUTORIAL, after: { screen: SCREENS.VERSUS } };
         case ACTIONS.CREDITS: return { ...stay, screen: SCREENS.CREDITS };
         case ACTIONS.AUDIO_SETTINGS: return { ...stay, screen: SCREENS.AUDIO_SETTINGS };
         default: return stay;
@@ -41,6 +43,22 @@ export function chooseMenuOption(screen, option) {
       return option.action === ACTIONS.ENTER ? { ...stay, network: "join" } : stay;
     default:
       return stay;
+  }
+}
+
+/**
+ * Navegação do tutorial de `count` páginas: "Proximo" avança e, na última,
+ * termina (`done`); "Pular" termina; "Voltar" recua e, na primeira, sai do
+ * tutorial (`exit`, volta ao início).
+ * @returns {{page: number, done: boolean, exit: boolean}}
+ */
+export function tutorialStep(page, action, count) {
+  const go = (next) => ({ page: next, done: false, exit: false });
+  switch (action) {
+    case ACTIONS.SKIP: return { page, done: true, exit: false };
+    case ACTIONS.NEXT: return page + 1 < count ? go(page + 1) : { page, done: true, exit: false };
+    case ACTIONS.BACK: return page > 0 ? go(page - 1) : { page, done: false, exit: true };
+    default: return go(page);
   }
 }
 

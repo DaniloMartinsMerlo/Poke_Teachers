@@ -94,7 +94,20 @@ async function run() {
   out.creditsScreen = [menuEl.dataset.screen, menuEl.querySelector(".menu-credits-image").getAttribute("visible"),
     menuEl.querySelector(".menu-credits-image").getAttribute("src"), menuButtons().map((b) => b.dataset.option)];
   await pressMenu("back");
+  // Tutorial antes da partida: Proximo percorre as páginas (a de tipos com o
+  // pentágono); Voltar na 1ª sai; na última, "Comecar" segue para as salas.
   await pressMenu("vs-player");
+  const tutorialTitle = () => menuEl.querySelector(".menu-subtitle").getAttribute("value");
+  out.tutorialFirst = [menuEl.dataset.screen, tutorialTitle(), menuButtons().map((b) => b.dataset.option).join(",")];
+  await pressMenu("back");
+  out.tutorialBackToHome = menuEl.dataset.screen;
+  await pressMenu("vs-player");
+  const tutorialSeen = [];
+  while (menuEl.dataset.screen === "tutorial") {
+    tutorialSeen.push(`${tutorialTitle()}${menuEl.querySelector(".menu-tutorial-chart") ? " +chart" : ""}`);
+    await pressMenu("next");
+  }
+  out.tutorialPages = tutorialSeen;
   out.versusScreen = [menuEl.dataset.screen, menuButtons().map((b) => `${b.dataset.option}:${b.dataset.soon}`)];
 
   // Salas J1 x J2 com um transporte falso (sem internet): o teste faz o
@@ -171,7 +184,7 @@ async function run() {
   hostT.emit("closed"); await settle();
   out.lostBackToMenu = [flow.isMenu(), menuEl.dataset.screen, menuStatus(), net.state];
   // Cancelar a sala antes de alguém entrar.
-  await pressMenu("vs-player"); await pressMenu("create-room"); await settle();
+  await pressMenu("vs-player"); await pressMenu("skip"); await pressMenu("create-room"); await settle();
   await pressMenu("back"); await settle();
   out.cancelHosting = [menuEl.dataset.screen, net.state, FakeTransport.last.closed === true];
   // Convidado: teclado numérico, erros e entrada.
@@ -267,6 +280,8 @@ async function run() {
   out.menuLeavesRoom = [net.state, guestT.sent.some((m) => m.type === "bye"), guestT.closed === true];
   menuEl.components["main-menu"].showScreen("home"); await frame();
   await pressMenu("vs-cpu");
+  out.tutorialBeforeCpu = menuEl.dataset.screen;
+  await pressMenu("skip");
   out.cpuTeamScreen = [menuEl.dataset.screen, flow.mode, menuButtons().filter((b) => b.dataset.option.startsWith("pick-")).length];
   scene.systems.team.cpuTeamOverride = ["Rodinha", "Murilo", "Fabi"];
   await pickTeam(["Fabi", "Murilo", "Rodinha"]);
@@ -614,8 +629,12 @@ async function run() {
   // Turno: escolher sozinho não aplica nada; HUD espera e trava.
   const actions = [];
   scene.addEventListener("turnaction", (e) => actions.push(e.detail));
+  hud.components["battle-hud"].setStatus(""); // sem aviso antigo: mostra o lembrete
+  out.yourTurnStatus = status();
   await press("attack");
   out.attackDetails = [...hud.querySelectorAll(".hud-option-detail")].map((t) => t.getAttribute("value"));
+  out.attackTypeIcons = [...hud.querySelectorAll(".hud-type-icon")].map((t) => t.dataset.type);
+  out.attackDetailColors = [...hud.querySelectorAll(".hud-option-detail")].map((t) => t.getAttribute("color"));
   await press("cachorrada"); // J1 = Fabi (golpes próprios)
   out.turnWaitingStatus = status();
   out.turnAttackLocked = buttonLocked("attack");

@@ -2,6 +2,7 @@ import { EVENTS } from "../../config/constants.js";
 import { HIT_REACTION_DELAY } from "../../config/teacher-models.js";
 import {
   ATTACK_FX,
+  FAINT_FX,
   faintFxFor,
   fxFor,
   FX_AIM_RATIO,
@@ -183,7 +184,8 @@ AFRAME.registerComponent("attack-vfx", {
 
   // Carrega (escondidos) os .glb dos efeitos "model"; ficam como moldes.
   preloadModels() {
-    const sources = new Set(Object.values(ATTACK_FX).filter((fx) => fx.model).map((fx) => fx.model));
+    const sources = new Set([...Object.values(ATTACK_FX), ...Object.values(FAINT_FX)]
+      .filter((fx) => fx.model).map((fx) => fx.model));
     sources.forEach((src) => {
       const holder = createEntity("a-entity", { class: "vfx-template", visible: false });
       holder.addEventListener("model-loaded", (event) => {
@@ -404,6 +406,94 @@ AFRAME.registerComponent("attack-vfx", {
     if (job.t >= job.fx.launchAt + MARK_DURATION) {
       job.text?.remove();
       return true;
+    }
+    return false;
+  },
+
+  // Tela azul gigante na frente do alvo, virada para a câmera, com ":(".
+  runScreen(job) {
+    const { fx, detail } = job;
+    if (!job.launched) {
+      job.launched = true;
+      const at = new THREE.Vector3();
+      if (!this.aimOf(detail.target, at)) {
+        return true;
+      }
+      if (detail.missed) {
+        at.x += MISS_OFFSET;
+        this.burst(at, fx, { fire: 8, smoke: 6, speed: 0.8, scale: 0.6 });
+        return true;
+      }
+      this.el.sceneEl.camera.getWorldPosition(this.cameraPos);
+      const front = at.clone().addScaledVector(this.cameraPos.clone().sub(at).setY(0).normalize(), 0.3);
+      job.text = createEntity("a-entity", {
+        position: vec3(front.x, front.y + 0.1, front.z),
+        animation__pop: "property: scale; from: 0.1 0.1 0.1; to: 1 1 1; dur: 220; easing: easeOutBack",
+      });
+      job.text.appendChild(createEntity("a-plane", { width: 1.1, height: 0.72, material: `shader: flat; color: ${fx.color}` }));
+      job.text.appendChild(createEntity("a-text", {
+        value: fx.face, color: "#ffffff", anchor: "left", width: 1.3, "wrap-count": 4, position: "-0.45 0.1 0.01",
+      }));
+      job.text.appendChild(createEntity("a-text", {
+        value: fx.text, color: "#ffffff", anchor: "left", width: 0.9, "wrap-count": 12, position: "-0.45 -0.22 0.01",
+      }));
+      this.el.sceneEl.appendChild(job.text);
+      this.burst(front, fx, { fire: 25, smoke: 6, speed: 1.8 });
+    }
+    if (job.text) {
+      this.el.sceneEl.camera.getWorldPosition(this.cameraPos);
+      job.text.object3D.lookAt(this.cameraPos);
+    }
+    if (job.t >= fx.launchAt + fx.duration) {
+      job.text?.remove();
+      return true;
+    }
+    return false;
+  },
+
+  // Desmaio do Nicola: o moai despenca em cima do PokeProf (a animação
+  // "Desmaio" o achata no mesmo instante) e fica lá até ele voltar para a bola.
+  runDrop(job) {
+    const { fx } = job;
+    const creature = this.creatureOf(job.detail.target);
+    if (!job.launched) {
+      const template = this.templates[fx.model];
+      if (!creature || !template) {
+        return true;
+      }
+      job.launched = true;
+      const inner = template.mesh.clone(true);
+      inner.position.set(-template.center.x, -template.minY, -template.center.z);
+      job.object = new THREE.Group();
+      job.object.add(inner);
+      job.object.scale.setScalar(fx.size / template.maxDim);
+      creature.object3D.getWorldPosition(job.object.position);
+      creature.object3D.getWorldQuaternion(job.object.quaternion);
+      job.groundY = job.object.position.y;
+      job.restY = job.groundY + creatureHeight(creature) * fx.rest;
+      job.object.position.y = job.restY + fx.from;
+      this.el.sceneEl.object3D.add(job.object);
+    }
+    if (!creature) {
+      this.burst(job.object.position, fx, { fire: 0, smoke: 14, speed: 1 });
+      this.clearJob(job);
+      return true;
+    }
+    const k = Math.min(1, (job.t - fx.launchAt) / fx.fall);
+    job.object.position.y = job.restY + fx.from * (1 - k * k);
+    if (k >= 1 && !job.impacted) {
+      job.impacted = true;
+      const at = job.object.position;
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const speed = rand(1.2, 2.2);
+        this.smoke.spawn({
+          at: new THREE.Vector3(at.x + Math.cos(a) * 0.3, job.groundY + 0.08, at.z + Math.sin(a) * 0.3),
+          vel: [Math.cos(a) * speed, rand(0.1, 0.5), Math.sin(a) * speed], life: rand(800, 1200),
+          size: [0.3, 0.8], color: [fx.smoke, fx.smoke], alpha: [0.7, 0], drag: 2.5,
+        });
+      }
+      this.burst(at, fx, { fire: 20, smoke: 8, speed: 2.5 });
     }
     return false;
   },
@@ -976,6 +1066,7 @@ AFRAME.registerComponent("attack-vfx", {
           model: this.runModel, shout: this.runShout, cloud: this.runCloud,
           run: this.runRun, bolt: this.runBolt, spiral: this.runSpiral, poof: this.runPoof,
           laugh: this.runLaugh, quake: this.runQuake, dizzy: this.runDizzy,
+          screen: this.runScreen, drop: this.runDrop,
         }[job.fx.kind];
         const done = run ? run.call(this, job, dt) : true;
         return !done;

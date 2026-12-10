@@ -89,6 +89,20 @@ export const TEACHER_MODELS = Object.freeze({
     // "MaoL": mão esquerda (o three.js tira o ponto de "Mao.L"), do peteleco.
     anchors: Object.freeze({ tool: "Chave", mouth: "Mouth", flick: "MaoL" }),
   }),
+  Nicola: Object.freeze({
+    file: "nicola.glb",
+    // 1,70 m, como o Rodinha e o André.
+    height: 1.3,
+    attacks: Object.freeze({
+      imitacao: "Imitacao",
+      pacoca: "Pacoca",
+      notebookada: "Notebookada",
+      "tela-azul": "TelaAzul",
+    }),
+    // Ossos: "HandR" (mão direita, a paçoca sai dali), "Notebook" (borda do
+    // notebook na mão esquerda) e "Mouth" (boca).
+    anchors: Object.freeze({ hand: "HandR", tool: "Notebook", mouth: "Mouth" }),
+  }),
 });
 
 /** Configuração do modelo do professor, ou null se ele não tiver modelo. */

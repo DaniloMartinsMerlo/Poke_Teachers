@@ -25,3 +25,11 @@ Python + FFmpeg especificamente para o **Poke Teachers VR**, sem uso de
   mono e com volume normalizado via FFmpeg).
 - `peteleco.mp3` e `que.mp3`: gerados proceduralmente com FFmpeg (`aevalsrc`),
   CC0. `que.mp3` é provisório até a gravação do professor.
+
+## Nicola (gerados)
+
+- `cry-nicola.mp3` (acorde calmo de "notebook ligando"), `pacoca.mp3`
+  (arremesso + farelos), `notebookada.mp3` (vush + clang metálico) e
+  `tela-azul.mp3` (bipes de erro, estática e tela desligando): síntese
+  procedural em Python + FFmpeg (09/12/2026), CC0.
+- A Imitação usa o mesmo `senhores-e-senhoritas.mp3` do Murilo.

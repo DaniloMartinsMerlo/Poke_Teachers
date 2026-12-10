@@ -168,11 +168,11 @@ Aponte (laser ou mouse) e clique, ou encoste a pinça no botão. No fim da parti
 ### Como funciona a batalha
 
 - Você joga contra o computador (CPU), que fica do outro lado do campo. A CPU espera você lançar o primeiro PokeProf e então arremessa um dos dela.
-- Cada PokeProf tem um **tipo**: Rodinha é **Fogo**, Fabi é **Grama**, Murilo é **Água** e André é **Elétrico**. Fogo vence Grama, Grama vence Água e Elétrico, Água vence Fogo e Elétrico vence Água.
+- Cada PokeProf tem um **tipo**: Rodinha é **Fogo**, Fabi é **Grama**, Murilo é **Água**, André é **Elétrico** e Nicola é **Metal**. Fogo vence Grama e Metal, Grama vence Água e Elétrico, Água vence Fogo e Metal, Elétrico vence Água e Metal vence Grama e Elétrico. O pentágono com essas vantagens fica desenhado na lateral do suporte das pokébolas, virada para o treinador.
 - **Turnos:** cada jogador escolhe uma ação no menu de batalha: um **ataque**, um **power-up** ou **trocar de PokeProf**. Nada acontece até os dois escolherem. Depois, o PokeProf mais rápido age primeiro. Se ele derrubar o adversário, o outro não age. Enquanto o turno resolve, o menu fica compacto (só o status e os cartões menores) para a luta ficar em foco.
 - **Ataques** têm **precisão** (% de chance de acertar) e **PP** (quantas vezes cada PokeProf pode usá-los por partida). Quanto mais forte o ataque, menor a precisão e o PP. O botão mostra o dano estimado, a precisão e o PP restante. Ataque que erra não tira vida, mas gasta o turno e o PP. Sem PP, o botão fica travado até a próxima partida.
 - **Trocar** (pelo menu ou pegando a bola do campo) gasta o turno: o PokeProf adversário espera o novo chegar ao campo e então ataca. Depois de um desmaio, lançar o próximo não gasta nada.
-- Pokébola que cai fora da arena (arquibancada, atrás das muretas) não abre e volta sozinha para o suporte.
+- Pokébola que cai fora da arena (arquibancada, atrás da cerca) não abre e volta sozinha para o suporte.
 - **Power-ups** gastam o turno. *Ponto Extra* (+50% de ataque), *Cola Liberada* (+80% de velocidade) e *Feriado* (+100% de defesa) valem só no turno seguinte. *Intervalo* cura 35% da vida na hora.
 - PokeProf com a vida zerada volta para a pokébola e não pode mais lutar. Lance outro.
 - Quem ficar sem PokeProfs perde. O menu mostra o resultado e o botão **Jogar de novo**.
@@ -220,9 +220,9 @@ O `npm test` também roda no GitHub Actions antes de cada deploy. Se falhar, o s
 
 ### Modelos 3D dos professores
 
-Os modelos são feitos no Blender e exportados como `.glb` em `site/assets/models/professores/`. Os arquivos de trabalho (`.blend`, scripts e renders) ficam na pasta `blender/`, que não vai para o repositório: só o `.glb` exportado sobe.
+Os modelos são feitos no Blender e exportados como `.glb` em `site/assets/models/professores/`. O cenário com a cara do Inteli (quadra de areia, cerca amarela, arquibancada de madeira e fachada do prédio) também vem do Blender, em `site/assets/models/arena/`. Os arquivos de trabalho (`.blend`, scripts e renders) ficam na pasta `blender/`, que não vai para o repositório: só o `.glb` exportado sobe. Cada peça tem o seu `.blend`: um por professor e, no cenário, `arena.blend` (cerca), `arquibancada.blend` e `predio.blend`.
 
-No jogo, professor com modelo configurado em [site/src/config/teacher-models.js](site/src/config/teacher-models.js) aparece com o modelo animado no lugar da criatura genérica: fica no "Parado", toca a animação do golpe ao atacar, "Dano" quando é atingido e "Desmaio" quando a vida zera. O mesmo arquivo liga cada golpe do jogo a uma animação do modelo. Rodinha, Murilo, Fabi e André já têm modelo; a criatura genérica continua como reserva para quem não tiver.
+No jogo, professor com modelo configurado em [site/src/config/teacher-models.js](site/src/config/teacher-models.js) aparece com o modelo animado no lugar da criatura genérica: fica no "Parado", toca a animação do golpe ao atacar, "Dano" quando é atingido e "Desmaio" quando a vida zera. O mesmo arquivo liga cada golpe do jogo a uma animação do modelo. Rodinha, Murilo, Fabi, André e Nicola já têm modelo; a criatura genérica continua como reserva para quem não tiver.
 
 Para ver um modelo e testar as animações fora do jogo, abra **https://localhost:8443/model-test.html?prof=rodinha** (funciona também no navegador do Quest). Os botões, ou as teclas 1 a 9, tocam cada animação. "Parado" fica em loop, os golpes voltam para ele ao terminar e o "Desmaio" fica no chão. Para começar direto por uma animação, use `&clip=Canetada`. Para os outros, `?prof=murilo`, `?prof=fabi` ou `?prof=andre`.
 

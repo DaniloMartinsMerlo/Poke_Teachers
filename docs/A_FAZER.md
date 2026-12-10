@@ -158,10 +158,15 @@ Tela inicial
 - [x] 1. Domínio da seleção + testes (validar 3 distintos, sorteio).
 - [x] 2. Painel de seleção e ligação com as bolas do suporte (J1 x COMP).
 - [x] 3. Seleção em J1 x J2 (protocolo + espera do outro jogador).
-- [ ] 4. Os 2 novos professores: **André (elétrico) feito em 09/12**; falta o
-  5º (e o 5º tipo, que fecha o pentágono),
-  quando o usuário definir quem são. As etapas 1–3 já funcionam com os 3
-  atuais (escolher 3 de 3) e ganham os novos sem mudar o código.
+- [x] 4. Os 2 novos professores: **André (elétrico)** e **Nicola (metal)**,
+  feitos em 09/12. Fogo × Elétrico segue neutro (fechar o pentágono perfeito
+  mudaria André × Rodinha).
+- [ ] Validar o Nicola no Quest 3: barba/notebook de longe, tela azul (agora
+  com o notebook apoiado na palma), queda do moai no desmaio, sons novos.
+  Possível som de pedra na queda do moai.
+- [ ] Conferir o anchor `flick: "MaoL"` do André: o nó da malha tem origem na
+  origem do armature, então o peteleco pode sair do lugar errado (o Nicola usa
+  um osso, `HandR`).
 
 ## Próximo: tela inicial e partida de 2 jogadores
 
@@ -219,6 +224,22 @@ Fim de partida: "Jogar de novo" (mesma sala, mesmos jogadores) e
   versão errada), código da sala. e2e: duas cenas ligadas por um
   **transporte falso em memória** (sem PeerJS nem internet), partida
   completa J1 x J2 até o fim de jogo.
+
+## Arena com a cara do Inteli (10/12)
+
+- [x] Quadra de areia sem o símbolo da pokébola, cercada por grade amarela
+  sobre base de blocos; arquibancada de madeira com "FUTURO" e fachada do
+  prédio, modeladas no Blender (`blender/scripts/arena.py`).
+- [x] Ajustes (10/12): porta de vidro no alto da escada, tijolo embaixo e
+  janelões em cima; logo do Inteli de verdade na faixa e na placa; faixa
+  roxa só até a faixa verde; cerca mais baixa (1 m, base de 25 cm).
+- [ ] Validar no Quest 3: tela da cerca de longe, letras e logo, desempenho,
+  altura da cerca (1 m).
+- [x] Pentágono de vantagens dos tipos na lateral do suporte (10/12).
+- [ ] Validar no Quest 3 se o pentágono do suporte é legível de onde o
+  treinador fica.
+- [ ] Ideias: placar e torres de luz no mesmo estilo; plantas da escada do
+  Inteli; porta azul de celeiro.
 
 ## Batalha
 - [ ] **Desistir** (hoje não faz nada; dá para reusar o fim de jogo).

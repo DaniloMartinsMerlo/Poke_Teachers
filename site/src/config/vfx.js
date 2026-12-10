@@ -23,7 +23,9 @@
 //             "quake" (onda de choque rasteira saindo do chão: anéis que
 //             correm pelo chão até o alvo, com poeira e faíscas: `color`,
 //             `rings`) ou "dizzy" (pontos de interrogação girando sobre a
-//             cabeça do alvo: `color`, `marks`, `duration`).
+//             cabeça do alvo: `color`, `marks`, `duration`) ou "screen" (tela
+//             gigante na frente do alvo, virada para a câmera: `color`,
+//             `face`, `text`, `duration`).
 //   arc       (projectile) altura do arco em m (padrão 0,25; 0 = reto).
 //   lastPp    (opcional) id de outro efeito usado quando o golpe gasta o
 //             último PP (fxFor).
@@ -33,6 +35,12 @@
 //   smokeTrail  puffs de fumaça por quadro no rastro (projectile; padrão 0,6).
 // Cores em hex. O alvo reage (animação "Dano") no impacto:
 // launchAt + travel (ver impactDelay).
+
+// Grito com anéis de som (Senhores e Senhoritas do Murilo e a Imitação do Nicola).
+const SHOUT_FX = Object.freeze({
+  origin: "mouth", kind: "shout", launchAt: 400, travel: 600, duration: 850,
+  color: "#8fd3ff", fire: ["#ffffff", "#8fd3ff"], smoke: "#d8f0ff",
+});
 
 export const ATTACK_FX = Object.freeze({
   // Desce a caneta (quadro 17 de 30 fps) e lança uma bola de fogo.
@@ -73,10 +81,7 @@ export const ATTACK_FX = Object.freeze({
     fire: ["#fff36b", "#ffc81e"], smoke: "#fff4b0",
   }),
   // Grito (quadros 12 a 38): anéis de som azuis (tipo água) da boca até o alvo.
-  "senhores-e-senhoritas": Object.freeze({
-    origin: "mouth", kind: "shout", launchAt: 400, travel: 600, duration: 850,
-    color: "#8fd3ff", fire: ["#ffffff", "#8fd3ff"], smoke: "#d8f0ff",
-  }),
+  "senhores-e-senhoritas": SHOUT_FX,
   // Gargalhada (quadros 11 a 41): "H A H A H A..." sai da boca letra por letra,
   // pulando em fila até o alvo (de longe dá para ver a risada avançando).
   "risada-ensurdecedora": Object.freeze({
@@ -137,16 +142,46 @@ export const ATTACK_FX = Object.freeze({
     origin: "tool", kind: "quake", launchAt: 667, travel: 650, rings: 6,
     color: "#ffe14d", fire: ["#ffffff", "#7fd8ff"], smoke: "#c9b49a",
   }),
+
+  // ---------------- Nicola (metal) ----------------
+  // Imitação: o mesmo grito do Murilo (quadros 12 a 38).
+  imitacao: SHOUT_FX,
+  // Tira a paçoca do bolso e arremessa (quadro 16): ela voa girando e esfarela no alvo.
+  pacoca: Object.freeze({
+    origin: "hand", kind: "model", launchAt: 500, travel: 650,
+    model: "assets/models/professores/nicola_pacoca.glb", size: 0.24, spin: 12, arc: 0.5,
+    fire: ["#fff1d6", "#d9a35b"], smoke: "#d8b98a",
+  }),
+  // Desce o notebook fechado (quadro 14): lâmina de metal brilhante que corta o ar.
+  notebookada: Object.freeze({
+    origin: "tool", kind: "projectile", launchAt: 433, travel: 450, arc: 0.1,
+    core: "#eef3f8", fire: ["#9fb3c8", "#ffffff"], smoke: "#6b7480", size: 0.26, smokeTrail: 1,
+  }),
+  // Abre o notebook para o adversário (quadro 18): tela azul gigante na cara dele.
+  "tela-azul": Object.freeze({
+    origin: "target", kind: "screen", launchAt: 567, duration: 1300,
+    color: "#1565d8", face: ":(", text: "TELA AZUL", fire: ["#ffffff", "#5c9dff"], smoke: "#0b3b8c",
+  }),
 });
 
 // Efeito ao desmaiar, por professor (nome em config/teachers.js). Começa
 // `after` ms depois de o golpe chegar (quando a animação "Desmaio" começa).
 //   kind "poof": explosão de fumaça no chão, com fagulhas (`fire`, `smoke`).
+//   kind "drop": um .glb (`model`, `size` = maior medida em m) despenca de
+//        `from` m em `fall` ms e fica em cima do professor, com a base a
+//        `rest` × altura dele, até ele voltar para a bola.
 export const FAINT_FX = Object.freeze({
   // Bate no chão (quadro 42 do "Desmaio") e explode em fumaça; a fumaça
   // baixa e ele fica deitado, com a caneta caída à frente.
   Rodinha: Object.freeze({
     kind: "poof", after: 1350, fire: ["#ff3b1f", "#ffb347"], smoke: "#6e6e6e",
+  }),
+  // Olha para cima, tranquilo, e acena; o moai cai no quadro 25 do "Desmaio"
+  // (after + fall = 800 ms) e o deixa achatado (22% da altura).
+  Nicola: Object.freeze({
+    kind: "drop", after: 400, fall: 400, from: 3.5, rest: 0.2,
+    model: "assets/models/professores/nicola_moai.glb", size: 1.5,
+    fire: ["#ffffff", "#c9b49a"], smoke: "#b9ad97",
   }),
 });
 

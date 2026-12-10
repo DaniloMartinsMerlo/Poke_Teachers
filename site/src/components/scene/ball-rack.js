@@ -138,6 +138,12 @@ AFRAME.registerComponent("ball-rack", {
         color: playerInfo(this.data.player).color,
         "physics-body": "shape: box; mass: 0; material: wood",
       }),
+      // pentágono de vantagens na lateral virada para o treinador (-z local)
+      createEntity("a-entity", {
+        "type-chart": `size: ${Math.min(width, height) - 0.08}`,
+        position: vec3(0, height / 2, -depth / 2 - 0.002),
+        rotation: "0 180 0",
+      }),
     ].forEach((child) => this.el.appendChild(child));
   },
 

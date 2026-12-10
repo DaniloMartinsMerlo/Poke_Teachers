@@ -29,6 +29,7 @@ export const SOUND_GROUPS = Object.freeze([
   { id: "murilo", label: "Murilo (P2)" },
   { id: "fabi", label: "Fabi (P2)" },
   { id: "andre", label: "Andre (P2)" },
+  { id: "nicola", label: "Nicola (P2)" },
   { id: "default-attacks", label: "Golpes padrao (P2)" },
   { id: "ambient", label: "Musica do menu (P3)" },
 ].map(Object.freeze));
@@ -100,6 +101,13 @@ export const SOUNDS = Object.freeze({
   "sai-cachorro": sfx("sai-cachorro.mp3", "Sai Cachorro", "andre", { prof: "Andre", clip: "SaiCachorro", volume: 0.95 }),
   peteleco: sfx("peteleco.mp3", "Peteleco", "andre", { prof: "Andre", clip: "Peteleco", volume: 0.9 }),
   que: sfx("que.mp3", "Que? (provisorio)", "andre", { prof: "Andre", clip: "Que", volume: 0.9 }),
+
+  // ---------------- P2: Nicola (gerados; Imitacao usa o áudio do Murilo) ----------------
+  "cry-nicola": sfx("cry-nicola.mp3", "Entrada Nicola", "nicola", { prof: "Nicola", clip: "Parado", volume: 0.85 }),
+  imitacao: sfx("senhores-e-senhoritas.mp3", "Imitacao (Senhores e Senhoritas)", "nicola", { prof: "Nicola", clip: "Imitacao", volume: 0.9 }),
+  pacoca: sfx("pacoca.mp3", "Pacoca", "nicola", { prof: "Nicola", clip: "Pacoca", volume: 0.9 }),
+  notebookada: sfx("notebookada.mp3", "Notebookada", "nicola", { prof: "Nicola", clip: "Notebookada", volume: 0.9 }),
+  "tela-azul": sfx("tela-azul.mp3", "Tela Azul", "nicola", { prof: "Nicola", clip: "TelaAzul", volume: 0.9 }),
 
   // ---------------- P2: Golpes padrão ----------------
   "prova-surpresa": sfx("prova-surpresa.mp3", "Prova Surpresa", "default-attacks", { volume: 0.85 }),

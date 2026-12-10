@@ -1,6 +1,6 @@
 # Status Report — Poke Teachers VR
 
-Danilo · atualizado em 09/12/2026
+Danilo · atualizado em 10/12/2026
 
 ## Sobre o projeto
 
@@ -618,13 +618,58 @@ lábio.
 **O que aprendi:** pelos finos ficam melhores como um traço de curva
 afunilado do que como uma grade projetada no rosto, porque a borda sai lisa.
 
+### 09/12 — Nicola, o quinto professor (tipo metal)
+
+**Decisões:** o Nicola é calmo, muito calmo, então fiz um tanque lento com
+defesa alta. Como o notebook é a arma dele, os dois golpes que faltavam viraram
+"Notebookada" e "Tela Azul"; a "Imitação" é o "Senhores e Senhoritas" do
+Murilo, com o mesmo efeito e o mesmo som. No desmaio, uma estátua moai cai em
+cima dele e o deixa achatado. O tipo Metal vence Grama e Elétrico e perde para
+Fogo e Água; deixei Fogo × Elétrico neutro para não mudar o duelo André ×
+Rodinha.
+
+**O que aprendi:** a estátua do desmaio ficou melhor como efeito do jogo do
+que como peça do modelo, porque não atrapalha a medida da altura dele e cai
+na posição real. E uma barba cheia ficou natural com espessura variável:
+mais volume no queixo do que nas bochechas.
+
+### 10/12 — A arena virou o Inteli
+
+**Decisões:** troquei o campo de terra com a pokébola pintada por uma quadra
+de areia cercada pela grade amarela que aparece em todo o Inteli, coloquei a
+arquibancada de madeira com "FUTURO" de um lado e a fachada do prédio do
+outro. Modelei tudo no Blender, mas mantive a física com caixas simples e
+invisíveis no mesmo lugar, para não mexer no que já funcionava (bola fora da
+arena, colisão do jogador).
+
+**O que aprendi:** dá para modelar o cenário direto nas coordenadas do jogo e
+exportar sem mover nada na cena, o que evita desencontro entre o modelo e a
+física. Juntar as peças por material deixou o cenário inteiro com poucas
+chamadas de desenho, o que importa no Quest. E camadas de chão muito juntas
+"piscam" de longe: precisei afastá-las alguns milímetros.
+
+**Ajustes do mesmo dia:** comparando com as fotos, corrigi a fachada (onde eu
+tinha posto uma janela em grade é a porta de entrada, e embaixo dos janelões é
+tudo tijolo), recriei o logo do Inteli com as bolinhas medidas na imagem
+oficial, baixei a cerca para 1 m e clareei o moletom do Nicola, agora com
+"KMN" amarelo no peito. Também descobri por que alguns testes automáticos
+falhavam de vez em quando: o navegador de teste às vezes rodava o relógio real
+junto com o simulado; desligando o real, os testes ficaram estáveis.
+
+Por último, desenhei o pentágono de vantagens dos tipos na lateral do suporte
+das pokébolas, para o jogador consultar na hora de escolher quem lançar; ele
+é gerado a partir da mesma regra que o combate usa, então não fica
+desatualizado. Corrigi a Tela Azul do Nicola (o notebook ficava atrás da
+mão; agora ele o apoia na palma) e separei cada peça do cenário em seu
+próprio arquivo do Blender.
+
 ## Próximos passos
 
 1. Encontrar e integrar novos sons de plateia; validar o áudio espacial e o
    equilíbrio dos volumes no Quest 3; substituir os sons procedurais dos
    professores pelas gravações autorizadas.
-2. Adicionar mais 2 professores e a tela de escolha do time (3 de 5) antes
-   da partida.
+2. Validar o Nicola e a arena nova no Quest 3 (tela da cerca, letras,
+   desempenho).
 3. Aplicar a rodada de testes de aceitação no Quest 3 com alunos e coletar as
    respostas do questionário (imersão, conforto e compreensão dos turnos).
 4. Implementar o plano B de conexão (servidor TURN ou canal via HTTPS) para

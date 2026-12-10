@@ -86,7 +86,7 @@ export const MENU_OPTIONS = Object.freeze({
 });
 
 export const MENU_TEXTS = Object.freeze({
-  title: "POKE TEACHERS",
+  title: "POKE PROFS",
   [MENU_SCREENS.HOME]: "Escolha o modo de jogo",
   [MENU_SCREENS.AUDIO_SETTINGS]: "Configure musica e efeitos",
   [MENU_SCREENS.VERSUS]: "J1 x J2: um cria a sala, o outro entra",

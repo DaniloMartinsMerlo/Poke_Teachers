@@ -1355,3 +1355,175 @@ professores.
 
 ### Validação e pendências
 - `npm test` (90) e `npm run test:e2e` passaram.
+
+## 2026-12-09 — Nicola (metal), o 5º professor
+
+### Mudanças
+- **Modelo** (`blender/scripts/nicola.py`): chibi de 1,70 m (`height` 1,3),
+  um pouco cheinho (barriga sob o moletom), barba cheia (grade projetada no
+  rosto com a borda alisada e espessura variável: mais volume no queixo),
+  sorriso aberto com dentes, cabelo curto e liso, moletom azul-marinho com "K"
+  no peito, capuz, forro e cordões amarelos (como na foto), bolso canguru com a
+  mão direita dentro, calça escura. Notebook fechado pendurado na mão esquerda
+  (base, teclado, tampa com tela azul e adesivos). `nicola.glb` 666 KB,
+  ~31 mil triângulos.
+- **Rig e animações** (`nicola_rig.py`): ossos `HandR` (paçoca), `Notebook` e
+  `Lid` (a tampa abre). 7 animações: Parado (respira devagar, 2,7 s),
+  Imitacao, Pacoca, Notebookada, TelaAzul, Dano, Desmaio.
+- **Golpes** (`config/teachers.js`): Imitacao 30/100/15 (o "Senhores e
+  Senhoritas" do Murilo: mesmo efeito `SHOUT_FX` e mesmo áudio), Pacoca
+  40/90/10, Notebookada 50/80/8, Tela Azul 60/65/5. Atributos 110/50/70/35
+  (tanque calmo: defesa alta, o mais lento).
+- **Tipo Metal:** vence Grama e Elétrico; perde para Fogo e Água.
+- **Efeitos** (`attack-vfx`): Pacoca usa o tipo `model` com
+  `nicola_pacoca.glb`; Notebookada é um `projectile` metálico saindo do
+  notebook; novo tipo `screen` (Tela Azul: painel azul com ":(" e "TELA AZUL"
+  na frente do alvo, virado para a câmera).
+- **Desmaio com moai:** novo tipo de `FAINT_FX`, `drop`: o `nicola_moai.glb`
+  despenca de 3,5 m em 400 ms e cai em cima dele no quadro 25 do "Desmaio"
+  (quando a animação o achata a 22% da altura); fica lá até ele voltar para a
+  bola e some com poeira. Os moldes dos efeitos agora também carregam os
+  modelos de `FAINT_FX`.
+- **Sons:** `cry-nicola`, `pacoca`, `notebookada`, `tela-azul` gerados (CC0);
+  `imitacao` aponta para `senhores-e-senhoritas.mp3`.
+- Testes: tipos com Metal, Imitação = mesmo efeito/áudio do Murilo, tempo do
+  moai; e2e com animações, ossos dos efeitos, tela azul, paçoca voando e moai
+  pousando e saindo no reset.
+
+### Decisões e motivos
+- **Os dois golpes que faltavam** (o pedido deixou em aberto): Notebookada e
+  Tela Azul, porque o notebook é a arma principal dele.
+- **Notebook fechado na mão, não aberto na frente:** aberto, a tampa cobria o
+  "K" e o peito; ele só abre o notebook (virado para o adversário) na Tela Azul.
+- **Moai como efeito do jogo, não peça do modelo:** uma estátua de 1,5 m
+  escondida no `.glb` aumentaria a caixa usada para medir a altura do
+  professor; como efeito, ela cai na posição real dele e some quando ele volta
+  para a bola.
+- **Fogo × Elétrico continua neutro:** fechar o pentágono perfeito (cada tipo
+  vence 2 e perde 2) exigiria Elétrico > Fogo, mudando André × Rodinha, que
+  ninguém pediu. Hoje Elétrico vence 1 e perde 2.
+- **Anchor de mão por osso (`HandR`), não pela malha `Mao.R`:** o nó da malha
+  tem a origem na origem do armature, não na mão. Possível problema no
+  `flick: "MaoL"` do André (não verificado).
+
+### Pendências
+- Validar no Quest: barba e notebook de longe, leitura da tela azul (no Chrome
+  headless os textos aparecem com placa), queda do moai, sons novos.
+- Possível som de pedra ao o moai cair (hoje só o desmaio genérico).
+
+## 2026-12-10 — Arena com a cara do Inteli (quadra de areia, cerca, arquibancada, fachada)
+
+### Mudanças
+- `blender/scripts/arena.py`: modela o cenário em coordenadas do jogo (G()
+  converte para o Blender) e exporta 3 `.glb` em `site/assets/models/arena/`,
+  na origem da cena, com as peças de cada material juntas num objeto só:
+  - `cerca.glb` (50 KB): base de blocos de 45 cm + tela amarela de metal
+    expandido (textura com alpha recortado, glTF MASK) com postes e
+    travessas, na linha das antigas muretas (lado de dentro em x = ±7, z = ±10).
+  - `arquibancada.glb` (lado esquerdo): 7 degraus de madeira de 45 cm, escada
+    no meio (meio-degraus) com corrimãos amarelos, "FUTURO" roxo subindo pelos
+    espelhos e grade amarela no alto.
+  - `predio.glb` (lado direito, frente em x = 15): terraço elevado com base de
+    blocos, grade amarela e escada de entrada; térreo com café branco e toldo
+    preto, vitrines em grade, tijolos e colunas brancas; faixa roxa "inteli";
+    janelas em grade no andar de cima, pilares e mãos-francesas verdes, beiral
+    e telhado verde; placa "inteli" e duas árvores na frente.
+  - Texturas geradas com numpy no Blender (`blender/texturas/`, fora do git);
+    a areia vai para o jogo como `areia.jpg` (48 KB, `ffmpeg -q:v 4`).
+- `arena-field`: grama + areia texturizada em todo o lado de dentro da cerca,
+  linhas e boxes dos treinadores só com o contorno; saiu o símbolo da
+  pokébola do chão (e a faixa verde clara e o campo de terra).
+- `arena-walls`: o modelo da cerca + caixas invisíveis (física e
+  `player-obstacle`) com 1,55 m de altura (era 0,8 m).
+- `arena-bleachers`: só o lado esquerdo, modelo + caixas físicas invisíveis
+  com a forma dos degraus e da grade. A arquibancada azul da direita saiu.
+- Novo `arena-building` (modelo + caixa física) e `alpha-coverage` (liga
+  `alphaToCoverage` nos materiais recortados, para a tela não serrilhar no VR).
+- `FLOOR_LAYER` 0,002 → 0,005 m: com a areia por cima da grama, de longe as
+  camadas "brigavam" (z-fighting).
+
+### Decisões e motivos
+- **Cerca no estilo das grades do Inteli** (tela amarela sobre blocos, como na
+  foto da fachada), na mesma linha das muretas: `ARENA_BOUNDS` e a física não
+  mudam de lugar.
+- **Modelos visuais + caixas invisíveis:** a física continua simples (caixas
+  do cannon.js) e a colisão do jogador segue lendo `.player-obstacle`.
+- **Prédio na lateral direita, não no fundo:** os dois jogadores (J1 e J2) o
+  veem de lado, e o placar "ARENA POKEMON" do fundo continua livre.
+- **Uma peça por material:** ~24 chamadas de desenho para o cenário todo,
+  ~6 mil triângulos.
+
+### Pendências
+- Validar no Quest: tela da cerca de longe (serrilhado), leitura do "FUTURO"
+  e do "inteli", desempenho, conforto com a cerca mais alta.
+- Placar "ARENA POKEMON" e torres de luz continuam os antigos.
+
+## 2026-12-10 — Ajustes do Nicola e da fachada, logo do Inteli, cerca mais baixa
+
+### Mudanças
+- **Nicola:** moletom mais claro (`#30508E`; punho e bolso acompanham) e
+  estampa "KMN" amarela no peito no lugar do "K" branco (traços em segmentos,
+  projetados no tronco como antes). `nicola.glb` reexportado (~790 KB).
+- **Fachada (`predio.glb`):** o que era janela em grade no alto da escada
+  virou **porta dupla de vidro** (batente branco, perfis escuros, puxadores).
+  Do café até a ponta: **tijolo embaixo** (até 3,2 m), viga branca e
+  **janelões em grade em cima**, como na foto. A faixa roxa agora termina na
+  faixa verde (antes passava na frente das janelas de cima).
+- **Logo do Inteli** ("inteli" com os pingos e o leque de bolinhas coral) na
+  faixa roxa (branco, acima da grade do terraço) e na placa ao pé da escada
+  (azul-marinho). As 24 bolinhas do leque (posição, tamanho e inclinação)
+  foram medidas no PNG do logo; o texto usa "ıntelı" (i sem pingo) e os
+  pingos viram bolinhas sobre as hastes.
+- **Cerca mais baixa:** base de blocos 0,45 → 0,25 m e altura total
+  1,55 → 1,0 m (`WALL.height` e `cerca.glb`).
+- Materiais com textura (tijolo, tela) ganharam cor no modo sólido do
+  Blender: lá a parede de tijolo aparecia branca, e no jogo já era tijolo.
+- **e2e estável:** o headless às vezes dispara o rAF mesmo assim; o tempo
+  real somava ao dos quadros simulados e efeitos pulavam etapas (falhas
+  aleatórias em `vfxDogRunning`, `vfxPacocaFlying`, `rodinhaPoofQueued`,
+  `vfxReprovarMark`). O `check.js` desliga o loop real
+  (`renderer.setAnimationLoop(null)`) logo depois do `loaded`, e o teste do
+  raio do mouse no HUD chama `refreshObjects()` (o raycaster só atualiza a
+  lista no `tock`, que o quadro simulado não chama). 5 rodadas seguidas iguais.
+
+### Decisões e motivos
+- **Cerca de 1 m:** pedido do usuário; continua acima da cintura e a regra de
+  bola fora (`ARENA_BOUNDS`) não muda.
+- **Porta centrada na escada:** na foto ela fica um pouco à esquerda, mas
+  centrada combina com a escada e os corrimãos já modelados.
+- **Logo medido, não desenhado à mão:** as bolinhas do leque são o que mais
+  identifica o logo; medir no PNG deixou o desenho fiel sem esforço.
+
+### Pendências
+- Validar no Quest 3 o logo de longe e a cerca de 1 m (conforto e se a bola
+  passa por cima com frequência).
+
+## 2026-12-10 — Pentágono de vantagens no suporte, Tela Azul e um .blend por peça
+
+### Mudanças
+- **Pentágono de vantagens** (`type-chart`, novo): canvas 1024 px numa face
+  do suporte das pokébolas (a virada para o treinador, -z local), montado
+  pelo `ball-rack`. Um círculo por tipo (cor, nome, professores) na ordem de
+  `TYPE_CHART_ORDER` (config/teachers.js) e uma seta por vantagem lida de
+  `TYPE_BEATS`, com a legenda do multiplicador. Testes: a ordem tem todos os
+  tipos e cada um vence o seguinte; e2e confere 9 setas e a textura.
+- **Tela Azul do Nicola:** o notebook era preso pela borda da frente (a pega
+  do repouso), então ao mostrá-lo ele ficava atrás da mão. `hold_notebook`
+  agora desloca o osso `Notebook` para apoiar o meio do fundo na palma
+  (`PALM_UP`). `nicola.glb` reexportado.
+- **Um .blend por peça:** o `arena.py` salva `arena.blend` (cerca),
+  `arquibancada.blend` e `predio.blend` (`bpy.data.libraries.write`, uma cena
+  só com a coleção, texturas com caminho relativo) e depois tira a arena da
+  sessão aberta. O `nicola.blend` tinha levado a arena junto, por ter sido
+  salvo na mesma sessão; foi salvo de novo só com o Nicola.
+
+### Decisões e motivos
+- **Canvas em vez de entidades:** um plano e uma textura por suporte (1
+  chamada de desenho) e texto com acento/tamanho livre; as setas vêm de
+  `TYPE_BEATS`, então o desenho acompanha mudanças na regra.
+- **Ordem fixa em config:** `Fogo > Metal > Grama > Eletrico > Agua > Fogo`
+  fecha o ciclo por fora; as outras vantagens viram a estrela de dentro
+  (Fogo × Elétrico, neutro, fica sem seta).
+
+### Pendências
+- Ver no Quest se o pentágono é legível de onde o treinador fica.

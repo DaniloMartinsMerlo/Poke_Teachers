@@ -207,7 +207,7 @@ import {
   advantageMultiplier, beatsOf, calculateDamage, isValidAdvantageMap, simulateDuel, turnOrder,
 } from "../site/src/domain/combat.js";
 import {
-  TEACHER_NAMES, TYPES, TYPE_BEATS, teacherStats, teacherType,
+  TEACHER_NAMES, TYPES, TYPE_BEATS, TYPE_CHART_ORDER, teacherStats, teacherType,
 } from "../site/src/config/teachers.js";
 import { ATTACKS, BALANCE_TEST_POWER, DAMAGE_RULES, POWERUPS } from "../site/src/config/battle.js";
 import {
@@ -243,16 +243,23 @@ test("dano: defesa reduz com retorno decrescente, vantagem de tipo multiplica", 
   assert.equal(advantageMultiplier(null, "grama", beats, rules), 1);
 });
 
-test("tipos: Fogo > Grama > Agua > Fogo; Eletrico > Agua; Grama > Eletrico", () => {
+test("tipos: Fogo > Grama > Agua > Fogo; Eletrico > Agua; Grama > Eletrico; Metal > Grama/Eletrico", () => {
   assert.equal(teacherType("Rodinha"), "fogo");
   assert.equal(teacherType("Fabi"), "grama");
   assert.equal(teacherType("Murilo"), "agua");
   assert.equal(teacherType("Andre"), "eletrico");
-  assert.deepEqual(beatsOf(TYPE_BEATS, "fogo"), ["grama"]);
+  assert.equal(teacherType("Nicola"), "metal");
+  assert.deepEqual(beatsOf(TYPE_BEATS, "fogo"), ["grama", "metal"]);
   assert.deepEqual(beatsOf(TYPE_BEATS, "grama"), ["agua", "eletrico"]);
-  assert.deepEqual(beatsOf(TYPE_BEATS, "agua"), ["fogo"]);
+  assert.deepEqual(beatsOf(TYPE_BEATS, "agua"), ["fogo", "metal"]);
   assert.deepEqual(beatsOf(TYPE_BEATS, "eletrico"), ["agua"]);
+  assert.deepEqual(beatsOf(TYPE_BEATS, "metal"), ["grama", "eletrico"]);
   assert.ok(isValidAdvantageMap(TYPE_BEATS, Object.keys(TYPES)));
+  // Pentágono do suporte: todos os tipos, uma vez cada, e cada um vence o seguinte.
+  assert.deepEqual([...TYPE_CHART_ORDER].sort(), Object.keys(TYPES).sort());
+  TYPE_CHART_ORDER.forEach((type, i) => {
+    assert.ok(beatsOf(TYPE_BEATS, type).includes(TYPE_CHART_ORDER[(i + 1) % TYPE_CHART_ORDER.length]), type);
+  });
   // Vantagem mútua ou tipo que nunca perde: inválido.
   assert.equal(isValidAdvantageMap({ A: ["B"], B: ["A"], C: ["A"] }, ["A", "B", "C"]), false);
   assert.equal(isValidAdvantageMap({ A: ["B", "C"], B: ["C"], C: [] }, ["A", "B", "C"]), false);
@@ -1032,4 +1039,23 @@ test("time: mensagens team/teams validadas no protocolo", () => {
   assert.equal(isValidMsg({ type: "team", team: ["Fabi", "Fabi", "Andre"] }), false);
   assert.ok(isValidMsg({ type: "teams", p1: ["Fabi", "Murilo", "Andre"], p2: ["Rodinha", "Murilo", "Fabi"] }));
   assert.equal(isValidMsg({ type: "teams", p1: ["Fabi", "Murilo", "Andre"] }), false);
+});
+
+// ---------------------------------------------------------------------
+// Nicola (metal): Imitação = o "Senhores e Senhoritas" do Murilo; moai no desmaio
+import { FAINT_FX } from "../site/src/config/vfx.js";
+
+test("Nicola: Imitacao tem o mesmo efeito e o mesmo áudio do Senhores e Senhoritas", () => {
+  assert.equal(ATTACK_FX.imitacao, ATTACK_FX["senhores-e-senhoritas"]);
+  assert.equal(SOUNDS.imitacao.file, SOUNDS["senhores-e-senhoritas"].file);
+  const sounds = soundsForTurnAction({ kind: "attack", id: "imitacao", actorName: "Nicola", targetName: "Fabi", damage: 9, missed: false, multiplier: 1, fainted: false });
+  assert.ok(sounds.some((s) => s.id === "imitacao" && s.source === "actor"));
+  assert.equal(cryForTeacher("Nicola"), "cry-nicola");
+});
+
+test("Nicola: o moai cai no quadro 25 do Desmaio e o deixa achatado", () => {
+  const moai = FAINT_FX.Nicola;
+  assert.equal(moai.kind, "drop");
+  assert.equal(moai.after + moai.fall, 800); // (25 - 1) / 30 s
+  assert.ok(moai.rest > 0 && moai.rest < 0.25);
 });

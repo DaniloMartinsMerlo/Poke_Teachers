@@ -1,36 +1,24 @@
-import { BLEACHERS, COLORS } from "../../config/arena.js";
+import { ARENA_MODELS, BLEACHERS } from "../../config/arena.js";
 import { createEntity, vec3 } from "../../utils/entity.js";
 
-// Arquibancada lateral: degraus cada vez mais altos e um muro ao fundo.
-// "side" escolhe o lado (e as cores): esquerda vermelha, direita azul.
+// Arquibancada de madeira do Inteli (lado esquerdo): o modelo do Blender
+// (degraus, escada com corrimãos amarelos, "FUTURO" nos espelhos, grade no
+// alto) e caixas físicas invisíveis com a forma dos degraus.
 AFRAME.registerComponent("arena-bleachers", {
-  schema: {
-    side: { default: "left", oneOf: ["left", "right"] },
-  },
-
   init() {
-    const direction = this.data.side === "left" ? -1 : 1;
-    const [colorA, colorB] = BLEACHERS.colors[this.data.side];
     const { firstStepX, stepWidth, stepHeights, length, backWall } = BLEACHERS;
-
-    const steps = stepHeights.map((height, index) => createEntity("a-box", {
-      position: vec3(direction * (firstStepX + index * stepWidth), height / 2, 0),
-      width: stepWidth,
+    const body = (x, width, height) => createEntity("a-box", {
+      position: vec3(-x, height / 2, 0),
+      width,
       height,
       depth: length,
-      color: index % 2 === 0 ? colorA : colorB,
-      "physics-body": "shape: box; mass: 0; material: wood",
-    }));
-
-    const back = createEntity("a-box", {
-      position: vec3(direction * backWall.x, backWall.height / 2, 0),
-      width: backWall.width,
-      height: backWall.height,
-      depth: length,
-      color: COLORS.concrete,
+      visible: false,
       "physics-body": "shape: box; mass: 0; material: wood",
     });
-
-    [...steps, back].forEach((child) => this.el.appendChild(child));
+    [
+      ...stepHeights.map((height, index) => body(firstStepX + (index + 0.5) * stepWidth, stepWidth, height)),
+      body(backWall.x, backWall.width, backWall.height),
+      createEntity("a-entity", { "gltf-model": `url(${ARENA_MODELS.bleachers})`, "alpha-coverage": "" }),
+    ].forEach((child) => this.el.appendChild(child));
   },
 });

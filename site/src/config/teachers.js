@@ -22,8 +22,8 @@
 //            (config/teacher-models.js) são escolhidos pelo id.
 //
 // Vantagem por TIPO: TYPE_BEATS diz quais tipos cada tipo vence (lista) —
-// Fogo > Grama > Agua > Fogo, e Eletrico > Agua, Grama > Eletrico. (Com o
-// 5º tipo fecha-se um pentágono.) Contra o tipo que vence, o dano
+// Fogo > Grama > Agua > Fogo, Eletrico > Agua, Grama > Eletrico e Metal >
+// Grama/Eletrico (Fogo e Agua > Metal). Contra o tipo que vence, o dano
 // é multiplicado por STRONG_MULTIPLIER; contra o que perde, por
 // WEAK_MULTIPLIER; mesmo tipo, 1 (config/battle.js).
 //
@@ -41,16 +41,23 @@ export const TYPES = Object.freeze({
   grama: Object.freeze({ label: "Grama", color: "#7bd96f" }),
   agua: Object.freeze({ label: "Agua", color: "#5cb8ff" }),
   eletrico: Object.freeze({ label: "Eletrico", color: "#ffd23f" }),
+  metal: Object.freeze({ label: "Metal", color: "#b8c4d0" }),
 });
 
 // Quais tipos cada tipo vence (cada um vence e perde de pelo menos um; sem
 // vantagem mútua — testado em tests/domain.test.js).
 export const TYPE_BEATS = Object.freeze({
-  fogo: Object.freeze(["grama"]),
+  fogo: Object.freeze(["grama", "metal"]),
   grama: Object.freeze(["agua", "eletrico"]),
-  agua: Object.freeze(["fogo"]),
+  agua: Object.freeze(["fogo", "metal"]),
   eletrico: Object.freeze(["agua"]),
+  metal: Object.freeze(["grama", "eletrico"]),
 });
+
+// Ordem dos tipos em volta do pentágono de vantagens (lateral do suporte das
+// pokébolas): cada um vence o seguinte (Fogo > Metal > Grama > Eletrico >
+// Agua > Fogo); as outras vantagens viram as setas de dentro (estrela).
+export const TYPE_CHART_ORDER = Object.freeze(["fogo", "metal", "grama", "eletrico", "agua"]);
 
 export const TEACHERS = Object.freeze({
   // Grama. Equilibrada. Calma e sorridente, com o cachorrinho do lado.
@@ -95,6 +102,17 @@ export const TEACHERS = Object.freeze({
       { id: "iai", label: "IAI", power: 40, accuracy: 90, pp: 10 },
       { id: "que", label: "Que?", power: 50, accuracy: 80, pp: 8 },
       { id: "sai-cachorro", label: "Sai Cachorro", power: 60, accuracy: 65, pp: 5 },
+    ].map(Object.freeze)),
+  }),
+  // Metal. Calmo, muito calmo: defesa alta, lento. O notebook é a arma; a
+  // Imitação é o "Senhores e Senhoritas" do Murilo (mesmo efeito e som).
+  Nicola: Object.freeze({
+    image: "Nicola.jpg", type: "metal", hp: 110, attack: 50, defense: 70, speed: 35,
+    attacks: Object.freeze([
+      { id: "imitacao", label: "Imitacao", power: 30, accuracy: 100, pp: 15 },
+      { id: "pacoca", label: "Pacoca", power: 40, accuracy: 90, pp: 10 },
+      { id: "notebookada", label: "Notebookada", power: 50, accuracy: 80, pp: 8 },
+      { id: "tela-azul", label: "Tela Azul", power: 60, accuracy: 65, pp: 5 },
     ].map(Object.freeze)),
   }),
 });

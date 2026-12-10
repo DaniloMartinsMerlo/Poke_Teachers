@@ -16,6 +16,9 @@ const report = (obj) => { const pre = document.createElement("pre"); pre.id = "e
 async function run() {
   const scene = document.querySelector("a-scene");
   step("start"); while (!scene.hasLoaded) await wait(50); step("loaded");
+  // Às vezes o headless dispara o rAF mesmo assim, e o tempo real se soma ao
+  // dos quadros simulados (efeitos e animações pulam etapas): desliga o loop.
+  scene.renderer.setAnimationLoop(null);
   // CPU desligada: o J2 é controlado à mão até a partida completa no fim.
   const cpuEl = scene.querySelector("[cpu-player]");
   cpuEl.setAttribute("cpu-player", "enabled", false);
@@ -447,6 +450,10 @@ async function run() {
   leftHand.emit("pinchmoved", { position: slot.clone().add(new THREE.Vector3(0.12, 0.1, 0.05)).applyMatrix4(rigInv) });
   await frame();
   out.slotHighlighted = scene.querySelector("[ball-rack]").components["ball-rack"].markers[0].dataset.active === "true";
+  // Pentágono de vantagens na lateral do suporte: uma seta por vantagem de tipo.
+  const chart = scene.querySelector("[ball-rack] [type-chart]")?.components["type-chart"];
+  out.typeChartArrows = chart?.arrows.length ?? null;
+  out.typeChartTextured = !!chart?.el.getObject3D("mesh")?.material.map;
   leftHand.emit("pinchended", {});
   for (let i = 0; i < 60; i++) await frame();
   out.snappedOffsetM = +snapBall.object3D.position.distanceTo(slot).toFixed(3);
@@ -534,7 +541,10 @@ async function run() {
   const opponentCard = () => hud.querySelector(".hud-field-card-opponent");
   out.hudFieldCardShown = !!fieldCard();
   // Com o PokeProf em campo o HUD tem botões, e o raio do mouse os enxerga.
+  // O raycaster só atualiza a lista no tock (quadro desenhado), que o quadro
+  // simulado não chama: atualiza aqui.
   for (let i = 0; i < 3; i++) await frame();
+  cursor.components.raycaster.refreshObjects();
   out.hudPointableByMouse = cursor.components.raycaster.objects.some((o) => o.el?.classList.contains("hud-button"));
   out.hudFieldCardAbovePanel = fieldCard()
     ? fieldCard().object3D.position.y > hud.querySelector("a-plane").getAttribute("height") / 2
@@ -933,6 +943,39 @@ async function run() {
   out.mouseCursorOffInVr = cursor.getAttribute("raycaster").enabled === false;
   scene.emit("exit-vr"); await frame();
   out.mouseCursorBackAfterVr = cursor.getAttribute("raycaster").enabled === true;
+  // Nicola (metal): modelo, Tela Azul, Paçoca voando e o moai caindo no desmaio.
+  flow.startMatch("cpu"); await frame();
+  scene.emit("teamschosen", { p1: ["Nicola", "Fabi", "Murilo"], p2: ["Fabi", "Murilo", "Rodinha"], local: "p1" }); await frame();
+  await drop(p1Rack.balls[0], 0, 4);
+  await drop(p2Rack.balls[0], 0, -4);
+  const nicola = document.querySelector('.released-pokemon[data-player="p1"]')?.firstChild?.components["teacher-model"];
+  for (let i = 0; i < 100 && !nicola?.mixer; i++) await wait(50);
+  for (let i = 0; i < 100 && Object.keys(vfx.templates).length < vfx.el.querySelectorAll(".vfx-template").length; i++) await wait(50);
+  out.nicolaClips = Object.keys(nicola?.actions || {}).sort().join(",");
+  out.nicolaAnchors = Object.entries(nicola?.anchors || {}).map(([k, o]) => `${k}:${o.name}`).sort().join(",");
+  const nicolaAttack = (id) => scene.emit("turnaction", { kind: "attack", player: "p1", target: "p2", actorName: "Nicola", targetName: "Fabi", id, label: id, damage: 1, missed: false, fainted: false, ppLeft: 3 });
+  nicolaAttack("tela-azul");
+  for (let i = 0; i < 45; i++) await frame(); // > 567 ms: a tela aparece no alvo
+  out.nicolaTelaAzulClip = nicola?.current ?? null;
+  out.vfxBlueScreen = vfx.jobs.some((j) => j.fx.kind === "screen" && !!j.text?.querySelector("a-plane"));
+  for (let i = 0; i < 100; i++) await frame();
+  out.vfxBlueScreenGone = !vfx.jobs.some((j) => j.fx.kind === "screen");
+  nicolaAttack("pacoca");
+  for (let i = 0; i < 40; i++) await frame(); // > 500 ms: a paçoca sai da mão
+  out.vfxPacocaFlying = vfx.jobs.some((j) => j.object && j.fx.model?.includes("nicola_pacoca"));
+  const hand = new THREE.Vector3();
+  const nicolaPos = nicola?.el.object3D.getWorldPosition(new THREE.Vector3());
+  out.nicolaHandAnchorNearBody = nicola?.anchorWorld("hand", hand) ? +hand.distanceTo(nicolaPos).toFixed(2) : null;
+  for (let i = 0; i < 80; i++) await frame();
+  scene.emit("turnaction", { kind: "attack", player: "p2", target: "p1", actorName: "Fabi", targetName: "Nicola", id: "raio-verde", label: "Raio Verde", damage: 999, missed: false, fainted: true, ppLeft: 3 });
+  for (let i = 0; i < 60; i++) await frame(); // impacto (420 ms) + 400 ms: o moai começa a cair
+  const moaiJob = () => vfx.jobs.find((j) => j.fx.kind === "drop");
+  out.moaiSpawned = !!moaiJob()?.object; // a janela de queda (400 ms) é curta demais para checar
+  for (let i = 0; i < 40; i++) await frame();
+  out.moaiLanded = !!moaiJob()?.impacted;
+  out.nicolaFaintClip = nicola?.current ?? null;
+  flow.openMenu(); await frame();
+  out.moaiClearedOnReset = !moaiJob() && !scene.object3D.children.some((o) => o.isGroup && o.children[0]?.name?.startsWith("Moai"));
   out.gameAudioEvents = [...new Set(sounded)];
   out.errors = errors;
   report(out);

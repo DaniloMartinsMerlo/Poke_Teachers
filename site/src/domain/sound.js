@@ -5,6 +5,7 @@ const TEACHER_CRY = Object.freeze({
   Murilo: "cry-murilo",
   Fabi: "cry-fabi",
   Andre: "cry-andre",
+  Nicola: "cry-nicola",
 });
 
 // Som próprio de quem leva o golpe (além do impacto genérico), por professor.

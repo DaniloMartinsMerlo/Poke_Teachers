@@ -20,9 +20,11 @@ para **Concluídas** (no fim) em uma linha e registre os detalhes em
 
 - [ ] Novo som de plateia para a arena (os três provisórios foram removidos
   a pedido do usuário). Na batalha não há música; a torcida faz o clima.
-- [ ] Vozes dos professores: trocar os sons procedurais pelas gravações
-  autorizadas (decidido: misto, gravações reais em alguns golpes e efeitos
-  CC0 no resto). Inclui a gravação do "Que?" do André.
+- [ ] Vozes dos professores: trocar os sons procedurais restantes pelas
+  gravações autorizadas (decidido: misto, gravações reais em alguns golpes e
+  efeitos CC0 no resto). Já gravados: André (entrada, dano, IAI, Sai Cachorro)
+  e Murilo (Senhores e Senhoritas, Risada Ensurdecedora). Falta o "Que?" do
+  André e demais falas.
 - [ ] Possível som de pedra na queda do moai (desmaio do Nicola).
 
 ### Batalha
@@ -61,7 +63,8 @@ para **Concluídas** (no fim) em uma linha e registre os detalhes em
   no desmaio, sons.
 - [ ] Arena: tela da cerca de longe, letras e logo, desempenho, cerca de 1 m,
   pentágono do suporte legível de onde o treinador fica.
-- [ ] Áudio: posição, volume, atraso, equilíbrio e J1 x J2.
+- [ ] Áudio: posição, volume, atraso, equilíbrio, falas do Murilo (e Imitação
+  do Nicola) e J1 x J2.
 
 ## Ideias
 

@@ -1,6 +1,6 @@
 # Status Report — Poke Teachers VR
 
-Danilo · atualizado em 10/12/2026
+Danilo · atualizado em 15/12/2026
 
 ## Sobre o projeto
 
@@ -700,6 +700,18 @@ novo na escolha do time, justamente onde o jogador precisa decidir.
 **O que aprendi:** em VR o tamanho que importa é o ângulo que a letra ocupa no
 olho, não o tamanho em metros; pensar assim tornou a regra simples de seguir
 em qualquer painel.
+
+### 15/12 — Falas gravadas do Murilo
+
+**Decisões:** substituí os áudios provisórios de "Senhores e Senhoritas" e
+"Risada Ensurdecedora" pelas gravações reais do Murilo, convertidas para MP3
+mono com volume normalizado no mesmo padrão das falas do André. Como a Imitação
+do Nicola reutiliza o áudio de "Senhores e Senhoritas", ela ganhou a voz real
+junto.
+
+**O que aprendi:** manter um catálogo único de sons facilita trocar efeitos
+provisórios por gravações reais sem mexer na lógica da batalha nem repetir
+arquivos entre professores que compartilham a mesma fala.
 
 ## Próximos passos
 

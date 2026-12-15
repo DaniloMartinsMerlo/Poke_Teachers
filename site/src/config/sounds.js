@@ -79,12 +79,12 @@ export const SOUNDS = Object.freeze({
   "fumaca-neles": sfx("fumaca-neles.mp3", "Fumaca Neles", "rodinha", { prof: "Rodinha", clip: "FumacaNeles", volume: 0.9 }),
   reprovar: sfx("reprovar.mp3", "Reprovar", "rodinha", { prof: "Rodinha", clip: "Reprovar", volume: 0.95 }),
 
-  // ---------------- P2: Murilo ----------------
+  // ---------------- P2: Murilo (senhores-e-senhoritas e risada-ensurdecedora gravados) ----------------
   "cry-murilo": sfx("cry-murilo.mp3", "Grito Murilo", "murilo", { prof: "Murilo", clip: "Parado", volume: 0.9 }),
   capturar: sfx("capturar.mp3", "Capturar", "murilo", { prof: "Murilo", clip: "Capturar", volume: 0.9 }),
   "capturar-filho": sfx("capturar-filho.mp3", "Capturar (ultimo PP: filho!)", "murilo", { prof: "Murilo", clip: "CapturarFilho", volume: 0.95 }),
-  "senhores-e-senhoritas": sfx("senhores-e-senhoritas.mp3", "Senhores e Senhoritas", "murilo", { prof: "Murilo", clip: "SenhoresESenhoritas", volume: 0.9 }),
-  "risada-ensurdecedora": sfx("risada-ensurdecedora.mp3", "Risada Ensurdecedora", "murilo", { prof: "Murilo", clip: "RisadaEnsurdecedora", volume: 0.9 }),
+  "senhores-e-senhoritas": sfx("senhores-e-senhoritas.mp3", "Senhores e Senhoritas", "murilo", { prof: "Murilo", clip: "SenhoresESenhoritas", volume: 0.95 }),
+  "risada-ensurdecedora": sfx("risada-ensurdecedora.mp3", "Risada Ensurdecedora", "murilo", { prof: "Murilo", clip: "RisadaEnsurdecedora", volume: 0.95 }),
   "peso-na-consciencia": sfx("peso-na-consciencia.mp3", "Peso na Consciencia", "murilo", { prof: "Murilo", clip: "PesoNaConsciencia", volume: 0.95 }),
 
   // ---------------- P2: Fabi ----------------
@@ -100,11 +100,11 @@ export const SOUNDS = Object.freeze({
   iai: sfx("iai.mp3", "IAI", "andre", { prof: "Andre", clip: "Iai", volume: 0.95 }),
   "sai-cachorro": sfx("sai-cachorro.mp3", "Sai Cachorro", "andre", { prof: "Andre", clip: "SaiCachorro", volume: 0.95 }),
   peteleco: sfx("peteleco.mp3", "Peteleco", "andre", { prof: "Andre", clip: "Peteleco", volume: 0.9 }),
-  que: sfx("que.mp3", "Que? (provisorio)", "andre", { prof: "Andre", clip: "Que", volume: 0.9 }),
+  que: sfx("que.mp3", "Que?", "andre", { prof: "Andre", clip: "Que", volume: 0.9 }),
 
   // ---------------- P2: Nicola (gerados; Imitacao usa o áudio do Murilo) ----------------
   "cry-nicola": sfx("cry-nicola.mp3", "Entrada Nicola", "nicola", { prof: "Nicola", clip: "Parado", volume: 0.85 }),
-  imitacao: sfx("senhores-e-senhoritas.mp3", "Imitacao (Senhores e Senhoritas)", "nicola", { prof: "Nicola", clip: "Imitacao", volume: 0.9 }),
+  imitacao: sfx("senhores-e-senhoritas.mp3", "Imitacao (Senhores e Senhoritas)", "nicola", { prof: "Nicola", clip: "Imitacao", volume: 0.95 }),
   pacoca: sfx("pacoca.mp3", "Pacoca", "nicola", { prof: "Nicola", clip: "Pacoca", volume: 0.9 }),
   notebookada: sfx("notebookada.mp3", "Notebookada", "nicola", { prof: "Nicola", clip: "Notebookada", volume: 0.9 }),
   "tela-azul": sfx("tela-azul.mp3", "Tela Azul", "nicola", { prof: "Nicola", clip: "TelaAzul", volume: 0.9 }),

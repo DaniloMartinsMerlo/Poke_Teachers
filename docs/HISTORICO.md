@@ -1224,7 +1224,7 @@ professores.
   "IAI" voando.
 - **Sons:** `iai`, `sai-cachorro`, `cry-andre` ("Fimose", entrada) e
   `hurt-andre` ("Ain") convertidos das gravações na raiz (FFmpeg, mono,
-  loudnorm); `peteleco` e `que` (provisório) gerados. `domain/sound.js →
+  loudnorm); `peteleco` e `que` gerados. `domain/sound.js →
   hurtForTeacher`: som próprio de quem leva golpe (não toca no desmaio nem no
   erro). Removidos o primeiro segundo e um segundo final sem fala de
   `cry-andre.mp3`, para cortar a introdução e a pausa. Créditos em
@@ -1667,3 +1667,28 @@ um tutorial antes da partida, e "bastava usar sempre o golpe mais forte".
   frente (`0.085 * exp(-(th / 0.95)²)`), diminuindo para os lados; costeletas
   (que encontram a barba) e nuca iguais. Pedido do usuário: o Nicola tem mais
   testa (1ª tentativa com 5 cm ficou pouco). `nicola.glb` reexportado (~788 KB).
+
+## 2026-12-15 — Falas gravadas do Murilo (Senhores e Senhoritas, Risada)
+
+### Mudanças
+- Substituídos os áudios procedurais `site/assets/sounds/senhores-e-senhoritas.mp3`
+  (2,51 s) e `site/assets/sounds/risada-ensurdecedora.mp3` (2,61 s) pelas
+  gravações do Murilo (`Senhores.m4a.mp4` e `Risada.m4a.mp4`, removidas da
+  raiz após conversão em MP3 mono, 44,1 kHz, 64 kbps, `loudnorm` -16 LUFS).
+- Como o golpe `imitacao` do Nicola já aponta para `senhores-e-senhoritas.mp3`,
+  ele também passa a usar a gravação real.
+- Volume dos três registros (`senhores-e-senhoritas`, `risada-ensurdecedora`,
+  `imitacao`) ajustado de `0.9` para `0.95` em `site/src/config/sounds.js`, no
+  mesmo patamar das gravações do André. Créditos atualizados em
+  `site/assets/sounds/CREDITOS.md`.
+
+### Decisões e motivos
+- Mantido o mesmo pipeline FFmpeg (`-ac 1 -ar 44100 -b:a 64k` + `loudnorm`)
+  usado nas gravações do André para manter volume e peso consistentes no áudio
+  posicional 3D.
+- Os dois arquivos originais já começam imediatamente com fala, sem silêncio
+  inicial, então não houve corte no início.
+
+### Pendências
+- Validar no Quest 3 o volume e a sincronia das falas do Murilo (e da Imitação
+  do Nicola) com as animações dos golpes.

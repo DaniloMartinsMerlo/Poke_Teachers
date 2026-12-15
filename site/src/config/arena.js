@@ -15,6 +15,7 @@ export const ARENA_MODELS = Object.freeze({
   fence: `${ARENA_MODEL_DIR}/cerca.glb`,
   bleachers: `${ARENA_MODEL_DIR}/arquibancada.glb`,
   building: `${ARENA_MODEL_DIR}/predio.glb`,
+  crowd: `${ARENA_MODEL_DIR}/plateia.glb`,
 });
 
 // Areia: cobre todo o lado de dentro da cerca; a textura repete a cada `tile` m.

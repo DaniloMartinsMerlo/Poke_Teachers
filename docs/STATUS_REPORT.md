@@ -713,6 +713,21 @@ junto.
 provisórios por gravações reais sem mexer na lógica da batalha nem repetir
 arquivos entre professores que compartilham a mesma fala.
 
+**No mesmo dia — plateia na arquibancada:** criei uma plateia diversificada
+(homens, mulheres e crianças com diferentes tons de pele, cabelos, acessórios e
+roupas coloridas) distribuída nos degraus da arquibancada, deixando a escada
+central livre e colocando as crianças nos degraus mais baixos para não ficarem
+escondidas. Em vez de usar esqueletos completos para dezenas de pessoas, separei
+cada pessoa em quatro peças articuladas (corpo, cabeça e braços), mantendo o
+desempenho leve para o Quest 3. A plateia tem movimentação própria durante a
+luta e reage aos momentos marcantes: vibra com pulos e braços erguidos em
+ataques super efetivos, leva susto quando um PokeProf desmaia e comemora sem
+parar na vitória da partida.
+
+**O que aprendi:** a primeira versão dos personagens ficou com cabelos e
+proporções destoando dos professores; refazer os cabelos acompanhando o formato
+da cabeça e ajustar as proporções deixou a plateia integrada ao estilo do jogo.
+
 ## Próximos passos
 
 1. Encontrar e integrar novos sons de plateia; validar o áudio espacial e o

@@ -996,6 +996,25 @@ async function run() {
   out.nicolaFaintClip = nicola?.current ?? null;
   flow.openMenu(); await frame();
   out.moaiClearedOnReset = !moaiJob() && !scene.object3D.children.some((o) => o.isGroup && o.children[0]?.name?.startsWith("Moai"));
+
+  // Plateia diversificada na arquibancada e reações aos eventos do jogo.
+  const crowd = document.querySelector("[arena-crowd]")?.components["arena-crowd"];
+  for (let i = 0; i < 100 && (!crowd || crowd.spectators.length === 0); i++) await wait(50);
+  out.crowdCount = crowd?.spectators.length ?? 0;
+  out.crowdCategories = [...new Set((crowd?.spectators || []).map((s) => s.seat.category))].sort().join(",");
+  scene.emit("turnaction", { kind: "attack", player: "p1", target: "p2", actorName: "Rodinha", targetName: "Fabi", id: "reprovar", label: "Reprovar", damage: 50, missed: false, multiplier: 1.5, fainted: false, ppLeft: 4 });
+  await frame();
+  out.crowdCheerMode = crowd?.state.mode ?? null;
+  scene.emit("pokeproffainted", { player: "p2" });
+  await frame();
+  out.crowdGaspMode = crowd?.state.mode ?? null;
+  scene.emit("gameover", { winner: "p1", loser: "p2" });
+  await frame();
+  out.crowdVictoryMode = crowd?.state.mode ?? null;
+  scene.emit("gamereset");
+  await frame();
+  out.crowdResetMode = crowd?.state.mode ?? null;
+
   out.gameAudioEvents = [...new Set(sounded)];
   out.errors = errors;
   report(out);

@@ -61,8 +61,9 @@ para **Concluídas** (no fim) em uma linha e registre os detalhes em
 - [ ] André: golpes, efeitos e sons.
 - [ ] Nicola: barba e notebook de longe, Tela Azul (notebook na palma), moai
   no desmaio, sons.
-- [ ] Arena: tela da cerca de longe, letras e logo, desempenho, cerca de 1 m,
-  pentágono do suporte legível de onde o treinador fica.
+- [ ] Arena: tela da cerca de longe, letras e logo, desempenho (com a plateia de
+  34 pessoas na arquibancada e suas reações), cerca de 1 m, pentágono do
+  suporte legível de onde o treinador fica.
 - [ ] Áudio: posição, volume, atraso, equilíbrio, falas do Murilo (e Imitação
   do Nicola) e J1 x J2.
 
@@ -88,7 +89,8 @@ Detalhes em `docs/HISTORICO.md`.
   com cena e sons provisórios (Rodinha, Murilo, Fabi, André, Nicola).
 - Tipos em pentágono (cada um vence dois e perde de dois) e seleção do time
   (3 de 5, time do adversário escondido).
-- Arena com a cara do Inteli e pentágono de vantagens no suporte.
+- Arena com a cara do Inteli, pentágono de vantagens no suporte e plateia
+  diversificada (homens, mulheres e crianças) reativa na arquibancada.
 - Feedback de jogador (10/12): HUD mais à frente, "Sua vez" no status,
   tutorial antes de toda partida, golpe de cobertura com símbolo do tipo,
   escala única de texto nos painéis e pentágono ao lado do menu.

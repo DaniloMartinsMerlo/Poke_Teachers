@@ -1692,3 +1692,46 @@ um tutorial antes da partida, e "bastava usar sempre o golpe mais forte".
 ### Pendências
 - Validar no Quest 3 o volume e a sincronia das falas do Murilo (e da Imitação
   do Nicola) com as animações dos golpes.
+
+## 2026-12-15 — Plateia diversificada e reativa na arquibancada
+
+### Mudanças
+- **Modelagem no Blender (`blender/scripts/crowd.py` → `blender/plateia.blend` e
+  `site/assets/models/arena/plateia.glb`, ~1 MB):** 8 arquétipos estilizados no
+  padrão dos professores — 3 homens (`HomemA` cabelo curto, `HomemB` boné e
+  barba, `HomemC` crespo e óculos), 3 mulheres (`MulherA` cabelo longo,
+  `MulherB` rabo de cavalo e saia, `MulherC` cacheado bob e vestido) e 2
+  crianças (`CriancaA` boné para trás e shorts, `CriancaB` maria-chiquinha e
+  saia). Cada um tem 4 partes articuladas com pivô nas juntas (`Corpo`,
+  `Cabeca`, `BracoL`, `BracoR`), cores fixas em vertex color (`CR_Base`) e
+  camiseta/vestido no material `CR_Roupa` (trocado por 10 cores em tempo de
+  execução).
+- **Configuração e domínio (`site/src/config/crowd.js`, `site/src/domain/crowd.js`):**
+  `buildCrowdSeats` distribui 34 espectadores nos 7 degraus e nas duas alas da
+  arquibancada (fora da escada central, crianças nos degraus mais baixos,
+  virados para o centro da quadra). Máquina de estado com prioridade
+  `VICTORY > GASP > CHEER > IDLE` e `spectatorPose` para cada modo.
+- **Componente A-Frame (`site/src/components/scene/arena-crowd.js`,
+  registrado em `main.js` e `index.html`):** movimentação própria contínua em
+  `idle` (balanço, cabeça acompanhando o jogo, braços soltos) e reações a
+  ataques super efetivos (`cheer`: pulos e braços no alto), derrota/desmaio de
+  PokeProf (`gasp`: susto, mãos perto da cabeça e balançar de cabeça) e vitória
+  da partida (`victory`: festa contínua até o reset/menu).
+- **Testes:** 3 novos testes em `tests/domain.test.js` (104/104) e verificações
+  e2e em `tests/e2e/check.js` (`crowdCount: 34`, `crowdCategories`,
+  `crowdCheerMode`, `crowdGaspMode`, `crowdVictoryMode`, `crowdResetMode`).
+
+### Decisões e motivos
+- **4 partes rígidas articuladas por pessoa em vez de armature com skinning:**
+  permite animar 34 espectadores independentes no Quest 3 com custo mínimo de
+  CPU, mantendo as poses expressivas (pulos, cabeça e braços).
+- **Cabelos esculpidos por casco sobre o crânio (`hair_shell`):** primeira
+  versão com elipsoides simples ficou com cabelos fora do padrão; refeito com
+  a mesma técnica de contorno de crânio de `nicola.py` após feedback do usuário.
+- **Vertex color + pool compartilhado de 10 materiais `CR_Roupa`:** garante
+  diversidade visual (tons de pele, cabelo, calças, roupas) sem multiplicar
+  materiais por clone.
+
+### Pendências
+- Validar no Quest 3 o desempenho (FPS) com os 34 espectadores na arquibancada,
+  o enquadramento visual de longe e as reações durante uma partida real.

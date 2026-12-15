@@ -1120,3 +1120,69 @@ test("texto: wrap-count pela largura aparente do caractere", () => {
   assert.ok(TEXT_SIZES.small < TEXT_SIZES.body && TEXT_SIZES.body < TEXT_SIZES.title && TEXT_SIZES.title < TEXT_SIZES.display);
   assert.equal(wrapCount(0.001, 2, 1), 1);
 });
+
+// Plateia da arquibancada (config/crowd.js, domain/crowd.js).
+import { CROWD_LAYOUT, CROWD_MODES } from "../site/src/config/crowd.js";
+import { BLEACHERS } from "../site/src/config/arena.js";
+import {
+  buildCrowdSeats,
+  createCrowdState,
+  reactionForTurnAction,
+  spectatorPose,
+  stepCrowdState,
+  triggerCrowdReaction,
+} from "../site/src/domain/crowd.js";
+
+test("plateia: distribui homens, mulheres e crianças nos degraus, fora da escada central", () => {
+  const seats = buildCrowdSeats();
+  assert.equal(seats.length, CROWD_LAYOUT.count);
+  const counts = { man: 0, woman: 0, child: 0 };
+  for (const s of seats) {
+    counts[s.category] = (counts[s.category] || 0) + 1;
+    assert.ok(BLEACHERS.stepHeights.includes(s.y), `altura inválida: ${s.y}`);
+    assert.ok(s.x < -BLEACHERS.firstStepX, `x fora da arquibancada: ${s.x}`);
+    assert.ok(Math.abs(s.z) >= CROWD_LAYOUT.stairClearHalfZ - 0.01, `ocupou a escada: z=${s.z}`);
+    assert.ok(Math.abs(s.z) <= BLEACHERS.length / 2, `fora do comprimento: z=${s.z}`);
+    assert.ok(s.yaw > 0.8 && s.yaw < 2.4, `não virado para a quadra: yaw=${s.yaw}`);
+  }
+  assert.ok(counts.man >= 6 && counts.woman >= 6 && counts.child >= 6, JSON.stringify(counts));
+});
+
+test("plateia: reage a ataque super efetivo, desmaio e vitória respeitando prioridades", () => {
+  assert.equal(reactionForTurnAction({ kind: "attack", missed: false, multiplier: 1.5, fainted: false }), CROWD_MODES.CHEER);
+  assert.equal(reactionForTurnAction({ kind: "attack", missed: false, multiplier: 1.5, fainted: true }), CROWD_MODES.GASP);
+  assert.equal(reactionForTurnAction({ kind: "attack", missed: false, multiplier: 1, fainted: false }), null);
+  assert.equal(reactionForTurnAction({ kind: "attack", missed: true, multiplier: 1.5, fainted: false }), null);
+
+  let st = createCrowdState();
+  st = triggerCrowdReaction(st, CROWD_MODES.CHEER);
+  assert.equal(st.mode, CROWD_MODES.CHEER);
+  st = triggerCrowdReaction(st, CROWD_MODES.GASP);
+  assert.equal(st.mode, CROWD_MODES.GASP);
+  // CHEER não interrompe GASP
+  st = triggerCrowdReaction(st, CROWD_MODES.CHEER);
+  assert.equal(st.mode, CROWD_MODES.GASP);
+  // Depois da duração volta ao idle
+  st = stepCrowdState(st, 3.0);
+  assert.equal(st.mode, CROWD_MODES.IDLE);
+  // VICTORY fica ativa continuamente e não é interrompida por GASP
+  st = triggerCrowdReaction(st, CROWD_MODES.VICTORY);
+  st = triggerCrowdReaction(st, CROWD_MODES.GASP);
+  st = stepCrowdState(st, 10.0);
+  assert.equal(st.mode, CROWD_MODES.VICTORY);
+  // Reset volta para idle
+  st = triggerCrowdReaction(st, CROWD_MODES.IDLE);
+  assert.equal(st.mode, CROWD_MODES.IDLE);
+});
+
+test("plateia: poses de cheer e victory levantam os braços acima do idle", () => {
+  const seat = buildCrowdSeats()[0];
+  const idle = spectatorPose(seat, { mode: CROWD_MODES.IDLE, elapsed: 0.5, duration: 0, time: 1.2 });
+  const cheer = spectatorPose(seat, { mode: CROWD_MODES.CHEER, elapsed: 0.5, duration: 2.2, time: 1.2 });
+  const gasp = spectatorPose(seat, { mode: CROWD_MODES.GASP, elapsed: 0.5, duration: 2.6, time: 1.2 });
+  const victory = spectatorPose(seat, { mode: CROWD_MODES.VICTORY, elapsed: 0.5, duration: 0, time: 1.2 });
+  assert.ok(cheer.leftArmPitch < -1.5 && cheer.rightArmPitch < -1.5);
+  assert.ok(victory.leftArmPitch < -2.0 && victory.rightArmPitch < -2.0);
+  assert.ok(gasp.leftArmPitch < -1.5);
+  assert.ok(idle.leftArmPitch > -0.5);
+});

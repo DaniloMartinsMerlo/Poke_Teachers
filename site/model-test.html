@@ -272,7 +272,7 @@
       const ALL_TAB = "__todos__";
       const names = Object.keys(TEACHER_MODELS);
       const param = (new URLSearchParams(location.search).get("prof") || "").toLowerCase();
-      let activeProf = param === "todos" ? ALL_TAB : (names.find((n) => n.toLowerCase() === param) || names[0]);
+      let activeProf = names.find((n) => n.toLowerCase() === param) || ALL_TAB;
       let lineupBuilt = false;
 
       function buildLineup() {

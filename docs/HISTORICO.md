@@ -1912,3 +1912,13 @@ um tutorial antes da partida, e "bastava usar sempre o golpe mais forte".
   "bolt"`, `#4db8ff`, como o `Raio Verde` da Fabi, casando com o tipo Água de
   cobertura) e animação `CorrecaoDeFaltas` em `michele_rig.py` atualizada para
   canalizar o raio com as duas mãos à frente (`michele.glb` reexportado).
+- `site/model-test.html`: adicionada aba **"Todos"** (também via `?prof=todos`)
+  que exibe os 6 professores lado a lado na proporção real de altura (`teacherHeight`),
+  com nome acima de cada um, queda do Moai no `Desmaio` do Nicola e botões
+  sincronizados (`Parado`, `Dano`, `Desmaio`).
+- **André lapidado e corrigido na altura (`blender/scripts/andre.py`,
+  `config/teacher-models.js`, `site/assets/img/Andre.jpg`):** cones retos do
+  cabelo substituídos por tufos esculpidos por curvas NURBS mais curtas e
+  orgânicas (`andre.glb` reexportado), `height` ajustado de `1.3` para `1.51`
+  (compensando a caixa dos tufos para corpo e cabeça igualarem Rodinha e Nicola
+  lado a lado) e retrato 3D `Andre.jpg` atualizado mais próximo.

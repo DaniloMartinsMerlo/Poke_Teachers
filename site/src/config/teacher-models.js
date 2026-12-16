@@ -77,8 +77,9 @@ export const TEACHER_MODELS = Object.freeze({
   }),
   Andre: Object.freeze({
     file: "andre.glb",
-    // 1,70 m, como o Rodinha.
-    height: 1.3,
+    // Corpo + cabeça na altura do Rodinha e do Nicola (1,3 m): os tufos do
+    // cabelo aumentam a caixa total em ~16%, por isso height = 1,51.
+    height: 1.51,
     attacks: Object.freeze({
       iai: "Iai",
       "sai-cachorro": "SaiCachorro",

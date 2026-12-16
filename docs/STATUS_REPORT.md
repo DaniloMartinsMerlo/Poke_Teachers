@@ -1,6 +1,6 @@
 # Status Report — Poke Teachers VR
 
-Danilo · atualizado em 15/12/2026
+Danilo · atualizado em 16/12/2026
 
 ## Sobre o projeto
 
@@ -728,16 +728,37 @@ parar na vitória da partida.
 proporções destoando dos professores; refazer os cabelos acompanhando o formato
 da cabeça e ajustar as proporções deixou a plateia integrada ao estilo do jogo.
 
+### 16/12 — Avatar do adversário e menus pré-partida maiores
+
+**Decisões:** criei uma representação visual do treinador adversário do outro
+lado da arena, com boné, jaqueta na cor do jogador e mochila, no mesmo estilo
+da plateia. Contra o computador, o treinador faz gestos próprios para cada
+momento (arremessar a pokébola, apontar dando comando no golpe, vibrar em
+acerto super efetivo, lamentar quando perde um PokeProf e comemorar na vitória).
+No modo de dois jogadores, cada aparelho envia a posição da cabeça, a direção
+do olhar e (quando em VR) a posição das mãos cerca de dez vezes por segundo
+pela conexão direta já existente, e o outro lado suaviza o movimento em tempo
+real — se alguém jogar no PC, os braços ainda fazem os gestos das ações.
+Também ampliei todas as telas pré-partida (menu inicial, tutorial, seleção do
+time, salas e painel de tipos) para ocuparem bem mais espaço no campo de visão.
+
+**O que aprendi:** enviar só a pose resumida (cabeça e mãos) a uma taxa baixa e
+interpolar no receptor deixa o movimento do outro jogador natural sem pesar na
+rede nem exigir animação esquelética pesada.
+
+**Validação no Quest 3 e na rede:** testei o conjunto completo no headset e em
+partidas de dois jogadores na rede — ficaram aprovados os menus pré-partida
+maiores, o HUD de batalha com a nova escala de texto e os símbolos de tipo, o
+André, o Nicola (Tela Azul e moai no desmaio), a arena com a plateia de 34
+pessoas reagindo bem sem pesar no desempenho, o áudio com as falas gravadas do
+Murilo e o avatar do adversário (agora também com animação de caminhada nas
+pernas).
+
 ## Próximos passos
 
-1. Encontrar e integrar novos sons de plateia; validar o áudio espacial e o
-   equilíbrio dos volumes no Quest 3; substituir os sons procedurais dos
-   professores pelas gravações autorizadas.
-2. Validar o Nicola e a arena nova no Quest 3 (tela da cerca, letras,
-   desempenho).
-3. Aplicar a rodada de testes de aceitação no Quest 3 com alunos e coletar as
+1. Escolher e integrar um novo som de plateia para a arena.
+2. Aplicar a rodada de testes de aceitação no Quest 3 com colegas e coletar as
    respostas do questionário (imersão, conforto e compreensão dos turnos).
-4. Validar no Quest 3 o menu de batalha na posição nova, o tutorial e as
-   cores dos botões de ataque; pensar em diferenciar também os golpes fortes.
-5. Implementar o plano B de conexão (servidor TURN ou canal via HTTPS) para
-   partidas J1 x J2 em redes que bloqueiam P2P direto.
+3. Melhorar a escolha de golpes da CPU (olhar o tipo do adversário) e avaliar
+   como diferenciar melhor os golpes fortes do próprio tipo.
+4. Avaliar gestos só com as mãos para resetar e andar sem controle físico.

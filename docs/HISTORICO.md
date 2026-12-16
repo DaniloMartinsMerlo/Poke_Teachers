@@ -1735,3 +1735,91 @@ um tutorial antes da partida, e "bastava usar sempre o golpe mais forte".
 ### Pendências
 - Validar no Quest 3 o desempenho (FPS) com os 34 espectadores na arquibancada,
   o enquadramento visual de longe e as reações durante uma partida real.
+
+## 2026-12-16 — Avatar do treinador adversário (CPU e J1 x J2) e HUD pré-partida maior
+
+### Mudanças
+- **Avatar do treinador (`blender/scripts/trainer.py` → `blender/treinador.blend`
+  e `site/assets/models/arena/treinador.glb`, 135 KB, 5.214 tris):** modelo
+  estilizado no padrão da plateia e dos professores, com boné com emblema,
+  jaqueta aberta com camiseta branca, luvas, mochila e 4 partes articuladas
+  (`Treinador_Corpo`, `Treinador_Cabeca`, `Treinador_BracoL`,
+  `Treinador_BracoR`). O material `TR_Cor` recebe automaticamente a cor do
+  adversário (`#e3350d` para J2, `#2f80ed` para J1).
+- **Configuração, domínio e protocolo (`config/opponent.js`, `domain/opponent.js`,
+  `config/network.js`, `domain/protocol.js`):**
+  - `J1 x COMP`: ações padrão (`idle`, `throw` ao arremessar/soltar pokébola,
+    `command` ao escolher golpe/power-up, `cheer` em super efetivo, `defeat` no
+    desmaio do PokeProf, `victory`/`defeat-final` no fim de jogo).
+  - `J1 x J2`: nova mensagem `MESSAGE_TYPES.POSE` (`buildPoseMessage`) enviada
+    a cada 100 ms (~10 Hz) com posição da cabeça, `yaw`/`pitch` e, quando em VR,
+    posição das mãos (`leftHand`/`rightHand`). O receptor interpola suavemente
+    posição, rotação do corpo/cabeça e converte as mãos VR para ângulos dos
+    braços (`handTargetToArmAngles`); se o outro jogador estiver no PC (sem
+    mãos VR), os braços usam as animações padrão de ação.
+- **Componente (`site/src/components/scene/opponent-avatar.js`, registrado em
+  `main.js` e `index.html`):** aparece na posição do adversário durante a
+  partida e se oculta no menu.
+- **HUDs pré-partida maiores (`config/menu.js → MENU_LAYOUT.scale: 1.38`,
+  `components/game/main-menu.js`):** todas as telas pré-partida (início,
+  tutorial, seleção de time, salas J1 x J2, créditos, som e o pentágono lateral)
+  foram ampliadas em +38% (~1,9× mais área na tela), com o ângulo do painel
+  lateral recalculado para a nova largura.
+- **Testes:** 3 novos testes em `tests/domain.test.js` (107/107) e verificações
+  e2e em `tests/e2e/check.js` (`menuScale: 1.38`, `opponentLoaded`,
+  `opponentVisibleInMatch`, `opponentThrowMode`, `opponentCommandMode`,
+  `opponentVictoryMode`).
+
+### Decisões e motivos
+- **Sincronização de pose a 10 Hz por PeerJS + interpolação no cliente:**
+  evita sobrecarregar a rede P2P mantendo o movimento do adversário fluido no
+  J1 x J2, tanto para jogadores em VR (cabeça + mãos) quanto no PC (cabeça +
+  gestos padrão dos braços).
+- **Escala uniforme `MENU_LAYOUT.scale = 1.38` no `main-menu`:** amplia todas
+  as telas pré-partida e o texto de forma proporcional sem quebrar espaçamentos
+  internos nem a detecção de pinça (`worldToLocal` já considera a escala).
+
+### Pendências
+- Validar no Quest 3: tamanho/conforto dos HUDs pré-partida ampliados (incluindo
+  alcance da pinça), animações do treinador CPU e rastreamento de cabeça/mãos em
+  uma partida J1 x J2 real.
+
+### Ajuste no mesmo dia — sincronia do arremesso da CPU
+- `cpu-player.js → throwProf` agora emite `EVENTS.BALL_THROWN` no instante em
+  que lança a pokébola (antes só disparava `POKEMON_RELEASED` quando a bola já
+  tinha caído no chão, gerando ~1 s de atraso na animação do treinador).
+- `opponent-avatar.js` passou a reagir ao `BALL_THROWN` (e `MESSAGE_TYPES.THROW`
+  no J1 x J2), e a pose `THROW` em `domain/opponent.js` foi ajustada para
+  lançar o braço imediatamente (0,75 s), sem preparo lento depois da bola sair.
+
+### Ajuste no mesmo dia — animação de caminhada nas pernas do treinador
+- `blender/scripts/trainer.py`: pernas separadas do corpo como peças
+  articuladas com pivô nos quadris (`Treinador_PernaL` e `Treinador_PernaR`),
+  reexportado em `treinador.glb` (137 KB).
+- `domain/opponent.js → walkCyclePose` e `opponent-avatar.js`: calcula o
+  deslocamento horizontal do adversário em J1 x J2 e anima o balanço alternado
+  das pernas, leve subida do corpo a cada passo e balanço natural dos braços
+  (quando não está usando mãos VR nem ação ativa). Corrigido também o listener
+  `POKEPROF_FAINTED` para ler `event.target?.dataset?.player`.
+
+### Validação prática no Quest 3 e na rede (16/12)
+- Usuário testou e validou localmente e na rede: HUD com escala nova de texto
+  (28°), menus pré-partida ampliados (`scale: 1.38`), seleção do time e
+  pentágono lateral, botões de ataque com símbolos/SUPER/FRACO, avatar do
+  adversário (J1 x COMP e J1 x J2), André (golpes, `Peteleco` e sons), Nicola
+  (barba, Tela Azul, moai no desmaio e sons), arena nova + desempenho com a
+  plateia de 34 pessoas e suas reações, áudio espacial e falas gravadas do
+  Murilo (e Imitação do Nicola). Itens movidos para **Concluídas** em
+  `docs/A_FAZER.md`.
+
+### Ajuste no mesmo dia — botão "Desistir" no HUD
+- `systems/game-flow.js`: `HUD_ACTIONS.GIVE_UP` agora chama `openMenu()`,
+  voltando para a tela inicial em qualquer partida (no J1 x J2 o sistema
+  `network` já encerra a sala ao voltar ao menu). e2e: `giveUpReturnsToMenu`.
+
+### Ajuste no mesmo dia — altura dos olhos do avatar do adversário
+- `config/opponent.js` e `opponent-avatar.js`: o modelo `treinador.glb` tinha
+  os olhos em ~1,42 m enquanto a câmera do jogador fica em 1,60 m, deixando a
+  visão olhando de cima para o boné. Agora o avatar é escalado automaticamente
+  para alinhar os olhos à altura da câmera (`defaultEyeHeight = 1.6` no J1 x
+  COMP e `remotePose.head.y` em tempo real no J1 x J2).

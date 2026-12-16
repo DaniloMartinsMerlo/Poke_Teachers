@@ -140,6 +140,12 @@ AFRAME.registerComponent("cpu-player", {
     };
     const velocity = ballisticVelocity(from, target, CPU.throw.flightTime, GRAVITY);
     ball.components["physics-body"].launch(from, velocity);
+    this.el.sceneEl.emit(EVENTS.BALL_THROWN, {
+      player: this.player(),
+      ball,
+      from: { x: from.x, y: from.y, z: from.z },
+      velocity,
+    }, false);
     this.thrown = ball;
   },
 

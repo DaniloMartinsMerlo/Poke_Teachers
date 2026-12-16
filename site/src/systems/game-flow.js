@@ -13,8 +13,8 @@ import { NETWORK_ROLES } from "../config/network.js";
 //           "network").
 //
 // Abrir a partida ou voltar ao menu reseta o jogo (GAME_RESET) e avisa
-// GAME_MODE_CHANGED. O botão "Menu" do fim de jogo (HUD_ACTION "menu")
-// volta para a tela inicial.
+// GAME_MODE_CHANGED. Os botões "Menu" (fim de jogo) e "Desistir" (batalha)
+// voltam para a tela inicial (no J1 x J2 o sistema "network" encerra a sala).
 // ----------------------------------------------------------------------
 AFRAME.registerSystem("game-flow", {
   init() {
@@ -23,7 +23,7 @@ AFRAME.registerSystem("game-flow", {
     this.role = null;
     this.switchingMode = false;
     this.onHudAction = ({ detail }) => {
-      if (detail.action === HUD_ACTIONS.MENU) {
+      if (detail.action === HUD_ACTIONS.MENU || detail.action === HUD_ACTIONS.GIVE_UP) {
         this.openMenu();
       }
     };

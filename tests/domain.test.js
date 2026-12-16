@@ -1186,3 +1186,64 @@ test("plateia: poses de cheer e victory levantam os braços acima do idle", () =
   assert.ok(gasp.leftArmPitch < -1.5);
   assert.ok(idle.leftArmPitch > -0.5);
 });
+
+// Avatar do treinador adversário e mensagem de pose J1 x J2.
+import { OPPONENT_MODES } from "../site/src/config/opponent.js";
+import {
+  createOpponentState,
+  handTargetToArmAngles,
+  opponentActionPose,
+  smoothAngle,
+  stepOpponentState,
+  triggerOpponentAction,
+  walkCyclePose,
+} from "../site/src/domain/opponent.js";
+import { buildPoseMessage } from "../site/src/domain/protocol.js";
+
+test("adversário: máquina de ações (throw, command, cheer, defeat, victory) e prioridades", () => {
+  let st = createOpponentState();
+  st = triggerOpponentAction(st, OPPONENT_MODES.COMMAND);
+  assert.equal(st.mode, OPPONENT_MODES.COMMAND);
+  st = triggerOpponentAction(st, OPPONENT_MODES.THROW);
+  assert.equal(st.mode, OPPONENT_MODES.THROW);
+  // COMMAND tem menor prioridade que THROW
+  st = triggerOpponentAction(st, OPPONENT_MODES.COMMAND);
+  assert.equal(st.mode, OPPONENT_MODES.THROW);
+  // Depois da duração volta ao idle
+  st = stepOpponentState(st, 1.5);
+  assert.equal(st.mode, OPPONENT_MODES.IDLE);
+  // VICTORY permanece até reset
+  st = triggerOpponentAction(st, OPPONENT_MODES.VICTORY);
+  st = stepOpponentState(st, 5.0);
+  assert.equal(st.mode, OPPONENT_MODES.VICTORY);
+  const vPose = opponentActionPose(st);
+  assert.ok(vPose.leftArmPitch < -2.0 && vPose.rightArmPitch < -2.0);
+});
+
+test("adversário: smoothAngle escolhe caminho mais curto e handTargetToArmAngles aponta para a mão", () => {
+  const ang = smoothAngle(Math.PI - 0.1, -Math.PI + 0.1, 0.5);
+  assert.ok(Math.abs(Math.abs(ang) - Math.PI) < 0.05);
+  const shoulder = { x: 0, y: 1.1, z: 0 };
+  const forward = handTargetToArmAngles(shoulder, { x: 0, y: 1.1, z: 0.5 }, 0);
+  assert.ok(forward.pitch < -1.3 && forward.pitch > -1.8);
+  const up = handTargetToArmAngles(shoulder, { x: 0, y: 1.6, z: 0.1 }, 0);
+  assert.ok(up.pitch < -2.5);
+  const left = handTargetToArmAngles(shoulder, { x: 0.4, y: 0.8, z: 0 }, 0);
+  assert.ok(left.roll > 0.5);
+
+  const stopped = walkCyclePose(Math.PI / 2, 0);
+  assert.equal(stopped.leftLegPitch, 0);
+  assert.equal(stopped.rightLegPitch, 0);
+  const walking = walkCyclePose(Math.PI / 2, 1);
+  assert.ok(walking.leftLegPitch > 0.5 && walking.rightLegPitch < -0.5);
+  assert.ok(walking.bobY > 0);
+});
+
+test("protocolo: mensagem pose (J1 x J2) com cabeça e mãos opcionais", () => {
+  const p1 = buildPoseMessage({ x: 0.5, y: 1.6, z: 6.8 }, 0.12, -0.05);
+  assert.ok(isValidBattleMessage(p1));
+  assert.equal(p1.leftHand, undefined);
+  const p2 = buildPoseMessage({ x: 0, y: 1.5, z: -7 }, Math.PI, 0, { x: 0.2, y: 1.1, z: -6.7 }, { x: -0.2, y: 1.2, z: -6.6 });
+  assert.ok(isValidBattleMessage(p2));
+  assert.equal(isValidBattleMessage({ type: "pose", head: { x: 0, y: 1 }, yaw: 0, pitch: 0 }), false);
+});

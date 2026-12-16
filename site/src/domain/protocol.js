@@ -105,6 +105,19 @@ export const buildGameOverMessage = (winner, loser) => ({
 
 export const buildResetMessage = () => ({ type: MESSAGE_TYPES.RESET });
 
+/** Pose do jogador no modo J1 x J2 (cabeça + yaw/pitch + mãos opcionais em VR). */
+export function buildPoseMessage(head, yaw, pitch, leftHand = null, rightHand = null) {
+  const msg = {
+    type: MESSAGE_TYPES.POSE,
+    head: packVec3(head),
+    yaw: round3(yaw),
+    pitch: round3(pitch),
+  };
+  if (leftHand) msg.leftHand = packVec3(leftHand);
+  if (rightHand) msg.rightHand = packVec3(rightHand);
+  return msg;
+}
+
 /** A mensagem recebida tem os campos esperados para o seu `type`? */
 export function isValidBattleMessage(msg) {
   if (!msg || typeof msg !== "object" || typeof msg.type !== "string") {
@@ -139,6 +152,10 @@ export function isValidBattleMessage(msg) {
       return isValidTeam(msg.team, TEACHER_NAMES, TEAM_SIZE);
     case MESSAGE_TYPES.TEAMS:
       return isValidTeam(msg.p1, TEACHER_NAMES, TEAM_SIZE) && isValidTeam(msg.p2, TEACHER_NAMES, TEAM_SIZE);
+    case MESSAGE_TYPES.POSE:
+      return isVec3(msg.head) && Number.isFinite(msg.yaw) && Number.isFinite(msg.pitch)
+        && (!msg.leftHand || isVec3(msg.leftHand))
+        && (!msg.rightHand || isVec3(msg.rightHand));
     default:
       return false;
   }

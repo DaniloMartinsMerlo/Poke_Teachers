@@ -48,6 +48,7 @@ import "./components/scene/arena-field.js";
 import "./components/scene/arena-walls.js";
 import "./components/scene/arena-bleachers.js";
 import "./components/scene/arena-crowd.js";
+import "./components/scene/opponent-avatar.js";
 import "./components/scene/arena-building.js";
 import "./components/scene/alpha-coverage.js";
 import "./components/scene/arena-scoreboard.js";

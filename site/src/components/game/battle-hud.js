@@ -705,7 +705,7 @@ AFRAME.registerComponent("battle-hud", {
         return;
       }
       default:
-        // Desistir: por enquanto não faz nada.
+        // Desistir / Menu: tratados pelo sistema "game-flow" (volta à tela inicial).
     }
   },
 

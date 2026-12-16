@@ -159,6 +159,7 @@ export const CREDITS_TEACHER = "Murilo";
 //   frente dela.
 export const MENU_LAYOUT = Object.freeze({
   distance: 1.4,
+  scale: 1.38,
   drop: 0.15,
   minHeight: 0.9,
   headReadyHeight: 0.5,

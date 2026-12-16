@@ -63,6 +63,9 @@ export const MESSAGE_TYPES = Object.freeze({
   // J2 os dois times (a partida começa).
   TEAM: "team",
   TEAMS: "teams",
+  // Pose do jogador no modo J1 x J2 (cabeça + mãos em VR, ~10 Hz) para
+  // animar o avatar do adversário em tempo real.
+  POSE: "pose",
 });
 
 // Código em uso no servidor: tenta outro, até este número de vezes.

@@ -538,7 +538,9 @@ async function run() {
   await press("feriado");
   out.hudBackToMainAfterChoice = hud.dataset.page;
   await press("giveup");
-  out.hudGiveUpStays = hud.dataset.page;
+  out.hudGiveUpReturnsToMenu = flow.isMenu();
+  flow.startMatch("cpu");
+  await frame();
 
   // Um pokémon por jogador; distinção por dono; trocar traz a bola de volta.
   const rackOf = (p) => scene.querySelector(`[ball-rack*="${p}"]`).components["ball-rack"];
@@ -1014,6 +1016,27 @@ async function run() {
   scene.emit("gamereset");
   await frame();
   out.crowdResetMode = crowd?.state.mode ?? null;
+
+  // HUD pré-partida ampliado (scale > 1) e avatar do adversário (J1 x COMP + pose J1 x J2).
+  out.menuScale = +menuEl.object3D.scale.x.toFixed(2);
+  const opp = document.querySelector("[opponent-avatar]")?.components["opponent-avatar"];
+  for (let i = 0; i < 100 && !opp?.parts; i++) await wait(50);
+  out.opponentLoaded = Boolean(
+    opp?.parts?.body && opp?.parts?.head && opp?.parts?.leftArm && opp?.parts?.rightArm
+    && opp?.parts?.leftLeg && opp?.parts?.rightLeg,
+  );
+  flow.startMatch("cpu"); await frame();
+  out.opponentVisibleInMatch = Boolean(opp?.avatarRoot.visible);
+  scene.emit("ballthrown", { player: "p2", velocity: { x: 0, y: 2, z: 4 } }); await frame();
+  out.opponentThrowMode = opp?.state.mode ?? null;
+  scene.emit("gamereset"); await frame();
+  scene.emit("turnaction", { kind: "attack", player: "p2", target: "p1", actorName: "Rodinha", targetName: "Fabi", id: "canetada", label: "Canetada", damage: 20, missed: false, multiplier: 1, fainted: false, ppLeft: 9 });
+  await frame();
+  out.opponentCommandMode = opp?.state.mode ?? null;
+  scene.emit("gameover", { winner: "p2", loser: "p1" }); await frame();
+  out.opponentVictoryMode = opp?.state.mode ?? null;
+  scene.emit("hudaction", { player: "p1", action: "giveup" }); await frame();
+  out.giveUpReturnsToMenu = flow.isMenu();
 
   out.gameAudioEvents = [...new Set(sounded)];
   out.errors = errors;

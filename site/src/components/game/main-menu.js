@@ -102,9 +102,10 @@ AFRAME.registerComponent("main-menu", {
   },
 
   build() {
-    const { width } = MENU_LAYOUT;
+    const { width, scale = 1 } = MENU_LAYOUT;
     const textWidth = width - 0.05;
     this.el.classList.add("main-menu");
+    this.el.object3D.scale.setScalar(scale);
     this.panel = createEntity("a-plane", {
       width, height: MENU_LAYOUT.height,
       material: `color: ${MENU_COLORS.panel}; shader: flat; side: double`,
@@ -145,7 +146,7 @@ AFRAME.registerComponent("main-menu", {
     this.chartPanel = createEntity("a-entity", {
       class: "menu-chart-panel", "type-chart": `size: ${size}`, visible: false,
       position: vec3(chartX, 0, 0),
-      rotation: vec3(0, THREE.MathUtils.radToDeg(Math.atan2(-chartX, MENU_LAYOUT.distance)), 0),
+      rotation: vec3(0, THREE.MathUtils.radToDeg(Math.atan2(-(chartX * scale), MENU_LAYOUT.distance)), 0),
     });
     this.list = createEntity("a-entity", { position: vec3(0, 0, 0.003) });
     [this.panel, this.title, this.subtitle, this.roomCode, this.status, this.creditsImage, this.body, this.chartPanel, this.list]

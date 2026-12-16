@@ -1,7 +1,7 @@
-// Símbolo de cada tipo (Fogo = chama, Grama = folha, Agua = gota, Eletrico =
-// raio, Metal = engrenagem), desenhado num canvas 2D: a fonte do A-Frame não
-// tem esses glifos. Usado no pentágono de vantagens (type-chart) e nos botões
-// de ataque do HUD (typeIconSrc).
+// Símbolo de cada tipo (Fogo = chama, Fada = estrela, Grama = folha, Agua =
+// gota, Eletrico = raio, Metal = engrenagem), desenhado num canvas 2D: a fonte
+// do A-Frame não tem esses glifos. Usado no hexágono de vantagens (type-chart)
+// e nos botões de ataque do HUD (typeIconSrc).
 
 const INK = "#1f2a44";
 const ICON_PX = 128;
@@ -41,6 +41,14 @@ const PATHS = {
     ctx.closePath();
     ctx.moveTo(15, 0);
     ctx.arc(0, 0, 15, 0, 2 * Math.PI, true);
+  },
+  fada(ctx) {
+    // Estrela mágica de 4 pontas (brilho de fada).
+    ctx.moveTo(0, -50);
+    ctx.quadraticCurveTo(6, -6, 50, 0);
+    ctx.quadraticCurveTo(6, 6, 0, 50);
+    ctx.quadraticCurveTo(-6, 6, -50, 0);
+    ctx.quadraticCurveTo(-6, -6, 0, -50);
   },
 };
 

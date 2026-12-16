@@ -6,7 +6,7 @@ import { drawTypeSymbol } from "../../utils/type-icon.js";
 const CANVAS = 1024;
 const INK = "#1f2a44";
 
-// Pentágono de vantagens dos tipos, desenhado num canvas: um círculo por
+// Hexágono de vantagens dos tipos, desenhado num canvas: um círculo por
 // tipo (cor, símbolo, nome e professores) em TYPE_CHART_ORDER e uma seta de A para B
 // quando A vence B (TYPE_BEATS). Plano de `size` m, frente +z.
 AFRAME.registerComponent("type-chart", {
@@ -30,7 +30,7 @@ AFRAME.registerComponent("type-chart", {
   },
 
   draw(ctx) {
-    const cx = CANVAS / 2, cy = 555, R = 314, r = 118;
+    const cx = CANVAS / 2, cy = 532, R = 328, r = 104;
     const at = {};
     TYPE_CHART_ORDER.forEach((type, i) => {
       const a = -Math.PI / 2 + (i * 2 * Math.PI) / TYPE_CHART_ORDER.length;
@@ -53,7 +53,7 @@ AFRAME.registerComponent("type-chart", {
       const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
       const sx = a.x + ux * (r + 8), sy = a.y + uy * (r + 8);
       const ex = b.x - ux * (r + 10), ey = b.y - uy * (r + 10);
-      const head = 40, wing = 22;
+      const head = 34, wing = 18;
       ctx.beginPath();
       ctx.moveTo(sx, sy);
       ctx.lineTo(ex - ux * head * 0.8, ey - uy * head * 0.8);
@@ -75,12 +75,12 @@ AFRAME.registerComponent("type-chart", {
       ctx.lineWidth = 8;
       ctx.stroke();
       // Mesmo símbolo dos botões de ataque do HUD.
-      drawTypeSymbol(ctx, type, x, y - 56, 54);
+      drawTypeSymbol(ctx, type, x, y - 50, 48);
       ctx.fillStyle = INK;
-      ctx.font = "bold 44px sans-serif";
-      ctx.fillText(TYPES[type].label, x, y + 12);
-      ctx.font = "36px sans-serif";
-      ctx.fillText(TEACHER_NAMES.filter((name) => teacherType(name) === type).join(", "), x, y + 56);
+      ctx.font = "bold 40px sans-serif";
+      ctx.fillText(TYPES[type].label, x, y + 10);
+      ctx.font = "32px sans-serif";
+      ctx.fillText(TEACHER_NAMES.filter((name) => teacherType(name) === type).join(", "), x, y + 50);
     }
 
     ctx.font = "bold 44px sans-serif";

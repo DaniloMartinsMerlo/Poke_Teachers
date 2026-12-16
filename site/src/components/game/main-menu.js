@@ -1,7 +1,7 @@
 import { EVENTS, HUD_BUTTON_CLASS, MAX_FRAME_MS } from "../../config/constants.js";
 import { HUD_COLORS, HUD_PINCH_REACH, HUD_STATUS_MS } from "../../config/hud.js";
 import {
-  CREDITS_TEACHER, KEYPAD_KEYS, KEYPAD_LABELS, MENU_ACTIONS, MENU_COLORS, MENU_LAYOUT, MENU_OPTIONS,
+  CREDITS_IMAGE, KEYPAD_KEYS, KEYPAD_LABELS, MENU_ACTIONS, MENU_COLORS, MENU_LAYOUT, MENU_OPTIONS,
   MENU_SCREENS, MENU_TEXTS, OPPONENTS, TUTORIAL_PAGES,
 } from "../../config/menu.js";
 import { NETWORK_STATES, NETWORK_TEXTS, ROOM } from "../../config/network.js";
@@ -129,7 +129,7 @@ AFRAME.registerComponent("main-menu", {
     });
     this.creditsImage = createEntity("a-image", {
       class: "menu-credits-image",
-      src: teacherImage(CREDITS_TEACHER),
+      src: CREDITS_IMAGE,
       width: MENU_LAYOUT.creditsImage, height: MENU_LAYOUT.creditsImage,
       position: vec3(0, 0.1, 0.002),
       visible: false,

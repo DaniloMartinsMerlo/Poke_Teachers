@@ -162,6 +162,31 @@ export const ATTACK_FX = Object.freeze({
     origin: "target", kind: "screen", launchAt: 567, duration: 1300,
     color: "#1565d8", face: ":(", text: "TELA AZUL", fire: ["#ffffff", "#5c9dff"], smoke: "#0b3b8c",
   }),
+
+  // ---------------- Michele (fada) ----------------
+  // O gatinho dispara (quadro 13) e corre aos pulinhos até o adversário: arranhada + brilho fada.
+  gataiada: Object.freeze({
+    origin: "cat", kind: "run", launchAt: 430, travel: 950,
+    model: "assets/models/professores/michele_gato.glb", size: 0.4, hop: 0.09, hops: 7,
+    fire: ["#ffffff", "#ff8fd8"], smoke: "#f7d6ea",
+  }),
+  // Mãos à frente (quadros 8 a 34): raio azul tremeluzente (tipo água, cobertura).
+  "correcao-de-faltas": Object.freeze({
+    origin: "hand", kind: "bolt", launchAt: 300, travel: 120, duration: 850,
+    core: "#e8f8ff", color: "#4db8ff", fire: ["#e8f8ff", "#4db8ff"], smoke: "#1e5b8c",
+  }),
+  // Arremessa a carta de demissão (quadro 16): papel desliza reto de frente até o adversário.
+  demissao: Object.freeze({
+    origin: "hand", kind: "model", launchAt: 530, travel: 620,
+    model: "assets/models/professores/michele_demissao.glb", size: 0.48, spin: 0, arc: 0.22, aim: true,
+    fire: ["#ffffff", "#ff5c7c"], smoke: "#f5e6e8",
+  }),
+  // Lança um coração gigante brilhante com as duas mãos (quadro 20).
+  "amor-de-mae": Object.freeze({
+    origin: "heart", kind: "model", launchAt: 670, travel: 650,
+    model: "assets/models/professores/michele_coracao.glb", size: 0.78, spin: 0, arc: 0.35, aim: true,
+    fire: ["#ffffff", "#ff4f9a"], smoke: "#ffc7e2",
+  }),
 });
 
 // Efeito ao desmaiar, por professor (nome em config/teachers.js). Começa

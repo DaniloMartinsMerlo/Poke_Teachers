@@ -999,6 +999,35 @@ async function run() {
   flow.openMenu(); await frame();
   out.moaiClearedOnReset = !moaiJob() && !scene.object3D.children.some((o) => o.isGroup && o.children[0]?.name?.startsWith("Moai"));
 
+  // Michele (fada): modelo, Gataiada (gatinho correndo), Demissao (papel voando),
+  // Amor de Mae (coração gigante voando) e Correcao de Faltas (tela).
+  flow.startMatch("cpu"); await frame();
+  scene.emit("teamschosen", { p1: ["Michele", "Fabi", "Murilo"], p2: ["Fabi", "Murilo", "Rodinha"], local: "p1" }); await frame();
+  await drop(p1Rack.balls[0], 0, 4);
+  await drop(p2Rack.balls[0], 0, -4);
+  const michele = document.querySelector('.released-pokemon[data-player="p1"]')?.firstChild?.components["teacher-model"];
+  for (let i = 0; i < 100 && !michele?.mixer; i++) await wait(50);
+  out.micheleClips = Object.keys(michele?.actions || {}).sort().join(",");
+  out.micheleAnchors = Object.entries(michele?.anchors || {}).map(([k, o]) => `${k}:${o.name}`).sort().join(",");
+  const micheleAttack = (id) => scene.emit("turnaction", { kind: "attack", player: "p1", target: "p2", actorName: "Michele", targetName: "Fabi", id, label: id, damage: 1, missed: false, fainted: false, ppLeft: 3 });
+  micheleAttack("gataiada");
+  for (let i = 0; i < 35; i++) await frame(); // > 430 ms: gatinho correndo
+  out.micheleGataiadaClip = michele?.current ?? null;
+  out.vfxCatRunning = vfx.jobs.some((j) => j.object && j.fx.model?.includes("michele_gato"));
+  for (let i = 0; i < 80; i++) await frame();
+  micheleAttack("demissao");
+  for (let i = 0; i < 40; i++) await frame(); // > 530 ms: papel voando
+  out.vfxDemissaoFlying = vfx.jobs.some((j) => j.object && j.fx.model?.includes("michele_demissao"));
+  for (let i = 0; i < 60; i++) await frame();
+  micheleAttack("amor-de-mae");
+  for (let i = 0; i < 50; i++) await frame(); // > 670 ms: coração gigante voando
+  out.vfxHeartFlying = vfx.jobs.some((j) => j.object && j.fx.model?.includes("michele_coracao"));
+  for (let i = 0; i < 60; i++) await frame();
+  micheleAttack("correcao-de-faltas");
+  for (let i = 0; i < 30; i++) await frame(); // > 300 ms: raio azul ativo
+  out.vfxAttendanceBolt = vfx.jobs.some((j) => j.fx.kind === "bolt" && j.fx.color === "#4db8ff");
+  flow.openMenu(); await frame();
+
   // Plateia diversificada na arquibancada e reações aos eventos do jogo.
   const crowd = document.querySelector("[arena-crowd]")?.components["arena-crowd"];
   for (let i = 0; i < 100 && (!crowd || crowd.spectators.length === 0); i++) await wait(50);

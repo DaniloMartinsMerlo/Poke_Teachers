@@ -30,6 +30,7 @@ export const SOUND_GROUPS = Object.freeze([
   { id: "fabi", label: "Fabi (P2)" },
   { id: "andre", label: "Andre (P2)" },
   { id: "nicola", label: "Nicola (P2)" },
+  { id: "michele", label: "Michele (P2)" },
   { id: "default-attacks", label: "Golpes padrao (P2)" },
   { id: "ambient", label: "Musica do menu (P3)" },
 ].map(Object.freeze));
@@ -108,6 +109,13 @@ export const SOUNDS = Object.freeze({
   pacoca: sfx("pacoca.mp3", "Pacoca", "nicola", { prof: "Nicola", clip: "Pacoca", volume: 0.9 }),
   notebookada: sfx("notebookada.mp3", "Notebookada", "nicola", { prof: "Nicola", clip: "Notebookada", volume: 0.9 }),
   "tela-azul": sfx("tela-azul.mp3", "Tela Azul", "nicola", { prof: "Nicola", clip: "TelaAzul", volume: 0.9 }),
+
+  // ---------------- P2: Michele (gerados) ----------------
+  "cry-michele": sfx("cry-michele.mp3", "Entrada Michele", "michele", { prof: "Michele", clip: "Parado", volume: 0.9 }),
+  gataiada: sfx("gataiada.mp3", "Gataiada", "michele", { prof: "Michele", clip: "Gataiada", volume: 0.9 }),
+  "correcao-de-faltas": sfx("correcao-de-faltas.mp3", "Correcao de Faltas", "michele", { prof: "Michele", clip: "CorrecaoDeFaltas", volume: 0.9 }),
+  demissao: sfx("demissao.mp3", "Demissao", "michele", { prof: "Michele", clip: "Demissao", volume: 0.9 }),
+  "amor-de-mae": sfx("amor-de-mae.mp3", "Amor de Mae", "michele", { prof: "Michele", clip: "AmorDeMae", volume: 0.95 }),
 
   // ---------------- P2: Golpes padrão ----------------
   "prova-surpresa": sfx("prova-surpresa.mp3", "Prova Surpresa", "default-attacks", { volume: 0.85 }),

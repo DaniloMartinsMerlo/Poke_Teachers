@@ -103,6 +103,19 @@ export const TEACHER_MODELS = Object.freeze({
     // notebook na mão esquerda) e "Mouth" (boca).
     anchors: Object.freeze({ hand: "HandR", tool: "Notebook", mouth: "Mouth" }),
   }),
+  Michele: Object.freeze({
+    file: "michele.glb",
+    // Não muito alta (mesma estatura da Fabi).
+    height: 1.25,
+    attacks: Object.freeze({
+      gataiada: "Gataiada",
+      "correcao-de-faltas": "CorrecaoDeFaltas",
+      demissao: "Demissao",
+      "amor-de-mae": "AmorDeMae",
+    }),
+    // "Paper": osso do papel na mão direita. "Heart": coração à frente do peito. "Cat": gatinho.
+    anchors: Object.freeze({ hand: "Paper", heart: "Heart", cat: "Cat" }),
+  }),
 });
 
 /** Configuração do modelo do professor, ou null se ele não tiver modelo. */

@@ -1823,3 +1823,92 @@ um tutorial antes da partida, e "bastava usar sempre o golpe mais forte".
   visão olhando de cima para o boné. Agora o avatar é escalado automaticamente
   para alinhar os olhos à altura da câmera (`defaultEyeHeight = 1.6` no J1 x
   COMP e `remotePose.head.y` em tempo real no J1 x J2).
+
+## 2026-12-16 — Michele (Fada), 6ª e última professora, e hexágono de vantagens
+
+### Mudanças
+- **Foto e modelo 3D (`site/assets/img/Michele.jpg`, `blender/scripts/michele.py`,
+  `blender/scripts/michele_rig.py`, `blender/michele.blend`):**
+  - Chibi não muito alta (`height: 1.25`, mesma estatura da Fabi), cabelo loiro
+    assimétrico jogado sobre o ombro esquerdo (deixando a orelha direita à
+    mostra, como nas fotos de referência), conjunto esportivo vinho com 3 listras
+    brancas, saia de renda assimétrica, crachá do Inteli e tênis marrom.
+  - **Gatinho pet** (`Gato.*`) ao lado direito (como o cachorrinho da Fabi), com
+    coleira rosa fada e sininho dourado, animado em `Parado`, `Gataiada`, `Dano`
+    e `Desmaio`.
+  - 7 animações em `site/assets/models/professores/michele.glb` (811 KB):
+    `Parado`, `Gataiada`, `CorrecaoDeFaltas`, `Demissao`, `AmorDeMae`, `Dano`,
+    `Desmaio`.
+  - 3 modelos de efeito exportados em `site/assets/models/professores/`:
+    `michele_gato.glb` (143 KB), `michele_demissao.glb` (12 KB) e
+    `michele_coracao.glb` (27 KB).
+- **Tipo Fada e hexágono de vantagens (`config/teachers.js`, `utils/type-icon.js`,
+  `components/scene/type-chart.js`):**
+  - Novo tipo `fada` (`#ff8fd8`, símbolo estrela mágica de 4 pontas).
+  - Rebalanceamento para hexágono simétrico em `TYPE_CHART_ORDER`:
+    `Fogo > Fada > Grama > Eletrico > Agua > Metal > Fogo`, onde cada tipo vence
+    os 2 seguintes, perde dos 2 anteriores e é neutro contra o oposto (12 setas
+    no quadro `type-chart`, círculos ajustados para `R=328, r=104`).
+  - Golpes de cobertura (30 de poder) atualizados para o tipo oposto de cada
+    professor no hexágono (cobrindo ambas as fraquezas): Rodinha `Bigodada`
+    (Elétrico), Michele `Correcao de Faltas` (Água), Fabi `Sayonaralho` (Metal),
+    André `Peteleco` (Fogo), Murilo `Senhores e Senhoritas` (Fada), Nicola
+    `Imitacao` (Grama).
+- **Michele no jogo (`config/teachers.js`, `config/teacher-models.js`,
+  `config/vfx.js`, `config/sounds.js`, `domain/sound.js`):**
+  - Atributos: HP 105, ATQ 55, DEF 50, VEL 55.
+  - Golpes e efeitos: `Gataiada` (40/90/10, gatinho correndo aos pulinhos),
+    `Correcao de Faltas` (30/100/15, tipo Água, tela `"P -> F / FALTA CORRIGIDA"`),
+    `Demissao` (50/80/8, papel de demissão voando girando) e `Amor de Mae`
+    (60/65/5, coração gigante brilhante voando).
+  - 5 sons gerados em `site/assets/sounds/`: `cry-michele.mp3`, `gataiada.mp3`,
+    `correcao-de-faltas.mp3`, `demissao.mp3`, `amor-de-mae.mp3`.
+- **Testes:** `npm test` (110/110, incluindo todos os 12 duelos do hexágono nos
+  dois sentidos, cobertura e Michele) e `npm run test:e2e` (0 erros; 6 cartões
+  na seleção de time, 12 setas no hexágono, 9 templates VFX, clipes/âncoras e os
+  4 efeitos da Michele validados).
+
+### Decisões e motivos
+- **Ordem `Fogo > Fada > Grama > Eletrico > Agua > Metal > Fogo`:** é a ordem
+  cíclica de 6 tipos onde `i` vence `i+1` e `i+2` que preserva integralmente
+  `Fogo > Grama > Agua > Fogo`, `Eletrico > Agua`, `Grama > Eletrico`,
+  `Metal > Fada` e `Fogo > Fada`, mantendo simetria perfeita (2 vitórias, 2
+  derrotas, 1 neutro) e garantindo um único golpe de cobertura (o vértice
+  oposto) capaz de vencer as duas fraquezas de cada professor.
+- **Correção de Faltas como golpe de cobertura (Água, tela `"P -> F"`):**
+  deixa o golpe imediatamente legível em VR com humor temático sem depender de
+  novos shaders no `attack-vfx.js`.
+
+### Pendências
+- Validar no Quest 3: modelo e cabelo lateral da Michele, gatinho correndo na
+  Gataiada, papel de demissão e coração gigante voando, legibilidade do hexágono
+  de 6 tipos no suporte e no menu, e sons novos.
+
+### Ajuste no mesmo dia — olhos da Michele, gato branco/cinza com olho azul e retratos 3D
+- `blender/scripts/michele.py` e `michele_rig.py`: olhos da Michele ajustados
+  para esverdeado (`#5C8E63`) com pupila escura (`Pupila.*`); gatinho trocado
+  para pelagem branco/cinza (`#DCE0E6` / `#FAFBFD` / `#8E97A3`) com ambos os
+  olhos azuis (`#38A4F5`). `michele.glb` e `michele_gato.glb` reexportados.
+- **Retratos 3D dos 6 professores (`site/assets/img/`):** substituídas as fotos
+  reais (`Fabi.png`, `Murilo.jpg`, `Rodinha.png`, `Andre.jpg`, `Nicola.jpg`,
+  `Michele.jpg`) por renders 512×512 do rosto dos bonecos 3D direto dos
+  `.blend` (Workbench Studio, ângulo 3/4 de 10°, fundo suave na paleta do tipo).
+- **Foto real do Murilo preservada nos créditos:** copiada para
+  `site/assets/img/Murilo_creditos.jpg` e ligada via `CREDITS_IMAGE` em
+  `config/menu.js` e `main-menu.js`. `npm test` (110/110) e `npm run test:e2e`
+  (0 erros) passaram.
+
+### Ajuste no mesmo dia — retrato da Michele mais próximo, coração 3D limpo e voo reto do papel
+- `site/assets/img/Michele.jpg`: retrato 3D reenquadrado com base só na cabeça
+  (`Cabeca`, sem incluir o cabelo comprido na caixa), ficando no mesmo nível de
+  aproximação dos demais professores.
+- `blender/scripts/michele.py` (`Coracao.Corpo` → `michele_coracao.glb`, 24 KB):
+  coração remodelado em `bmesh` por contorno paramétrico clássico extrudado +
+  chanfro com `use_clamp_overlap`, eliminando as deformações dos metaballs.
+- `site/src/config/vfx.js`: `demissao` e `amor-de-mae` agora usam `aim: true,
+  spin: 0` (voam de frente acompanhando a trajetória, sem girar de forma
+  estranha). `npm test` (110/110) e `npm run test:e2e` (0 erros) passaram.
+- `correcao-de-faltas` trocado de tela para raio azul tremeluzente (`kind:
+  "bolt"`, `#4db8ff`, como o `Raio Verde` da Fabi, casando com o tipo Água de
+  cobertura) e animação `CorrecaoDeFaltas` em `michele_rig.py` atualizada para
+  canalizar o raio com as duas mãos à frente (`michele.glb` reexportado).

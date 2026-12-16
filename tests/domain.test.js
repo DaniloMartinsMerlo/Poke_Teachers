@@ -250,32 +250,38 @@ test("dano: defesa reduz com retorno decrescente, vantagem de tipo multiplica", 
   assert.equal(advantageMultiplier(null, "grama", beats, rules), 1);
 });
 
-test("tipos: Fogo > Grama > Agua > Fogo; Eletrico > Agua/Fogo; Grama > Eletrico; Metal > Grama/Eletrico", () => {
+test("tipos: hexágono Fogo > Fada > Grama > Eletrico > Agua > Metal > Fogo (cada um vence os 2 seguintes)", () => {
   assert.equal(teacherType("Rodinha"), "fogo");
+  assert.equal(teacherType("Michele"), "fada");
   assert.equal(teacherType("Fabi"), "grama");
-  assert.equal(teacherType("Murilo"), "agua");
   assert.equal(teacherType("Andre"), "eletrico");
+  assert.equal(teacherType("Murilo"), "agua");
   assert.equal(teacherType("Nicola"), "metal");
-  assert.deepEqual(beatsOf(TYPE_BEATS, "fogo"), ["grama", "metal"]);
-  assert.deepEqual(beatsOf(TYPE_BEATS, "grama"), ["agua", "eletrico"]);
-  assert.deepEqual(beatsOf(TYPE_BEATS, "agua"), ["fogo", "metal"]);
-  assert.deepEqual(beatsOf(TYPE_BEATS, "eletrico"), ["agua", "fogo"]);
-  assert.deepEqual(beatsOf(TYPE_BEATS, "metal"), ["grama", "eletrico"]);
+  assert.deepEqual(beatsOf(TYPE_BEATS, "fogo"), ["fada", "grama"]);
+  assert.deepEqual(beatsOf(TYPE_BEATS, "fada"), ["grama", "eletrico"]);
+  assert.deepEqual(beatsOf(TYPE_BEATS, "grama"), ["eletrico", "agua"]);
+  assert.deepEqual(beatsOf(TYPE_BEATS, "eletrico"), ["agua", "metal"]);
+  assert.deepEqual(beatsOf(TYPE_BEATS, "agua"), ["metal", "fogo"]);
+  assert.deepEqual(beatsOf(TYPE_BEATS, "metal"), ["fogo", "fada"]);
   assert.ok(isValidAdvantageMap(TYPE_BEATS, Object.keys(TYPES)));
-  // Pentágono do suporte: todos os tipos, uma vez cada, e cada um vence o seguinte.
+  // Hexágono do suporte: todos os 6 tipos, uma vez cada, cada um vence os 2 seguintes.
+  assert.equal(TYPE_CHART_ORDER.length, 6);
   assert.deepEqual([...TYPE_CHART_ORDER].sort(), Object.keys(TYPES).sort());
   TYPE_CHART_ORDER.forEach((type, i) => {
-    assert.ok(beatsOf(TYPE_BEATS, type).includes(TYPE_CHART_ORDER[(i + 1) % TYPE_CHART_ORDER.length]), type);
+    const n = TYPE_CHART_ORDER.length;
+    assert.ok(beatsOf(TYPE_BEATS, type).includes(TYPE_CHART_ORDER[(i + 1) % n]), type);
+    assert.ok(beatsOf(TYPE_BEATS, type).includes(TYPE_CHART_ORDER[(i + 2) % n]), type);
   });
   // Vantagem mútua ou tipo que nunca perde: inválido.
   assert.equal(isValidAdvantageMap({ A: ["B"], B: ["A"], C: ["A"] }, ["A", "B", "C"]), false);
   assert.equal(isValidAdvantageMap({ A: ["B", "C"], B: ["C"], C: [] }, ["A", "B", "C"]), false);
-  // Multiplicador com lista: Grama forte contra Eletrico; Eletrico fraco contra Grama.
+  // Multiplicador no hexágono: Fada forte contra Grama/Eletrico, fraca contra Fogo/Metal, neutra contra Agua.
   const r = { strong: 1.5, weak: 0.67 };
-  assert.equal(advantageMultiplier("grama", "eletrico", TYPE_BEATS, r), 1.5);
-  assert.equal(advantageMultiplier("eletrico", "grama", TYPE_BEATS, r), 0.67);
-  assert.equal(advantageMultiplier("eletrico", "fogo", TYPE_BEATS, r), 1.5);
-  assert.equal(advantageMultiplier("fogo", "eletrico", TYPE_BEATS, r), 0.67);
+  assert.equal(advantageMultiplier("fada", "grama", TYPE_BEATS, r), 1.5);
+  assert.equal(advantageMultiplier("fada", "eletrico", TYPE_BEATS, r), 1.5);
+  assert.equal(advantageMultiplier("fada", "fogo", TYPE_BEATS, r), 0.67);
+  assert.equal(advantageMultiplier("fada", "metal", TYPE_BEATS, r), 0.67);
+  assert.equal(advantageMultiplier("fada", "agua", TYPE_BEATS, r), 1);
 });
 
 test("velocidade: o mais rápido ataca primeiro; empate sorteia", () => {
@@ -859,6 +865,7 @@ import { Pokeprof as Prof } from "../site/src/domain/pokeprof.js";
 test("golpes: cada professor tem os golpes próprios; quem não tem lista usa os padrão", () => {
   assert.deepEqual(attacksOf("Rodinha").map((a) => a.label), ["Canetada", "Bigodada", "Fumaca Neles", "Reprovar"]);
   assert.deepEqual(attacksOf("Fabi").map((a) => a.label), ["Cachorrada", "Sayonaralho", "Raio Verde", "TDA"]);
+  assert.deepEqual(attacksOf("Michele").map((a) => a.label), ["Gataiada", "Correcao de Faltas", "Demissao", "Amor de Mae"]);
   assert.equal(attacksOf("Ninguem"), ATTACKS);
 });
 
@@ -1076,6 +1083,14 @@ test("Nicola: o moai cai no quadro 25 do Desmaio e o deixa achatado", () => {
   assert.ok(moai.rest > 0 && moai.rest < 0.25);
 });
 
+test("Michele (fada): 4 golpes com efeitos próprios (gatinho, correção, demissão, coração) e entrada", () => {
+  assert.equal(cryForTeacher("Michele"), "cry-michele");
+  assert.equal(ATTACK_FX.gataiada.kind, "run");
+  assert.equal(ATTACK_FX.demissao.kind, "model");
+  assert.equal(ATTACK_FX["amor-de-mae"].kind, "model");
+  assert.equal(ATTACK_FX["correcao-de-faltas"].kind, "bolt");
+});
+
 // Golpe de cobertura: um golpe de outro tipo, forte contra quem vence o professor.
 import { attackerWith } from "../site/src/domain/turn.js";
 
@@ -1104,7 +1119,7 @@ test("golpes: contra quem vence o professor, o golpe de cobertura (30) bate mais
   assert.ok(bigodada.damage > reprovar.damage);
   const rodinha = new Pokeprof("Rodinha", teacherStats("Rodinha"), "fogo");
   assert.equal(attackerWith(rodinha, { id: "x" }).type, "fogo");
-  assert.equal(attackerWith(rodinha, { id: "x", type: "grama" }).type, "grama");
+  assert.equal(attackerWith(rodinha, { id: "x", type: "eletrico" }).type, "eletrico");
 });
 import { HUD_ATTACK_BUTTON, HUD_BUTTON, HUD_VIEW_DISTANCE } from "../site/src/config/hud.js";
 

@@ -146,9 +146,9 @@ export const TUTORIAL_PAGES = Object.freeze([
   },
 ]);
 
-// Créditos (por enquanto, piada interna): tela branca com a foto do
-// Murilo. Professor da imagem: config/teachers.js.
-export const CREDITS_TEACHER = "Murilo";
+// Créditos (por enquanto, piada interna): tela branca com a foto real do
+// Murilo (separada dos retratos 3D dos professores).
+export const CREDITS_IMAGE = "assets/img/Murilo_creditos.jpg";
 
 // Painel (m): à frente da cabeça, um pouco abaixo dos olhos.
 //   minHeight: o centro nunca fica abaixo disto (cabeça ainda sem posição).

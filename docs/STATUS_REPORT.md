@@ -754,11 +754,35 @@ pessoas reagindo bem sem pesar no desempenho, o áudio com as falas gravadas do
 Murilo e o avatar do adversário (agora também com animação de caminhada nas
 pernas).
 
+**No mesmo dia — Michele (6ª e última professora, tipo Fada) e hexágono de
+vantagens:** fechei o elenco com a professora **Michele**, modelada no mesmo
+estilo chibi com estatura mais baixa, cabelo loiro jogado para o lado, conjunto
+vinho com listras, saia assimétrica e seu gatinho pet ao lado. Ela entrou com o
+tipo **Fada** (símbolo de estrela mágica) e quatro golpes próprios com efeitos e
+sons: *Gataiada* (o gatinho corre pelo campo para atacar), *Demissão* (papel de
+demissão voador), *Amor de Mãe* (coração gigante brilhante) e *Correção de
+Faltas* (carimbo/tela de lista de presença). Para acomodar o 6º tipo sem perder
+equilíbrio, rebalanceei o sistema de vantagens de um pentágono para um
+**hexágono simétrico** (Fogo, Fada, Grama, Elétrico, Água e Metal): cada tipo
+vence os dois seguintes, perde para os dois anteriores e é neutro contra o
+oposto — que passa a ser justamente o tipo do golpe de cobertura de cada
+professor, preservando a regra de que um único golpe cobre as duas fraquezas.
+
+**O que aprendi:** desenhar o hexágono onde cada tipo vence os dois vizinhos
+seguintes permite manter todas as vantagens clássicas (Fogo > Grama > Água >
+Fogo, Metal e Fogo > Fada) e ainda garante matematicamente um golpe de cobertura
+único para todos os seis professores. Também troquei as fotos dos seis
+professores nos cartões e na seleção de time por retratos renderizados dos
+próprios bonecos 3D (deixando a identidade visual toda coesa), mantendo a foto
+real do Murilo na tela de créditos.
+
 ## Próximos passos
 
-1. Escolher e integrar um novo som de plateia para a arena.
-2. Aplicar a rodada de testes de aceitação no Quest 3 com colegas e coletar as
+1. Validar a Michele (modelo, gatinho, papel de demissão, coração gigante, sons)
+   e a legibilidade do hexágono de 6 tipos no Quest 3.
+2. Escolher e integrar um novo som de plateia para a arena.
+3. Aplicar a rodada de testes de aceitação no Quest 3 com colegas e coletar as
    respostas do questionário (imersão, conforto e compreensão dos turnos).
-3. Melhorar a escolha de golpes da CPU (olhar o tipo do adversário) e avaliar
+4. Melhorar a escolha de golpes da CPU (olhar o tipo do adversário) e avaliar
    como diferenciar melhor os golpes fortes do próprio tipo.
-4. Avaliar gestos só com as mãos para resetar e andar sem controle físico.
+5. Avaliar gestos só com as mãos para resetar e andar sem controle físico.

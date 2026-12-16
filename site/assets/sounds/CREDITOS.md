@@ -39,3 +39,11 @@ Python + FFmpeg especificamente para o **Poke Teachers VR**, sem uso de
   `tela-azul.mp3` (bipes de erro, estática e tela desligando): síntese
   procedural em Python + FFmpeg (09/12/2026), CC0.
 - A Imitação usa o mesmo `senhores-e-senhoritas.mp3` do Murilo.
+
+## Michele (gerados)
+
+- `cry-michele.mp3` (arpejo mágico de fada + miadinho), `gataiada.mp3`
+  (miado ágil + arranhões), `correcao-de-faltas.mp3` (tiques de caneta +
+  brilho mágico), `demissao.mp3` (vush de papel + carimbo) e
+  `amor-de-mae.mp3` (harpa mágica + pulso de coração): síntese procedural em
+  Python + FFmpeg (16/12/2026), CC0.

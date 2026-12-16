@@ -43,12 +43,13 @@ Detalhes em `docs/HISTORICO.md`.
 - Pokébola: segurada não atravessa paredes; fora da arena volta ao suporte.
 - Tela inicial, créditos, controles de áudio e J1 x J2 por P2P (salas,
   sincronização da batalha e dos arremessos).
-- 5 professores com modelo 3D, animações, golpes próprios, efeitos, desmaios
-  com cena e sons (Rodinha, Murilo, Fabi, André, Nicola; falas gravadas do
-  André e do Murilo).
-- Tipos em pentágono (cada um vence dois e perde de dois) e seleção do time
-  (3 de 5, time do adversário escondido).
-- Arena com a cara do Inteli, pentágono de vantagens no suporte, plateia
+- 6 professores com modelo 3D, animações, golpes próprios, efeitos, desmaios
+  com cena e sons (Rodinha, Murilo, Fabi, André, Nicola, Michele; falas gravadas
+  do André e do Murilo).
+- Tipos em hexágono (Fogo, Fada, Grama, Elétrico, Água, Metal — cada um vence
+  dois, perde de dois e é neutro contra o oposto) e seleção do time (3 de 6,
+  time do adversário escondido).
+- Arena com a cara do Inteli, hexágono de vantagens no suporte, plateia
   diversificada reativa na arquibancada e avatar do treinador adversário
   (animado no J1 x COMP e sincronizado por pose + caminhada no J1 x J2).
 - Feedback de jogador (10/12): HUD mais à frente, "Sua vez" no status,

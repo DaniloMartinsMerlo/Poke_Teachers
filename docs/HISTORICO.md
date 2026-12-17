@@ -1922,3 +1922,34 @@ um tutorial antes da partida, e "bastava usar sempre o golpe mais forte".
   orgânicas (`andre.glb` reexportado), `height` ajustado de `1.3` para `1.51`
   (compensando a caixa dos tufos para corpo e cabeça igualarem Rodinha e Nicola
   lado a lado) e retrato 3D `Andre.jpg` atualizado mais próximo.
+
+## 2026-12-17 — volume geral reduzido e "Jogar de novo" com reescolha de professores
+
+### Mudanças
+- **Volume geral (`config/sounds.js`, `components/scene/game-audio.js`):**
+  adicionado `MASTER_VOLUME = 0.65` multiplicando `channelVolume()` (música e
+  efeitos), reduzindo o volume geral em ~35% mesmo para quem já tinha `100%`
+  salvo no `localStorage`, mantendo a escala `0–100%` na tela de Som.
+- **"Jogar de novo" abre a seleção de professores (`systems/game-flow.js`,
+  `systems/battle.js`, `systems/network.js`, `components/game/remote-player.js`):**
+  - Novo método `game-flow.rematch()` chamado ao clicar em "Jogar de novo" no
+    fim de jogo (e quando J1 recebe `playAgain` ou J2 recebe `reset` no J1 x J2).
+  - Reseta a partida (`GAME_RESET`), volta ao menu já na tela de seleção de time
+    (`team.start(opponent, role)`) e no J1 x J2 passa `keepRoom: true` em
+    `GAME_MODE_CHANGED` para o sistema `network` manter a sala aberta enquanto
+    os dois jogadores escolhem novos professores.
+- **Testes:** `npm test` (110/110) e `npm run test:e2e` atualizados
+  (`guestResetFromHost` e `afterPlayAgain` conferem tela `team` e sala aberta).
+
+### Decisões e motivos
+- **`MASTER_VOLUME` no canal em vez de baixar `DEFAULT_AUDIO_SETTINGS`:** quem
+  já abriu o jogo no Quest 3 tinha `1.0` persistido no `localStorage` e não
+  sentiria a mudança; o ganho geral age imediatamente para todos sem quebrar a
+  leitura de `0–100%` nos botões de volume.
+- **Reuso da mensagem `reset` no J1 x J2:** mantém compatibilidade do protocolo
+  e leva J1 e J2 sincronizados direto para a escolha de time na mesma sala.
+
+### Pendências
+- Validar no Quest 3 o novo nível geral de volume e o fluxo de revanche
+  ("Jogar de novo" → escolher 3 professores → nova partida) em J1 x COMP e
+  J1 x J2.

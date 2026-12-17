@@ -36,8 +36,9 @@ AFRAME.registerSystem("network", {
     this.error = null;
     this.gotHello = false;
     this.onModeChanged = ({ detail }) => {
-      // Voltou ao menu no meio de uma partida J1 x J2: encerra a conexão.
-      if (detail.mode === GAME_MODES.MENU && this.state === S.READY) {
+      // Voltou ao menu no meio de uma partida J1 x J2: encerra a conexão
+      // (exceto no "Jogar de novo", que mantém a sala para escolher o time).
+      if (detail.mode === GAME_MODES.MENU && this.state === S.READY && !detail.keepRoom) {
         this.leave();
       }
     };

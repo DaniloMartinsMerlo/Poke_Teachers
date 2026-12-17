@@ -15,6 +15,9 @@
 
 export const SOUND_DIR = "assets/sounds";
 export const AUDIO_SETTINGS_STORAGE_KEY = "poke-teachers.audio-settings";
+// Ganho geral aplicado a todos os sons (música e efeitos) para manter o volume
+// confortável no headset e no navegador mesmo com os controles em 100%.
+export const MASTER_VOLUME = 0.65;
 
 export const SOUND_CHANNELS = Object.freeze({
   SFX: "sfx",

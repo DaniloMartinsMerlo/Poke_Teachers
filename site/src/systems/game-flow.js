@@ -2,6 +2,7 @@ import { EVENTS } from "../config/constants.js";
 import { HUD_ACTIONS } from "../config/hud.js";
 import { GAME_MODES, OPPONENTS } from "../config/menu.js";
 import { NETWORK_ROLES } from "../config/network.js";
+import { buildResetMessage } from "../domain/protocol.js";
 
 // ----------------------------------------------------------------------
 // Sistema "game-flow": em que parte do jogo estamos.
@@ -25,6 +26,8 @@ AFRAME.registerSystem("game-flow", {
     this.onHudAction = ({ detail }) => {
       if (detail.action === HUD_ACTIONS.MENU || detail.action === HUD_ACTIONS.GIVE_UP) {
         this.openMenu();
+      } else if (detail.action === HUD_ACTIONS.PLAY_AGAIN && !this.isGuest()) {
+        this.rematch();
       }
     };
     this.el.addEventListener(EVENTS.HUD_ACTION, this.onHudAction);
@@ -71,14 +74,29 @@ AFRAME.registerSystem("game-flow", {
     this.setMode(GAME_MODES.MENU, null, null);
   },
 
-  setMode(mode, opponent, role) {
+  /**
+   * "Jogar de novo" após vitória/derrota: reseta a partida e volta direto para
+   * a seleção de professores (no J1 x J2 mantém a sala aberta e avisa o J2).
+   */
+  rematch() {
+    const opponent = this.opponent || OPPONENTS.CPU;
+    const role = this.role;
+    const keepRoom = opponent === OPPONENTS.PLAYER;
+    if (this.isHost()) {
+      this.el.systems.network?.send(buildResetMessage());
+    }
+    this.setMode(GAME_MODES.MENU, null, null, { keepRoom });
+    this.el.systems.team?.start(opponent, role);
+  },
+
+  setMode(mode, opponent, role, { keepRoom = false } = {}) {
     this.switchingMode = true;
     this.el.emit(EVENTS.GAME_RESET, null, false);
     this.switchingMode = false;
     this.mode = mode;
     this.opponent = opponent;
     this.role = role;
-    this.el.emit(EVENTS.GAME_MODE_CHANGED, { mode, opponent, role }, false);
+    this.el.emit(EVENTS.GAME_MODE_CHANGED, { mode, opponent, role, keepRoom }, false);
   },
 
   remove() {

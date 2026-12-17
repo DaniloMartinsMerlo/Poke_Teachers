@@ -1,5 +1,7 @@
 import { EVENTS } from "../../config/constants.js";
-import { AUDIO_SETTINGS_STORAGE_KEY, SOUND_CHANNELS, SOUNDS, soundSrc } from "../../config/sounds.js";
+import {
+  AUDIO_SETTINGS_STORAGE_KEY, MASTER_VOLUME, SOUND_CHANNELS, SOUNDS, soundSrc,
+} from "../../config/sounds.js";
 import { GAME_MODES } from "../../config/menu.js";
 import { NETWORK_STATES } from "../../config/network.js";
 import { normalizeAudioSettings } from "../../domain/audio-settings.js";
@@ -192,9 +194,10 @@ AFRAME.registerComponent("game-audio", {
 
   channelVolume(entry) {
     if (this.settings.muted) return 0;
-    return entry.channel === SOUND_CHANNELS.MUSIC
+    const channel = entry.channel === SOUND_CHANNELS.MUSIC
       ? this.settings.musicVolume
       : this.settings.effectsVolume;
+    return channel * MASTER_VOLUME;
   },
 
   playSound(id, { source = null, volumeScale = 1, loop = false } = {}) {

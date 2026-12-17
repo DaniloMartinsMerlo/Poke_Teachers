@@ -269,7 +269,9 @@ async function run() {
   out.guestSentPlayAgain = guestT.sent.some((m) => m.type === "playAgain");
   guestT.emit("message", { v: 1, type: "reset" }); await settle();
   out.guestResetFromHost = !scene.systems.battle.isGameOver()
-    && p1Balls[0].components.pokeprof.prof.hp === p1Balls[0].components.pokeprof.prof.maxHp();
+    && p1Balls[0].components.pokeprof.prof.hp === p1Balls[0].components.pokeprof.prof.maxHp()
+    && menuEl.dataset.screen === "team"
+    && net.state === "ready";
   // Mensagens da partida (etapa 4) chegam como NETWORK_MESSAGE.
   let netMessage = null;
   scene.addEventListener("networkmessage", (e) => { netMessage = e.detail; }, { once: true });
@@ -913,13 +915,15 @@ async function run() {
   await press("playagain");
   for (let i = 0; i < 3; i++) await frame();
   out.afterPlayAgain = {
-    page: hud.dataset.page,
+    menu: flow.isMenu(),
+    screen: menuEl.dataset.screen,
     cpu: cpuEl.dataset.cpuState,
     gameOver: battle.isGameOver(),
     allHealed: [...p1Rack.balls, ...p2Rack.balls].every((b) => b.components.pokeprof.prof.hp === b.components.pokeprof.prof.maxHp()),
     onField: document.querySelectorAll(".released-pokemon").length,
   };
   // Fim de jogo → Menu: volta para a tela inicial, sem partida.
+  flow.startMatch("cpu"); await frame();
   battle.result = { winner: "p1", loser: "p2", wait: 0 };
   scene.emit("gameover", { winner: "p1", loser: "p2" }, false);
   await press("menu");

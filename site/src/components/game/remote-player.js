@@ -265,7 +265,7 @@ AFRAME.registerComponent("remote-player", {
         this.rackOf("p2")?.recallActive("p2");
         return;
       case M.PLAY_AGAIN:
-        this.el.sceneEl.emit(EVENTS.GAME_RESET, null, false);
+        this.flow()?.rematch();
         return;
       default:
     }
@@ -322,7 +322,7 @@ AFRAME.registerComponent("remote-player", {
         this.battle().applyRemoteGameOver(msg.winner, msg.loser);
         return;
       case M.RESET:
-        this.el.sceneEl.emit(EVENTS.GAME_RESET, null, false);
+        this.flow()?.rematch();
         return;
       default:
     }

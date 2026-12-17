@@ -70,8 +70,6 @@ AFRAME.registerSystem("battle", {
     this.onHudAction = ({ detail }) => {
       if (detail.action === HUD_ACTIONS.ATTACK || detail.action === HUD_ACTIONS.POWERUP) {
         this.choose(detail.player, { kind: detail.action, id: detail.id });
-      } else if (detail.action === HUD_ACTIONS.PLAY_AGAIN && !this.isGuest()) {
-        this.el.emit(EVENTS.GAME_RESET, null, false);
       }
     };
     this.onFainted = (event) => this.checkGameOver(event.target.dataset.player);

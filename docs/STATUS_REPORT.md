@@ -1,6 +1,6 @@
 # Status Report — Poke Teachers VR
 
-Danilo · atualizado em 16/12/2026
+Danilo · atualizado em 17/12/2026
 
 ## Sobre o projeto
 
@@ -775,6 +775,19 @@ Fogo, Metal e Fogo > Fada) e ainda garante matematicamente um golpe de cobertura
 professores nos cartões e na seleção de time por retratos renderizados dos
 próprios bonecos 3D (deixando a identidade visual toda coesa), mantendo a foto
 real do Murilo na tela de créditos.
+
+### 17/12 — Ajuste de volume geral e revanche com nova escolha de time
+
+**Decisões:** reduzi o ganho geral do áudio do jogo (música e efeitos) para um
+nível mais confortável mesmo com os controles em 100%, e alterei o botão
+**Jogar de novo** após vitória ou derrota para levar direto à tela de seleção de
+professores — tanto contra o computador quanto no modo de dois jogadores online
+(mantendo a sala aberta para a revanche).
+
+**O que aprendi:** ajustar o ganho geral no canal de áudio resolve o volume
+inclusive para quem já tinha as preferências salvas no headset, e reaproveitar a
+tela de escolha de time na revanche deixa as partidas seguidas bem mais variadas
+sem precisar recriar a sala online.
 
 ## Próximos passos
 

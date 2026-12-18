@@ -77,6 +77,7 @@ AFRAME.registerSystem("game-flow", {
   },
 
   openMenu() {
+    this.el.systems.team?.cancel();
     this.setMode(GAME_MODES.MENU, null, null);
   },
 

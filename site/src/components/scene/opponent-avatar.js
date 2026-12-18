@@ -7,7 +7,7 @@ import {
   OPPONENT_MODES,
   OPPONENT_SYNC,
 } from "../../config/opponent.js";
-import { PLAYERS } from "../../config/players.js";
+import { PLAYER_IDS, PLAYERS } from "../../config/players.js";
 import {
   createOpponentState,
   handTargetToArmAngles,
@@ -31,29 +31,41 @@ function findPart(root, suffix) {
   return found;
 }
 
-// Representação visual do treinador adversário do outro lado da arena.
-// - No modo J1 x COMP: fica na posição do J2 com animações padrão por ação
-//   (arremesso, comando de golpe, comemoração, derrota e idle).
-// - No modo J1 x J2: envia a pose local (cabeça + mãos em VR a 10 Hz) pela
-//   rede P2P e acompanha em tempo real o movimento do outro jogador.
+// Representação visual dos treinadores na arena (J1 azul e J2 vermelho).
+// - J1 x COMP: mostra o J2 com animações padrão por ação.
+// - J1 x J2 (J1 ou J2): mostra o adversário sincronizado em tempo real (cabeça + mãos VR a 10 Hz).
+// - J1 x J2 (Espectador): mostra AMBOS os treinadores (J1 e J2) sincronizados em tempo real.
 AFRAME.registerComponent("opponent-avatar", {
   init() {
-    this.state = createOpponentState();
-    this.parts = null;
-    this.accentMaterial = new THREE.MeshStandardMaterial({
-      color: PLAYERS.p2.color,
-      roughness: 0.65,
-      metalness: 0,
+    this.avatars = {};
+    PLAYER_IDS.forEach((id) => {
+      const accentMaterial = new THREE.MeshStandardMaterial({
+        color: PLAYERS[id].color,
+        roughness: 0.65,
+        metalness: 0,
+      });
+      const root = new THREE.Group();
+      root.name = `OpponentAvatarRoot_${id}`;
+      root.visible = false;
+      this.el.object3D.add(root);
+      this.avatars[id] = {
+        id,
+        root,
+        parts: null,
+        accentMaterial,
+        state: createOpponentState(),
+        currentYaw: PLAYERS[id].spawn.yaw + Math.PI,
+        walkPhase: 0,
+        walkBlend: 0,
+        remotePose: null,
+      };
     });
-    this.avatarRoot = new THREE.Group();
-    this.avatarRoot.name = "OpponentAvatarRoot";
-    this.avatarRoot.visible = false;
-    this.el.object3D.add(this.avatarRoot);
 
-    this.currentYaw = 0;
-    this.walkPhase = 0;
-    this.walkBlend = 0;
-    this.remotePose = null;
+    // Aliases mantidos para o adversário principal (compatível com os testes e2e).
+    this.avatarRoot = this.avatars.p2.root;
+    this.parts = null;
+    this.state = this.avatars.p2.state;
+
     this.sendElapsedMs = 0;
     this.tmpHead = new THREE.Vector3();
     this.tmpForward = new THREE.Vector3();
@@ -62,44 +74,68 @@ AFRAME.registerComponent("opponent-avatar", {
     this.onModelLoaded = (event) => this.setupModel(event.detail.model);
     this.onModeChanged = () => this.syncOpponentIdentity();
     this.onReset = () => {
-      this.state = triggerOpponentAction(this.state, OPPONENT_MODES.IDLE);
-      if (!this.flow()?.isOnline()) this.remotePose = null;
+      PLAYER_IDS.forEach((id) => {
+        const slot = this.avatars[id];
+        slot.state = triggerOpponentAction(slot.state, OPPONENT_MODES.IDLE);
+        if (!this.flow()?.isOnline()) slot.remotePose = null;
+      });
+      this.syncAliases();
     };
     this.onBallThrown = ({ detail }) => {
-      if (detail?.player === this.opponentId()) {
-        this.state = triggerOpponentAction(this.state, OPPONENT_MODES.THROW);
+      const slot = this.avatars[detail?.player];
+      if (slot && slot.root.visible) {
+        slot.state = triggerOpponentAction(slot.state, OPPONENT_MODES.THROW);
+        this.syncAliases();
       }
     };
     this.onTurnAction = ({ detail }) => {
-      const opp = this.opponentId();
       if (!detail) return;
-      if (detail.player === opp) {
+      const actor = this.avatars[detail.player];
+      if (actor && actor.root.visible) {
         const mode = detail.kind === "attack" && !detail.missed && detail.multiplier > 1
           ? OPPONENT_MODES.CHEER
           : OPPONENT_MODES.COMMAND;
-        this.state = triggerOpponentAction(this.state, mode);
-      } else if (detail.target === opp && detail.fainted) {
-        this.state = triggerOpponentAction(this.state, OPPONENT_MODES.DEFEAT);
+        actor.state = triggerOpponentAction(actor.state, mode);
       }
+      const target = this.avatars[detail.target];
+      if (target && target.root.visible && detail.fainted) {
+        target.state = triggerOpponentAction(target.state, OPPONENT_MODES.DEFEAT);
+      }
+      this.syncAliases();
     };
     this.onFainted = (event) => {
       const player = event.detail?.player || event.target?.dataset?.player;
-      if (player === this.opponentId()) {
-        this.state = triggerOpponentAction(this.state, OPPONENT_MODES.DEFEAT);
+      const slot = this.avatars[player];
+      if (slot && slot.root.visible) {
+        slot.state = triggerOpponentAction(slot.state, OPPONENT_MODES.DEFEAT);
+        this.syncAliases();
       }
     };
     this.onGameOver = ({ detail }) => {
       if (!detail?.winner) return;
-      const mode = detail.winner === this.opponentId()
-        ? OPPONENT_MODES.VICTORY
-        : OPPONENT_MODES.DEFEAT_FINAL;
-      this.state = triggerOpponentAction(this.state, mode);
+      PLAYER_IDS.forEach((id) => {
+        const slot = this.avatars[id];
+        if (!slot.root.visible) return;
+        const mode = detail.winner === id ? OPPONENT_MODES.VICTORY : OPPONENT_MODES.DEFEAT_FINAL;
+        slot.state = triggerOpponentAction(slot.state, mode);
+      });
+      this.syncAliases();
     };
     this.onNetworkMessage = ({ detail }) => {
       if (detail?.type === MESSAGE_TYPES.POSE && isValidBattleMessage(detail)) {
-        this.remotePose = detail;
+        const who = detail.player || this.opponentId();
+        if (who === this.flow()?.localPlayer()) return;
+        // Ignora poses não rastreadas na origem (0, 0, 0) para não sumir com o avatar.
+        if (Math.hypot(detail.head.x, detail.head.y, detail.head.z) < 0.05) return;
+        const slot = this.avatars[who];
+        if (slot) slot.remotePose = detail;
       } else if (detail?.type === MESSAGE_TYPES.THROW) {
-        this.state = triggerOpponentAction(this.state, OPPONENT_MODES.THROW);
+        const who = detail.player || this.opponentId();
+        const slot = this.avatars[who];
+        if (slot && slot.root.visible) {
+          slot.state = triggerOpponentAction(slot.state, OPPONENT_MODES.THROW);
+          this.syncAliases();
+        }
       }
     };
 
@@ -134,45 +170,61 @@ AFRAME.registerComponent("opponent-avatar", {
     return local === "p1" ? "p2" : "p1";
   },
 
+  syncAliases() {
+    const primary = this.avatars[this.opponentId()] || this.avatars.p2;
+    this.avatarRoot = primary.root;
+    this.parts = primary.parts;
+    this.state = primary.state;
+  },
+
   setupModel(model) {
-    const clone = model.clone(true);
-    clone.traverse((obj) => {
-      if (!obj.isMesh || !obj.material) return;
-      if (Array.isArray(obj.material)) {
-        obj.material = obj.material.map((m) => (m?.name === OPPONENT_ACCENT_MATERIAL ? this.accentMaterial : m));
-      } else if (obj.material.name === OPPONENT_ACCENT_MATERIAL) {
-        obj.material = this.accentMaterial;
-      }
+    PLAYER_IDS.forEach((id) => {
+      const slot = this.avatars[id];
+      const clone = model.clone(true);
+      clone.traverse((obj) => {
+        if (!obj.isMesh || !obj.material) return;
+        if (Array.isArray(obj.material)) {
+          obj.material = obj.material.map((m) => (m?.name === OPPONENT_ACCENT_MATERIAL ? slot.accentMaterial : m));
+        } else if (obj.material.name === OPPONENT_ACCENT_MATERIAL) {
+          obj.material = slot.accentMaterial;
+        }
+      });
+      slot.root.clear();
+      slot.root.add(clone);
+      slot.parts = {
+        body: findPart(clone, "_Corpo"),
+        head: findPart(clone, "_Cabeca"),
+        leftArm: findPart(clone, "_BracoL"),
+        rightArm: findPart(clone, "_BracoR"),
+        leftLeg: findPart(clone, "_PernaL"),
+        rightLeg: findPart(clone, "_PernaR"),
+      };
     });
-    this.avatarRoot.clear();
-    this.avatarRoot.add(clone);
-    this.parts = {
-      body: findPart(clone, "_Corpo"),
-      head: findPart(clone, "_Cabeca"),
-      leftArm: findPart(clone, "_BracoL"),
-      rightArm: findPart(clone, "_BracoR"),
-      leftLeg: findPart(clone, "_PernaL"),
-      rightLeg: findPart(clone, "_PernaR"),
-    };
     this.syncOpponentIdentity();
   },
 
   syncOpponentIdentity() {
     const flow = this.flow();
-    const visible = flow?.mode === GAME_MODES.MATCH;
-    this.avatarRoot.visible = visible;
-    this.remotePose = null;
-    this.walkPhase = 0;
-    this.walkBlend = 0;
-    this.state = triggerOpponentAction(this.state, OPPONENT_MODES.IDLE);
+    const inMatch = flow?.mode === GAME_MODES.MATCH;
+    const isSpectator = Boolean(flow?.isSpectator());
+    const local = flow?.localPlayer();
 
-    const opp = PLAYERS[this.opponentId()] || PLAYERS.p2;
-    this.accentMaterial.color.set(opp.color);
-    this.avatarRoot.position.set(opp.spawn.x, opp.spawn.y, opp.spawn.z);
-    this.avatarRoot.scale.setScalar(OPPONENT_SYNC.defaultEyeHeight / OPPONENT_SYNC.eyeHeight);
-    // Câmera olha para -Z em yaw=0; modelo glTF olha para +Z em rotation.y=0.
-    this.currentYaw = opp.spawn.yaw + Math.PI;
-    this.avatarRoot.rotation.set(0, this.currentYaw, 0);
+    PLAYER_IDS.forEach((id) => {
+      const slot = this.avatars[id];
+      const info = PLAYERS[id];
+      slot.root.visible = inMatch && (isSpectator || id !== local);
+      slot.remotePose = null;
+      slot.walkPhase = 0;
+      slot.walkBlend = 0;
+      slot.state = triggerOpponentAction(slot.state, OPPONENT_MODES.IDLE);
+      slot.accentMaterial.color.set(info.color);
+      slot.root.position.set(info.spawn.x, info.spawn.y, info.spawn.z);
+      slot.root.scale.setScalar(OPPONENT_SYNC.defaultEyeHeight / OPPONENT_SYNC.eyeHeight);
+      // Câmera olha para -Z em yaw=0; modelo glTF olha para +Z em rotation.y=0.
+      slot.currentYaw = info.spawn.yaw + Math.PI;
+      slot.root.rotation.set(0, slot.currentYaw, 0);
+    });
+    this.syncAliases();
   },
 
   handWorldPos(side) {
@@ -201,47 +253,48 @@ AFRAME.registerComponent("opponent-avatar", {
     const camera = this.el.sceneEl.camera;
     if (!camera) return;
     camera.getWorldPosition(this.tmpHead);
+    if (Math.hypot(this.tmpHead.x, this.tmpHead.y, this.tmpHead.z) < 0.05) return;
     camera.getWorldDirection(this.tmpForward);
     const yaw = Math.atan2(-this.tmpForward.x, -this.tmpForward.z);
     const pitch = Math.asin(clamp(this.tmpForward.y, -1, 1));
     const leftHand = this.handWorldPos("left");
     const rightHand = this.handWorldPos("right");
-    this.network()?.send(buildPoseMessage(this.tmpHead, yaw, pitch, leftHand, rightHand));
+    this.network()?.send(buildPoseMessage(this.tmpHead, yaw, pitch, leftHand, rightHand, flow.localPlayer()));
   },
 
-  applyPoses(dt) {
-    if (!this.parts) return;
-    const { body, head, leftArm, rightArm, leftLeg, rightLeg } = this.parts;
-    const actionPose = opponentActionPose(this.state);
+  applySlotPoses(slot, dt) {
+    if (!slot.parts) return;
+    const { body, head, leftArm, rightArm, leftLeg, rightLeg } = slot.parts;
+    const actionPose = opponentActionPose(slot.state);
 
-    if (this.flow()?.isOnline() && this.remotePose) {
+    if (this.flow()?.isOnline() && slot.remotePose) {
       const alpha = clamp(dt * OPPONENT_SYNC.lerpSpeed, 0, 1);
-      const prevX = this.avatarRoot.position.x;
-      const prevZ = this.avatarRoot.position.z;
-      const targetX = this.remotePose.head.x;
-      const targetZ = this.remotePose.head.z;
-      this.avatarRoot.position.x += (targetX - prevX) * alpha;
-      this.avatarRoot.position.z += (targetZ - prevZ) * alpha;
+      const prevX = slot.root.position.x;
+      const prevZ = slot.root.position.z;
+      const targetX = slot.remotePose.head.x;
+      const targetZ = slot.remotePose.head.z;
+      slot.root.position.x += (targetX - prevX) * alpha;
+      slot.root.position.z += (targetZ - prevZ) * alpha;
 
-      const stepDist = Math.hypot(this.avatarRoot.position.x - prevX, this.avatarRoot.position.z - prevZ);
+      const stepDist = Math.hypot(slot.root.position.x - prevX, slot.root.position.z - prevZ);
       const speed = dt > 0 ? stepDist / dt : 0;
       const targetBlend = speed > 0.05 ? clamp(speed / 0.85, 0, 1) : 0;
-      this.walkBlend += (targetBlend - this.walkBlend) * clamp(dt * 10, 0, 1);
-      if (stepDist > 0.0005) this.walkPhase += stepDist * 5.6;
-      const walk = walkCyclePose(this.walkPhase, this.walkBlend);
+      slot.walkBlend += (targetBlend - slot.walkBlend) * clamp(dt * 10, 0, 1);
+      if (stepDist > 0.0005) slot.walkPhase += stepDist * 5.6;
+      const walk = walkCyclePose(slot.walkPhase, slot.walkBlend);
 
-      const targetBodyYaw = this.remotePose.yaw + Math.PI;
-      this.currentYaw = smoothAngle(this.currentYaw, targetBodyYaw, alpha);
-      this.avatarRoot.rotation.set(0, this.currentYaw, 0);
+      const targetBodyYaw = slot.remotePose.yaw + Math.PI;
+      slot.currentYaw = smoothAngle(slot.currentYaw, targetBodyYaw, alpha);
+      slot.root.rotation.set(0, slot.currentYaw, 0);
 
-      // Ajusta a altura do avatar para os olhos ficarem na altura real da câmera do outro jogador.
+      // Ajusta a altura do avatar para os olhos ficarem na altura real da câmera do jogador.
       const targetScale = clamp(
-        (this.remotePose.head.y || OPPONENT_SYNC.defaultEyeHeight) / OPPONENT_SYNC.eyeHeight,
+        (slot.remotePose.head.y || OPPONENT_SYNC.defaultEyeHeight) / OPPONENT_SYNC.eyeHeight,
         OPPONENT_SYNC.minScale,
         OPPONENT_SYNC.maxScale,
       );
-      const nextScale = this.avatarRoot.scale.y + (targetScale - this.avatarRoot.scale.y) * alpha;
-      this.avatarRoot.scale.setScalar(nextScale);
+      const nextScale = slot.root.scale.y + (targetScale - slot.root.scale.y) * alpha;
+      slot.root.scale.setScalar(nextScale);
 
       if (body) {
         body.position.y = actionPose.jumpY + walk.bobY;
@@ -249,23 +302,23 @@ AFRAME.registerComponent("opponent-avatar", {
         body.rotation.y = 0;
       }
       if (head) {
-        head.rotation.x = clamp(-this.remotePose.pitch, -OPPONENT_SYNC.maxHeadPitch, OPPONENT_SYNC.maxHeadPitch);
+        head.rotation.x = clamp(-slot.remotePose.pitch, -OPPONENT_SYNC.maxHeadPitch, OPPONENT_SYNC.maxHeadPitch);
         head.rotation.y = 0;
       }
       if (leftLeg) leftLeg.rotation.x = walk.leftLegPitch;
       if (rightLeg) rightLeg.rotation.x = walk.rightLegPitch;
 
-      const cosY = Math.cos(this.currentYaw);
-      const sinY = Math.sin(this.currentYaw);
-      const basePos = this.avatarRoot.position;
+      const cosY = Math.cos(slot.currentYaw);
+      const sinY = Math.sin(slot.currentYaw);
+      const basePos = slot.root.position;
       const hw = OPPONENT_SYNC.shoulderHalfWidth * nextScale;
       const sy = OPPONENT_SYNC.shoulderHeight * nextScale;
-      const isIdle = this.state.mode === OPPONENT_MODES.IDLE;
+      const isIdle = slot.state.mode === OPPONENT_MODES.IDLE;
 
       if (leftArm) {
-        if (this.remotePose.leftHand) {
+        if (slot.remotePose.leftHand) {
           const shoulder = { x: basePos.x + hw * cosY, y: sy, z: basePos.z - hw * sinY };
-          const ang = handTargetToArmAngles(shoulder, this.remotePose.leftHand, this.currentYaw);
+          const ang = handTargetToArmAngles(shoulder, slot.remotePose.leftHand, slot.currentYaw);
           leftArm.rotation.x = ang.pitch;
           leftArm.rotation.z = ang.roll;
         } else {
@@ -274,9 +327,9 @@ AFRAME.registerComponent("opponent-avatar", {
         }
       }
       if (rightArm) {
-        if (this.remotePose.rightHand) {
+        if (slot.remotePose.rightHand) {
           const shoulder = { x: basePos.x - hw * cosY, y: sy, z: basePos.z + hw * sinY };
-          const ang = handTargetToArmAngles(shoulder, this.remotePose.rightHand, this.currentYaw);
+          const ang = handTargetToArmAngles(shoulder, slot.remotePose.rightHand, slot.currentYaw);
           rightArm.rotation.x = ang.pitch;
           rightArm.rotation.z = ang.roll;
         } else {
@@ -288,7 +341,7 @@ AFRAME.registerComponent("opponent-avatar", {
     }
 
     // Modo J1 x COMP (ou J1 x J2 antes da primeira pose): animações padrão por ação
-    this.walkBlend = 0;
+    slot.walkBlend = 0;
     if (leftLeg) leftLeg.rotation.x = 0;
     if (rightLeg) rightLeg.rotation.x = 0;
     if (body) {
@@ -313,16 +366,22 @@ AFRAME.registerComponent("opponent-avatar", {
   tick(time, delta) {
     const dt = frameSeconds(delta);
     this.maybeSendLocalPose(dt * 1000);
-    if (!this.avatarRoot.visible || !this.parts) return;
-    this.state = stepOpponentState(this.state, dt);
-    this.applyPoses(dt);
+    PLAYER_IDS.forEach((id) => {
+      const slot = this.avatars[id];
+      if (!slot.root.visible || !slot.parts) return;
+      slot.state = stepOpponentState(slot.state, dt);
+      this.applySlotPoses(slot, dt);
+    });
+    this.syncAliases();
   },
 
   remove() {
     const scene = this.el.sceneEl;
     this.sceneEvents.forEach(([name, fn]) => scene.removeEventListener(name, fn));
     this.templateHolder?.removeEventListener("model-loaded", this.onModelLoaded);
-    this.el.object3D.remove(this.avatarRoot);
-    this.accentMaterial.dispose();
+    PLAYER_IDS.forEach((id) => {
+      this.el.object3D.remove(this.avatars[id].root);
+      this.avatars[id].accentMaterial.dispose();
+    });
   },
 });

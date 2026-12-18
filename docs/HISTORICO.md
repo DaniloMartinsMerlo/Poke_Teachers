@@ -1994,3 +1994,12 @@ um tutorial antes da partida, e "bastava usar sempre o golpe mais forte".
 ### Pendências
 - Validar no Quest 3 + notebook (espectador) uma partida real J1 x J2 com
   entrada antes e durante a batalha.
+
+### Ajuste no mesmo dia — dois avatares (J1 e J2) para o espectador e pose com `player`
+- `domain/protocol.js`, `components/game/remote-player.js` e
+  `components/scene/opponent-avatar.js`: `buildPoseMessage` agora identifica o
+  jogador (`player: "p1" | "p2"`), o anfitrião repassa a pose do J2 para os
+  espectadores (`broadcastSpectators`), e `opponent-avatar` gerencia os dois
+  avatares (`p1` azul e `p2` vermelho) — mostrando o adversário para J1/J2 e
+  **ambos** para o espectador. Também ignora poses não rastreadas na origem
+  `(0, 0, 0)` para impedir que um avatar desapareça. e2e: `seesBothTrainers`.

@@ -296,6 +296,9 @@ AFRAME.registerComponent("remote-player", {
       case M.PLAY_AGAIN:
         this.flow()?.rematch();
         return;
+      case M.POSE:
+        this.network()?.broadcastSpectators({ ...msg, player: "p2" });
+        return;
       default:
     }
   },

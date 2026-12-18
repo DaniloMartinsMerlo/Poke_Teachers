@@ -290,6 +290,7 @@ async function run() {
   specT.emit("message", { v: 1, type: "hello", role: "host" }); await settle();
   specT.emit("message", { v: 1, type: "teams", p1: ["Fabi", "Murilo", "Rodinha"], p2: ["Michele", "Andre", "Nicola"] }); await frame();
   specT.emit("message", { v: 1, type: "released", player: "p1", ball: 0, pos: { x: 0, y: 0.088, z: 3 } }); await settle();
+  const oppSpec = document.querySelector("[opponent-avatar]")?.components["opponent-avatar"];
   out.spectatorMode = {
     isSpectator: flow.isSpectator(),
     spawnX: +rigEl.object3D.position.x.toFixed(1),
@@ -297,6 +298,7 @@ async function run() {
     hudHidden: !hudEl.object3D.visible,
     allBallsLocked: [...p1Balls, ...p2Balls].every((b) => b.getAttribute("data-no-grab") === "true"),
     seesReleased: document.querySelectorAll(".released-pokemon").length === 1,
+    seesBothTrainers: Boolean(oppSpec?.avatars?.p1?.root.visible && oppSpec?.avatars?.p2?.root.visible),
   };
   flow.openMenu(); await settle();
   menuEl.components["main-menu"].showScreen("home"); await frame();

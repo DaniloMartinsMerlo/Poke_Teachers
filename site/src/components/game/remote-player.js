@@ -38,9 +38,16 @@ const M = MESSAGE_TYPES;
 AFRAME.registerComponent("remote-player", {
   init() {
     this.applyingRemote = false;
+    this.lastTeams = null;
     const sceneEl = this.el.sceneEl;
 
     this.onModeChanged = () => this.updateBallLocks();
+    this.onTeamsChosen = ({ detail }) => {
+      if (detail?.p1 && detail?.p2) {
+        this.lastTeams = { p1: [...detail.p1], p2: [...detail.p2] };
+      }
+    };
+    this.onSpectatorJoined = ({ detail }) => this.syncSpectator(detail.conn);
     this.onMessage = ({ detail }) => this.handleMessage(detail);
     this.onBallThrown = ({ detail }) => this.handleBallThrown(detail);
     this.onReleased = ({ detail }) => this.handleReleased(detail);
@@ -56,6 +63,8 @@ AFRAME.registerComponent("remote-player", {
 
     this.sceneEvents = [
       [EVENTS.GAME_MODE_CHANGED, this.onModeChanged],
+      [EVENTS.TEAMS_CHOSEN, this.onTeamsChosen],
+      ["spectatorjoined", this.onSpectatorJoined],
       [EVENTS.NETWORK_MESSAGE, this.onMessage],
       [EVENTS.BALL_THROWN, this.onBallThrown],
       [EVENTS.POKEMON_RELEASED, this.onReleased],
@@ -241,7 +250,7 @@ AFRAME.registerComponent("remote-player", {
       this.applyOnHost(msg);
       return;
     }
-    if (flow.isGuest()) {
+    if (flow.isGuest() || flow.isSpectator()) {
       this.applyingRemote = true;
       try {
         this.applyOnGuest(msg);
@@ -251,9 +260,29 @@ AFRAME.registerComponent("remote-player", {
     }
   },
 
+  // Espectador entrou no meio da partida: envia os times atuais e quem já está em campo.
+  syncSpectator(conn) {
+    const net = this.network();
+    if (!net || !conn) return;
+    if (this.lastTeams) {
+      net.sendToSpectator(conn, { type: M.TEAMS, p1: this.lastTeams.p1, p2: this.lastTeams.p2 });
+    }
+    if (!this.flow()?.isHost()) return;
+    const battle = this.battle();
+    PLAYER_IDS.forEach((player) => {
+      const ball = battle?.activeBall(player);
+      const index = ball ? this.ballIndex(player, ball) : -1;
+      if (ball && index >= 0) {
+        const pos = ball.object3D.getWorldPosition(new THREE.Vector3());
+        net.sendToSpectator(conn, buildReleasedMessage(player, index, pos));
+      }
+    });
+  },
+
   applyOnHost(msg) {
     switch (msg.type) {
       case M.THROW: {
+        this.network()?.broadcastSpectators(msg);
         const ball = this.ballAt("p2", msg.ball);
         ball?.components["physics-body"]?.launch(msg.from, msg.velocity);
         return;
@@ -273,8 +302,13 @@ AFRAME.registerComponent("remote-player", {
 
   applyOnGuest(msg) {
     switch (msg.type) {
+      case M.TEAMS:
+        if (this.flow()?.isSpectator()) {
+          this.el.sceneEl.emit(EVENTS.TEAMS_CHOSEN, { p1: msg.p1, p2: msg.p2, local: null }, false);
+        }
+        return;
       case M.THROW: {
-        const ball = this.ballAt("p1", msg.ball);
+        const ball = this.ballAt(msg.player || "p1", msg.ball);
         ball?.components["physics-body"]?.launch(msg.from, msg.velocity);
         return;
       }
@@ -322,7 +356,11 @@ AFRAME.registerComponent("remote-player", {
         this.battle().applyRemoteGameOver(msg.winner, msg.loser);
         return;
       case M.RESET:
-        this.flow()?.rematch();
+        if (this.flow()?.isSpectator()) {
+          this.el.sceneEl.emit(EVENTS.GAME_RESET, null, false);
+        } else {
+          this.flow()?.rematch();
+        }
         return;
       default:
     }

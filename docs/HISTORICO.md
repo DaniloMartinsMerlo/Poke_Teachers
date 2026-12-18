@@ -1953,3 +1953,44 @@ um tutorial antes da partida, e "bastava usar sempre o golpe mais forte".
 - Validar no Quest 3 o novo nível geral de volume e o fluxo de revanche
   ("Jogar de novo" → escolher 3 professores → nova partida) em J1 x COMP e
   J1 x J2.
+
+## 2026-12-18 — imagens para slides, fachada do Inteli no model-test e modo Espectador no J1 x J2
+
+### Mudanças
+- **Imagens na raiz para apresentação:** `logo-poke-teachers.png` (PNG 1600×900
+  transparente com hexágono dos 6 tipos, Pokébola + visor VR),
+  `pokeprofs-fachada-inteli.png` e `pokeprofs-arquibancada.png` (Full HD
+  1920×1080 renderizadas no Blender EEVEE com todos os 6 PokeProfs reais no meio
+  da quadra de areia).
+- **`site/model-test.html`:** abre por padrão na aba **Todos** com o cenário
+  real do Inteli ao fundo (areia, linhas, cerca e `predio.glb`) e plaquinhas
+  escuras de alto contraste nos nomes.
+- **Modo Espectador no J1 x J2 (`peer-transport.js`, `config/network.js`,
+  `config/menu.js`, `config/players.js`, `domain/menu.js`, `systems/network.js`,
+  `systems/game-flow.js`, `systems/battle.js`, `main-menu.js`, `player-rig.js`,
+  `battle-hud.js`, `remote-player.js`, `opponent-avatar.js`, `keyboard-reset.js`):**
+  - Novo botão **Espectador** na tela J1 x J2: entra com o mesmo código de 4
+    dígitos com `metadata.role = "spectator"`.
+  - O anfitrião aceita múltiplos espectadores em paralelo ao J2 (sem retornar
+    "Sala cheia"), envia automaticamente os times e PokeProfs já em campo se
+    entrarem no meio da luta, e replica todos os eventos (`teams`, `throw`,
+    `released`, `recalled`, `turnStarted`, `turnAction`, `turnResolved`,
+    `gameOver`, `reset`).
+  - O espectador nasce na arquibancada (`SPECTATOR_SPAWN`: `x = -8.6, y = 1.8,
+    z = 0`, olhando para `+x`), sem HUD de batalha e com todas as bolas
+    travadas; sair (`Esc`) desconecta só o espectador sem encerrar J1 x J2.
+- **Testes:** `npm test` (110/110) e `npm run test:e2e` (0 erros; novo teste
+  `spectatorMode` cobrindo entrada, spawn na arquibancada, HUD oculto, bolas
+  travadas e soltura sincronizada).
+
+### Decisões e motivos
+- **Reaproveitar o mesmo código de sala de 4 dígitos:** basta clicar em
+  "Espectador" e digitar o código da partida em andamento — prático para projetar
+  a batalha num notebook durante a apresentação.
+- **Desconexão isolada do espectador:** `PeerTransport` mantém `spectators`
+  separado de `conn` (J2), para que um espectador entrando ou saindo nunca
+  derrube a partida entre J1 e J2.
+
+### Pendências
+- Validar no Quest 3 + notebook (espectador) uma partida real J1 x J2 com
+  entrada antes e durante a batalha.

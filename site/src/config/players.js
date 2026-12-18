@@ -16,5 +16,8 @@ export const PLAYERS = Object.freeze({
 
 export const PLAYER_IDS = Object.freeze(Object.keys(PLAYERS));
 
+// Posição inicial do espectador na arquibancada (olhando para +x, centro da quadra).
+export const SPECTATOR_SPAWN = Object.freeze({ x: -8.6, y: 1.8, z: 0, yaw: -Math.PI / 2 });
+
 /** Dados do jogador (cai no J1 se o id for desconhecido). */
 export const playerInfo = (id) => PLAYERS[id] || PLAYERS.p1;

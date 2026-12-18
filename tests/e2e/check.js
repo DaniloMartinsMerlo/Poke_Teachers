@@ -280,6 +280,25 @@ async function run() {
   // Voltar ao menu (botão "Menu") encerra a conexão e avisa o outro.
   flow.openMenu(); await settle();
   out.menuLeavesRoom = [net.state, guestT.sent.some((m) => m.type === "bye"), guestT.closed === true];
+  // Modo Espectador no J1 x J2: entra com o código, posiciona na arquibancada,
+  // sem HUD e com todas as bolas travadas, recebendo times e solturas do anfitrião.
+  menuEl.components["main-menu"].showScreen("versus"); await frame();
+  await pressMenu("spectate-room");
+  await typeCode("4827");
+  await pressMenu("enter"); await settle();
+  const specT = FakeTransport.last;
+  specT.emit("message", { v: 1, type: "hello", role: "host" }); await settle();
+  specT.emit("message", { v: 1, type: "teams", p1: ["Fabi", "Murilo", "Rodinha"], p2: ["Michele", "Andre", "Nicola"] }); await frame();
+  specT.emit("message", { v: 1, type: "released", player: "p1", ball: 0, pos: { x: 0, y: 0.088, z: 3 } }); await settle();
+  out.spectatorMode = {
+    isSpectator: flow.isSpectator(),
+    spawnX: +rigEl.object3D.position.x.toFixed(1),
+    spawnY: +rigEl.object3D.position.y.toFixed(1),
+    hudHidden: !hudEl.object3D.visible,
+    allBallsLocked: [...p1Balls, ...p2Balls].every((b) => b.getAttribute("data-no-grab") === "true"),
+    seesReleased: document.querySelectorAll(".released-pokemon").length === 1,
+  };
+  flow.openMenu(); await settle();
   menuEl.components["main-menu"].showScreen("home"); await frame();
   await pressMenu("vs-cpu");
   out.tutorialBeforeCpu = menuEl.dataset.screen;

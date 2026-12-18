@@ -123,7 +123,7 @@ AFRAME.registerComponent("battle-hud", {
     this.onModeChanged = () => {
       const flow = this.el.sceneEl.systems["game-flow"];
       this.anchor = null;
-      this.setPlayer(flow.localPlayer());
+      this.setPlayer(flow.localPlayer() || "p1");
       this.page = HUD_PAGES.MAIN;
       this.updateVisibility();
       this.showPage(HUD_PAGES.MAIN);
@@ -264,7 +264,7 @@ AFRAME.registerComponent("battle-hud", {
   updateVisibility() {
     const flow = this.el.sceneEl.systems["game-flow"];
     const activeBall = this.el.sceneEl.systems.battle?.activeBall(this.data.player);
-    this.hidden = Boolean(flow?.isMenu() || (!activeBall && this.page !== HUD_PAGES.GAME_OVER));
+    this.hidden = Boolean(flow?.isMenu() || flow?.isSpectator() || (!activeBall && this.page !== HUD_PAGES.GAME_OVER));
     this.el.object3D.visible = !this.hidden;
   },
 

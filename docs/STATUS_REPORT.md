@@ -1,6 +1,6 @@
 # Status Report — Poke Teachers VR
 
-Danilo · atualizado em 17/12/2026
+Danilo · atualizado em 18/12/2026
 
 ## Sobre o projeto
 
@@ -788,6 +788,21 @@ professores — tanto contra o computador quanto no modo de dois jogadores onlin
 inclusive para quem já tinha as preferências salvas no headset, e reaproveitar a
 tela de escolha de time na revanche deixa as partidas seguidas bem mais variadas
 sem precisar recriar a sala online.
+
+### 18/12 — Modo Espectador no J1 x J2 e materiais de apresentação
+
+**Decisões:** adicionei a opção **Espectador** na tela de J1 x J2 para permitir
+acompanhar uma partida online ao vivo a partir da arquibancada (ideal para
+projetar a batalha durante a apresentação). O espectador entra com o mesmo
+código de 4 dígitos, recebe os times e todas as ações da luta em tempo real sem
+HUD e sem poder mexer nas pokébolas, e pode entrar ou sair no meio da partida
+sem derrubar os dois jogadores. Também gerei a logo do projeto e duas fotos
+promocionais dos 6 PokeProfs na arena, além de colocar a fachada do Inteli como
+fundo da tela de teste de modelos.
+
+**O que aprendi:** separar as conexões de espectadores da conexão principal do
+adversário mantém o modo J1 x J2 intacto e permite sincronizar até quem entra no
+meio de uma batalha já em andamento.
 
 ## Próximos passos
 

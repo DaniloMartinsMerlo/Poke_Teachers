@@ -26,6 +26,7 @@ export class PeerTransport {
     this.joinTimeoutMs = joinTimeoutMs;
     this.peer = null;
     this.conn = null;
+    this.spectators = new Set();
     this.listeners = new Map();
   }
 
@@ -60,8 +61,13 @@ export class PeerTransport {
     });
   }
 
-  // Anfitrião: aceita o primeiro J2; recusa os seguintes ("full").
+  // Anfitrião: aceita o primeiro J2 e qualquer número de espectadores
+  // (`metadata.role === "spectator"`); recusa um segundo J2 ("full").
   accept(conn) {
+    if (conn.metadata?.role === "spectator") {
+      this.acceptSpectator(conn);
+      return;
+    }
     if (this.conn) {
       conn.on("open", () => {
         conn.send({ v: PROTOCOL_VERSION, type: "full" });
@@ -73,8 +79,43 @@ export class PeerTransport {
     conn.on("open", () => this.emit("connected"));
   }
 
-  /** Entra na sala `code` (o anfitrião precisa ter aberto antes). */
-  join(code) {
+  acceptSpectator(conn) {
+    this.spectators.add(conn);
+    conn.on("open", () => {
+      conn.send({ v: PROTOCOL_VERSION, type: "hello", role: "host" });
+      this.emit("spectator-joined", conn);
+    });
+    conn.on("data", (data) => {
+      if (data?.type === "bye") {
+        this.spectators.delete(conn);
+        conn.close();
+      }
+    });
+    conn.on("close", () => this.spectators.delete(conn));
+    conn.on("error", () => this.spectators.delete(conn));
+  }
+
+  /** Envia uma mensagem só para um espectador específico (sync inicial). */
+  sendToSpectator(conn, message) {
+    if (!conn || !conn.open) {
+      return false;
+    }
+    conn.send({ v: PROTOCOL_VERSION, ...message });
+    return true;
+  }
+
+  /** Envia uma mensagem para todos os espectadores conectados (anfitrião). */
+  broadcastSpectators(message) {
+    const payload = { v: PROTOCOL_VERSION, ...message };
+    this.spectators.forEach((conn) => {
+      if (conn.open) {
+        conn.send(payload);
+      }
+    });
+  }
+
+  /** Entra na sala `code` como convidado ("guest") ou espectador ("spectator"). */
+  join(code, { role = "guest" } = {}) {
     return new Promise((resolve, reject) => {
       const peer = new this.PeerClass();
       this.peer = peer;
@@ -91,7 +132,7 @@ export class PeerTransport {
       const timer = setTimeout(() => fail(codeError("timeout", "Tempo esgotado ao conectar")), this.joinTimeoutMs);
       peer.on("error", (err) => fail(toError(err)));
       peer.on("open", () => {
-        const conn = peer.connect(roomPeerId(code, this.prefix), { reliable: true });
+        const conn = peer.connect(roomPeerId(code, this.prefix), { reliable: true, metadata: { role } });
         this.bind(conn);
         conn.on("open", () => {
           // Espera um instante: se a sala estiver cheia, o anfitrião manda
@@ -127,10 +168,19 @@ export class PeerTransport {
   }
 
   send(message) {
+    const payload = { v: PROTOCOL_VERSION, ...message };
+    // Mensagens de jogo do anfitrião também vão para todos os espectadores.
+    if (this.spectators.size > 0 && message?.type !== "hello" && message?.type !== "bye") {
+      this.spectators.forEach((conn) => {
+        if (conn.open) {
+          conn.send(payload);
+        }
+      });
+    }
     if (!this.isConnected()) {
       return false;
     }
-    this.conn.send({ v: PROTOCOL_VERSION, ...message });
+    this.conn.send(payload);
     return true;
   }
 
@@ -151,6 +201,8 @@ export class PeerTransport {
   }
 
   close() {
+    this.spectators.forEach((conn) => conn.close());
+    this.spectators.clear();
     this.conn?.close();
     this.peer?.destroy();
     this.conn = null;

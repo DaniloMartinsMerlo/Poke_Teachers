@@ -40,6 +40,7 @@
     <script type="module">
       import { TEACHER_MODELS, teacherHeight, teacherModelSrc } from "./src/config/teacher-models.js";
       import { FAINT_FX } from "./src/config/vfx.js";
+      import "./src/components/scene/alpha-coverage.js";
 
       // Estátua Moai que despenca em cima do Nicola quando o clipe "Desmaio" toca
       // (mesmos tempos/medidas de FAINT_FX.Nicola no jogo).
@@ -279,12 +280,12 @@
         if (lineupBuilt) return;
         lineupBuilt = true;
         const group = document.getElementById("todos-modelos");
-        const spacing = 1.25;
+        const spacing = 1.05;
         const startX = -((names.length - 1) * spacing) / 2;
         names.forEach((name, i) => {
           const x = startX + i * spacing;
           const slot = document.createElement("a-entity");
-          slot.setAttribute("position", `${x} 0.05 -2.4`);
+          slot.setAttribute("position", `${x} 0.01 -2.4`);
           const model = document.createElement("a-entity");
           model.className = "lineup-prof";
           model.setAttribute("lineup-player", `name: ${name}`);
@@ -292,14 +293,22 @@
           if (name === "Nicola") {
             model.setAttribute("moai-drop", `height: ${teacherHeight(name)}`);
           }
+          const tag = document.createElement("a-entity");
+          tag.setAttribute("position", `0 ${teacherHeight(name) + 0.22} 0`);
+          const tagBg = document.createElement("a-plane");
+          tagBg.setAttribute("width", "0.78");
+          tagBg.setAttribute("height", "0.22");
+          tagBg.setAttribute("material", "color: #1d2533; opacity: 0.9; shader: flat");
           const label = document.createElement("a-text");
           label.setAttribute("value", name);
           label.setAttribute("align", "center");
           label.setAttribute("color", "#ffffff");
-          label.setAttribute("width", "3.2");
-          label.setAttribute("position", `0 ${teacherHeight(name) + 0.16} 0`);
+          label.setAttribute("width", "3.6");
+          label.setAttribute("position", "0 0 0.005");
+          tag.appendChild(tagBg);
+          tag.appendChild(label);
           slot.appendChild(model);
-          slot.appendChild(label);
+          slot.appendChild(tag);
           group.appendChild(slot);
         });
       }
@@ -331,9 +340,8 @@
         const isAll = name === ALL_TAB;
         document.querySelector("#prof").components["moai-drop"]?.clear();
         document.querySelector("#prof").setAttribute("visible", !isAll);
-        document.querySelector("#base-unico").setAttribute("visible", !isAll);
         document.querySelector("#todos-grupo").setAttribute("visible", isAll);
-        document.querySelector("#rig").setAttribute("position", isAll ? "0 0.15 1.4" : "0 0 0");
+        document.querySelector("#rig").setAttribute("position", isAll ? "0 0.45 1.8" : "0 0 0");
         if (isAll) {
           buildLineup();
           renderAllPanel();
@@ -369,18 +377,31 @@
       });
     </script>
 
-    <a-scene background="color: #5b6b7a" renderer="colorManagement: true">
-      <a-entity light="type: hemisphere; color: #ffffff; groundColor: #556; intensity: 1.2"></a-entity>
-      <a-entity light="type: directional; intensity: 1.5" position="2 4 3"></a-entity>
-      <a-cylinder id="base-unico" radius="0.8" height="0.05" position="0 0.025 -2.4" color="#8aa36b"></a-cylinder>
+    <a-scene background="color: #8ec5f8" renderer="colorManagement: true">
+      <a-entity light="type: hemisphere; color: #ffffff; groundColor: #7c8a6e; intensity: 1.15"></a-entity>
+      <a-entity light="type: directional; intensity: 1.45" position="4 8 6"></a-entity>
+
+      <!-- Cenário real da arena com a fachada do Inteli ao fundo (girado 90° em Y: +X vira -Z) -->
+      <a-entity id="cenario-inteli" position="0 0 -2.4" rotation="0 90 0">
+        <a-plane position="0 0 0" rotation="-90 0 0" width="80" height="80" color="#5c9c55"></a-plane>
+        <a-plane position="0 0.005 0" rotation="-90 0 0" width="14" height="20"
+                 material="src: url(assets/models/arena/areia.jpg); repeat: 7 10; roughness: 1"></a-plane>
+        <a-plane position="-5 0.01 0" rotation="-90 0 0" width="0.1" height="16.1" color="#ffffff"></a-plane>
+        <a-plane position="5 0.01 0" rotation="-90 0 0" width="0.1" height="16.1" color="#ffffff"></a-plane>
+        <a-plane position="0 0.01 -8" rotation="-90 0 0" width="10.1" height="0.1" color="#ffffff"></a-plane>
+        <a-plane position="0 0.01 8" rotation="-90 0 0" width="10.1" height="0.1" color="#ffffff"></a-plane>
+        <a-plane position="0 0.01 0" rotation="-90 0 0" width="10" height="0.1" color="#ffffff"></a-plane>
+        <a-entity gltf-model="url(assets/models/arena/cerca.glb)" alpha-coverage></a-entity>
+        <a-entity gltf-model="url(assets/models/arena/predio.glb)" alpha-coverage></a-entity>
+      </a-entity>
+
       <!-- O personagem olha para +Z no glTF, já de frente para a câmera -->
-      <a-entity id="prof" clip-player moai-drop="height: 1.0" position="0 0.05 -2.4"></a-entity>
+      <a-entity id="prof" clip-player moai-drop="height: 1.0" position="0 0.01 -2.4"></a-entity>
       <!-- Aba "Todos": todos os professores lado a lado na proporção real de altura -->
       <a-entity id="todos-grupo" visible="false">
-        <a-box width="8.2" height="0.05" depth="1.8" position="0 0.025 -2.4" color="#8aa36b"></a-box>
         <a-entity id="todos-modelos"></a-entity>
       </a-entity>
-      <a-entity id="rig" position="0 0 0">
+      <a-entity id="rig" position="0 0.45 1.8">
         <a-camera position="0 0.9 0"></a-camera>
       </a-entity>
     </a-scene>

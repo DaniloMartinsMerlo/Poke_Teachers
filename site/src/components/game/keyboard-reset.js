@@ -8,6 +8,10 @@ AFRAME.registerComponent("keyboard-reset", {
 
   init() {
     this.onKeyDown = (event) => {
+      if (event.code === "Escape" && this.el.sceneEl.systems["game-flow"]?.isSpectator()) {
+        this.el.sceneEl.systems["game-flow"].openMenu();
+        return;
+      }
       if (event.code === this.data.key) {
         this.el.sceneEl.emit(EVENTS.GAME_RESET, null, false);
       }

@@ -36,8 +36,9 @@ export const NETWORK_STATES = Object.freeze({
   READY: "ready",
 });
 
-// Quem é quem: o anfitrião (cria a sala) é o J1 e calcula a batalha.
-export const NETWORK_ROLES = Object.freeze({ HOST: "host", GUEST: "guest" });
+// Quem é quem: o anfitrião (cria a sala) é o J1 e calcula a batalha;
+// "spectator" assiste da arquibancada sem interferir na partida.
+export const NETWORK_ROLES = Object.freeze({ HOST: "host", GUEST: "guest", SPECTATOR: "spectator" });
 
 // Tipos de mensagem trocados na partida online (etapa 4).
 export const MESSAGE_TYPES = Object.freeze({

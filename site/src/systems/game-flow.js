@@ -26,7 +26,7 @@ AFRAME.registerSystem("game-flow", {
     this.onHudAction = ({ detail }) => {
       if (detail.action === HUD_ACTIONS.MENU || detail.action === HUD_ACTIONS.GIVE_UP) {
         this.openMenu();
-      } else if (detail.action === HUD_ACTIONS.PLAY_AGAIN && !this.isGuest()) {
+      } else if (detail.action === HUD_ACTIONS.PLAY_AGAIN && !this.isGuest() && !this.isSpectator()) {
         this.rematch();
       }
     };
@@ -57,8 +57,14 @@ AFRAME.registerSystem("game-flow", {
     return this.isOnline() && this.role === NETWORK_ROLES.GUEST;
   },
 
-  /** Qual jogador este aparelho controla ("p2" no convidado; "p1" nos demais). */
+  /** Espectador assistindo a uma partida J1 x J2? */
+  isSpectator() {
+    return this.isOnline() && this.role === NETWORK_ROLES.SPECTATOR;
+  },
+
+  /** Qual jogador este aparelho controla ("p2" no convidado; null no espectador; "p1" nos demais). */
   localPlayer() {
+    if (this.isSpectator()) return null;
     return this.isGuest() ? "p2" : "p1";
   },
 

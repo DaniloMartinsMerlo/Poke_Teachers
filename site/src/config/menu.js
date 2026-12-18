@@ -29,6 +29,7 @@ export const MENU_ACTIONS = Object.freeze({
   MUTE_TOGGLE: "mute-toggle",
   CREATE_ROOM: "create-room",
   JOIN_ROOM: "join-room",
+  SPECTATE_ROOM: "spectate-room",
   BACK: "back",
   // Teclado numérico da tela "Entrar": um dígito (option.key), apagar o
   // último e entrar na sala com o código digitado.
@@ -73,6 +74,7 @@ export const MENU_OPTIONS = Object.freeze({
   [MENU_SCREENS.VERSUS]: Object.freeze([
     { action: MENU_ACTIONS.CREATE_ROOM, label: "Criar sala" },
     { action: MENU_ACTIONS.JOIN_ROOM, label: "Entrar" },
+    { action: MENU_ACTIONS.SPECTATE_ROOM, label: "Espectador" },
     { action: MENU_ACTIONS.BACK, label: "Voltar" },
   ]),
   [MENU_SCREENS.CREDITS]: Object.freeze([
@@ -97,6 +99,7 @@ export const MENU_TEXTS = Object.freeze({
   [MENU_SCREENS.VERSUS]: "J1 x J2: um cria a sala, o outro entra",
   [MENU_SCREENS.HOSTING]: "Sala criada! Passe o codigo:",
   [MENU_SCREENS.JOIN]: "Digite o codigo da sala",
+  spectateJoin: "Espectador: digite o codigo da sala",
   [MENU_SCREENS.TEAM]: "Escolha 3 PokeProfs",
   soon: "Em breve",
   tutorialTitle: "COMO JOGAR",

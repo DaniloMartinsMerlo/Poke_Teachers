@@ -73,6 +73,9 @@ AFRAME.registerSystem("network", {
     transport.on("message", mine((msg) => this.onMessage(msg)));
     transport.on("closed", mine(() => this.onClosed()));
     transport.on("error", mine((err) => this.onTransportError(err)));
+    transport.on("spectator-joined", mine((conn) => {
+      this.el.emit("spectatorjoined", { conn }, false);
+    }));
     return transport;
   },
 
@@ -113,12 +116,12 @@ AFRAME.registerSystem("network", {
     this.fail("room-taken");
   },
 
-  /** Entra na sala `code` (convidado). */
-  async joinRoom(code) {
+  /** Entra na sala `code` como convidado ("guest") ou espectador ("spectator"). */
+  async joinRoom(code, role = NETWORK_ROLES.GUEST) {
     if (this.isBusy() || !isValidRoomCode(code, ROOM.codeLength)) {
       return;
     }
-    this.role = NETWORK_ROLES.GUEST;
+    this.role = role;
     this.code = code;
     this.gotHello = false;
     this.setState(S.JOINING);
@@ -128,7 +131,7 @@ AFRAME.registerSystem("network", {
       return;
     }
     try {
-      await transport.join(code);
+      await transport.join(code, { role });
     } catch (err) {
       if (this.transport === transport) {
         this.fail(err.code);
@@ -176,13 +179,17 @@ AFRAME.registerSystem("network", {
     this.el.emit(EVENTS.NETWORK_MESSAGE, message, false);
   },
 
-  // Os dois mandaram "hello": começa a seleção dos times (sistema "team");
-  // a partida J1 x J2 abre quando os dois confirmarem.
+  // Os dois mandaram "hello": jogadores vão para a seleção de time;
+  // espectador entra direto na arena (arquibancada) para assistir.
   maybeReady() {
     if (this.state !== S.HANDSHAKE || !this.gotHello) {
       return;
     }
     this.setState(S.READY);
+    if (this.role === NETWORK_ROLES.SPECTATOR) {
+      this.el.systems["game-flow"].startMatch(OPPONENTS.PLAYER, NETWORK_ROLES.SPECTATOR);
+      return;
+    }
     this.el.systems.team.start(OPPONENTS.PLAYER, this.role);
   },
 
@@ -209,9 +216,19 @@ AFRAME.registerSystem("network", {
     }
   },
 
-  /** Envia uma mensagem ao outro aparelho (etapa 4). */
+  /** Envia uma mensagem ao outro aparelho (e aos espectadores, se anfitrião). */
   send(message) {
     return this.state === S.READY && Boolean(this.transport?.send(message));
+  },
+
+  /** Envia uma mensagem só para os espectadores (ex.: arremesso do J2). */
+  broadcastSpectators(message) {
+    this.transport?.broadcastSpectators?.(message);
+  },
+
+  /** Envia uma mensagem para um espectador específico (sync ao entrar no meio). */
+  sendToSpectator(conn, message) {
+    return Boolean(this.transport?.sendToSpectator?.(conn, message));
   },
 
   remove() {

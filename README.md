@@ -1,5 +1,9 @@
 # Poke-Teachers
 
+<p align="center">
+  <img src="pokeprofs-fachada-inteli.png" alt="Fachada do Inteli com os Poke-Profs" width="800">
+</p>
+
 ## Sobre o projeto
 
 O **Poke-Teachers** é um projeto de desenvolvimento de um jogo de batalha inspirado na franquia Pokémon, desenvolvido para o dispositivo de realidade virtual **Meta Quest 3**.

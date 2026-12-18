@@ -37,6 +37,7 @@ export function chooseMenuOption(screen, option) {
       switch (option.action) {
         case ACTIONS.CREATE_ROOM: return { ...stay, screen: SCREENS.HOSTING, network: "create" };
         case ACTIONS.JOIN_ROOM: return { ...stay, screen: SCREENS.JOIN };
+        case ACTIONS.SPECTATE_ROOM: return { ...stay, screen: SCREENS.JOIN };
         default: return stay;
       }
     case SCREENS.JOIN:

@@ -91,10 +91,11 @@ AFRAME.registerSystem("battle", {
     return PLAYER_IDS.find((id) => id !== player) || null;
   },
 
-  // No convidado (J2), quem resolve os turnos e decide o fim de jogo é o
-  // anfitrião (J1).
+  // No convidado (J2) e no espectador, quem resolve os turnos e decide o fim
+  // de jogo é o anfitrião (J1).
   isGuest() {
-    return Boolean(this.el.systems["game-flow"]?.isGuest());
+    const flow = this.el.systems["game-flow"];
+    return Boolean(flow?.isGuest() || flow?.isSpectator());
   },
 
   /** PokeProf (componente) em campo do jogador, ou null. */

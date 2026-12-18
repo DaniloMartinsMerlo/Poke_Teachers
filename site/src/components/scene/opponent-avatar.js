@@ -193,7 +193,7 @@ AFRAME.registerComponent("opponent-avatar", {
 
   maybeSendLocalPose(dtMs) {
     const flow = this.flow();
-    if (!flow?.isOnline()) return;
+    if (!flow?.isOnline() || flow.isSpectator()) return;
     this.sendElapsedMs += dtMs;
     if (this.sendElapsedMs < OPPONENT_SYNC.sendIntervalMs) return;
     this.sendElapsedMs = 0;

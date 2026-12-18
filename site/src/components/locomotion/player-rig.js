@@ -1,5 +1,5 @@
 import { EVENTS } from "../../config/constants.js";
-import { playerInfo } from "../../config/players.js";
+import { SPECTATOR_SPAWN, playerInfo } from "../../config/players.js";
 
 // Rig do jogador (entidade que contém câmera, mãos e controles).
 // Toda locomoção artificial passa por aqui, para que a colisão seja
@@ -10,8 +10,12 @@ AFRAME.registerComponent("player-rig", {
     this.head = new THREE.Vector3();
     this.up = new THREE.Vector3(0, 1, 0);
     this.onModeChanged = () => {
-      const player = this.el.sceneEl.systems["game-flow"]?.localPlayer() || "p1";
-      this.placeForPlayer(player);
+      const flow = this.el.sceneEl.systems["game-flow"];
+      if (flow?.isSpectator()) {
+        this.placeAt(SPECTATOR_SPAWN, false);
+        return;
+      }
+      this.placeForPlayer(flow?.localPlayer() || "p1");
     };
     this.el.sceneEl.addEventListener(EVENTS.GAME_MODE_CHANGED, this.onModeChanged);
   },
@@ -19,9 +23,12 @@ AFRAME.registerComponent("player-rig", {
   /** Coloca o rig no box inicial de `player` (p1 em z = 7; p2 em z = -7). */
   placeForPlayer(player) {
     const { spawn } = playerInfo(player);
-    if (!spawn) {
-      return;
+    if (spawn) {
+      this.placeAt(spawn, true);
     }
+  },
+
+  placeAt(spawn, resolveCollision) {
     this.el.object3D.position.set(spawn.x, spawn.y, spawn.z);
     this.el.object3D.rotation.set(0, spawn.yaw, 0);
     const look = this.el.sceneEl.camera?.el?.components["look-controls"];
@@ -33,7 +40,9 @@ AFRAME.registerComponent("player-rig", {
     const collision = this.el.components["player-collision"];
     if (collision) {
       collision.lastSafeHead = null;
-      collision.resolve();
+      if (resolveCollision) {
+        collision.resolve();
+      }
     }
   },
 

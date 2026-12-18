@@ -4,7 +4,7 @@ import {
   CREDITS_IMAGE, KEYPAD_KEYS, KEYPAD_LABELS, MENU_ACTIONS, MENU_COLORS, MENU_LAYOUT, MENU_OPTIONS,
   MENU_SCREENS, MENU_TEXTS, OPPONENTS, TUTORIAL_PAGES,
 } from "../../config/menu.js";
-import { NETWORK_STATES, NETWORK_TEXTS, ROOM } from "../../config/network.js";
+import { NETWORK_ROLES, NETWORK_STATES, NETWORK_TEXTS, ROOM } from "../../config/network.js";
 import {
   AUDIO_VOLUME_STEP, normalizeAudioSettings, adjustAudioVolume,
 } from "../../domain/audio-settings.js";
@@ -58,6 +58,7 @@ AFRAME.registerComponent("main-menu", {
     this.buttons = [];
     this.statusTimer = null;
     this.typed = "";
+    this.joinRole = NETWORK_ROLES.GUEST;
     // Aviso a mostrar quando o menu abrir (ex.: o adversário saiu).
     this.pendingNotice = null;
     this.audioSettings = normalizeAudioSettings();
@@ -208,7 +209,7 @@ AFRAME.registerComponent("main-menu", {
       ? MENU_LAYOUT.joinHeight
       : tutorial
         ? MENU_LAYOUT.tutorialHeight
-      : screen === SCREENS.HOME
+      : screen === SCREENS.HOME || screen === SCREENS.VERSUS
         ? MENU_LAYOUT.homeHeight
         : screen === SCREENS.AUDIO_SETTINGS
           ? MENU_LAYOUT.audioSettingsHeight
@@ -218,7 +219,10 @@ AFRAME.registerComponent("main-menu", {
     this.title.setAttribute("visible", !credits);
     this.subtitle.setAttribute("visible", !credits);
     this.title.setAttribute("value", tutorial ? MENU_TEXTS.tutorialTitle : MENU_TEXTS.title);
-    this.subtitle.setAttribute("value", MENU_TEXTS[screen] || "");
+    const subtitle = join && this.joinRole === NETWORK_ROLES.SPECTATOR
+      ? MENU_TEXTS.spectateJoin
+      : MENU_TEXTS[screen] || "";
+    this.subtitle.setAttribute("value", subtitle);
     this.creditsImage.setAttribute("visible", credits);
     this.body.setAttribute("visible", tutorial);
     this.chartPanel.setAttribute("visible",
@@ -602,6 +606,11 @@ AFRAME.registerComponent("main-menu", {
       this.showTyped();
       return;
     }
+    if (this.screen === SCREENS.VERSUS && option.action === MENU_ACTIONS.JOIN_ROOM) {
+      this.joinRole = NETWORK_ROLES.GUEST;
+    } else if (this.screen === SCREENS.VERSUS && option.action === MENU_ACTIONS.SPECTATE_ROOM) {
+      this.joinRole = NETWORK_ROLES.SPECTATOR;
+    }
     const { screen, after, notice, network } = chooseMenuOption(this.screen, option);
     if (notice === "soon") {
       this.setStatus(MENU_TEXTS.soon);
@@ -633,7 +642,7 @@ AFRAME.registerComponent("main-menu", {
         this.setStatus(NETWORK_TEXTS.typeCode, { error: true });
         return;
       }
-      net.joinRoom(this.typed);
+      net.joinRoom(this.typed, this.joinRole);
     }
   },
 
